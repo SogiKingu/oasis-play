@@ -57,15 +57,26 @@ $E = [ordered]@{
                    Protect = 'melonDS\.toml|portable|.*\.bin$' }
   Flycast     = @{ Optional = $true; Repo = 'flyinghead/flycast'; Asset = '^flycast-win64-.*\.zip$'; IdFrom = 'tag'; Dir = 'Flycast'; Exe = 'flycast.exe'
                    Protect = 'emu\.cfg|data|mappings' }
-  # Dolphin: official update API (same one Dolphin's own updater uses), dev track. Files from dl.dolphin-emu.org.
+  # Dolphin: official update API (same one Dolphin's own updater uses), its releases ("beta" there), as Flathub's on Linux: two friends play
+  # together only with the same version of it. Files from dl.dolphin-emu.org.
   Dolphin     = @{ Dir = 'Dolphin'; Exe = 'Dolphin.exe'
-                   Latest = { $j = Invoke-RestMethod 'https://dolphin-emu.org/update/latest/dev' -Headers $ua -TimeoutSec 20
+                   Latest = { $j = Invoke-RestMethod 'https://dolphin-emu.org/update/latest/beta' -Headers $ua -TimeoutSec 20
+                              if (-not $Only -and (Test-DolphinWaits $j)) { return @{ Id = $j.shortrev; Url = $null } }
                               $u = ($j.artifacts | Where-Object { $_.system -eq 'Windows x64' } | Select-Object -First 1).url
                               @{ Id = $j.shortrev; Url = $u; File = [IO.Path]::GetFileName($u) } }
                    Protect = 'User|portable\.txt' }
   RetroArch   = @{ Repo = 'libretro/RetroArch'; IdFrom = 'tag'; Dir = 'RetroArch'; Exe = 'retroarch.exe'
                    Url = { param($tag) "https://buildbot.libretro.com/stable/$($tag.TrimStart('v'))/windows/x86_64/RetroArch.7z" }
                    Protect = 'retroarch\.cfg|saves|states|system|config|playlists|thumbnails|logs|screenshots|cores|cheats|SDL2\.dll|autoconfig\\sdl2\\(Nacon|PS5 DualSense Edge)' }
+}
+# this PC has a daily build of Dolphin (they were taken until 0.33) and save states made with it: a release from before them may not open
+# them, so the next release is waited for (-Only, its page's "update", takes this one at once). Setup\EmuStage.cs the same
+function Test-DolphinWaits($j) {
+  $have = "$($state['Dolphin'])"; if ($have -notmatch '^(\d+[a-z]?)-\d+$' -or [string]::CompareOrdinal($Matches[1], $j.shortrev) -lt 0) { return $false }
+  $made = ([datetime]$j.date).ToUniversalTime()
+  $newer = Get-ChildItem "$emuRoot\Dolphin\User\StateSaves" -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '\.s\d\d$' -and $_.LastWriteTimeUtc -gt $made } | Select-Object -First 1
+  if ($newer) { Log "Dolphin $have stays: save states newer than $($j.shortrev), the next release is waited for" }
+  return [bool]$newer
 }
 $RACores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'mupen64plus_next', 'bluemsx', 'mgba', 'gearsystem', 'mednafen_saturn', 'mednafen_psx_hw', 'pcsx2', 'ppsspp', 'melondsds', 'flycast', 'dolphin', 'azahar'
 # only what this PC chose in the setup (Tools\installed.json: { "emulators": [...], "cores": [...] }); no file = everything

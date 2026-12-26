@@ -1,0 +1,241 @@
+// Oasis Play: a small Qt add-on that opens or joins Dolphin's own NetPlay room without its windows.
+//
+// Dolphin itself is not changed. Qt loads this file at its start when our launcher sets
+//   QT_PLUGIN_PATH=<the folder that has generic/ in it>   QT_QPA_GENERIC_PLUGINS=oasisnetplay
+// and with none of them set nothing here runs. What to do comes in the environment:
+//   OASIS_NETPLAY          host | join   (address, port and name: Dolphin's own settings, given with -C)
+//   OASIS_NETPLAY_GAME     host: the game's file name, as in Dolphin's list
+//   OASIS_NETPLAY_PLAYERS  host: start when so many are in the room (2)
+//   OASIS_NETPLAY_HERE     1 (Windows): the room is for this PC only, a tunnel brings the friend
+//   OASIS_NETPLAY_OUT      a file that gets one line for each thing that happens. With ".stop" after its name: when that file comes, the
+//                          room is left and Dolphin closes (the friend is gone). With ".pause": while that file is there the game waits
+//                          (our menu is open), and Dolphin goes on talking to the friend's, which waits with it
+// It finds everything by the name of its class or by Dolphin's own translation of it, so the language does not matter.
+#include <QAbstractItemView>
+#include <QAbstractProxyModel>
+#include <QApplication>
+#include <QDialog>
+#include <QElapsedTimer>
+#include <QEvent>
+#include <QFile>
+#include <QGenericPlugin>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QTabWidget>
+#include <QTableWidget>
+#include <QTextEdit>
+#include <QTimer>
+#include <cstring>
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#endif
+
+namespace
+{
+#ifdef _WIN32
+// The friend reaches the room through our own tunnel, from this same PC. Dolphin opens it to every network, and Windows then asks the
+// player about its firewall: here it is opened to this PC only, so there is nothing to ask and nothing open to others.
+int WSAAPI BindHere(SOCKET s, const sockaddr* a, int n)
+{
+  sockaddr_in here;
+  if (a && a->sa_family == AF_INET && n >= int(sizeof here)) { std::memcpy(&here, a, sizeof here); if (here.sin_addr.s_addr == INADDR_ANY) here.sin_addr.s_addr = htonl(INADDR_LOOPBACK); return ::bind(s, reinterpret_cast<sockaddr*>(&here), sizeof here); }
+  return ::bind(s, a, n);
+}
+bool KeepRoomHere()
+{
+  auto* base = reinterpret_cast<BYTE*>(GetModuleHandleW(nullptr)); auto* nt = reinterpret_cast<IMAGE_NT_HEADERS*>(base + reinterpret_cast<IMAGE_DOS_HEADER*>(base)->e_lfanew);
+  const auto real = reinterpret_cast<ULONG_PTR>(GetProcAddress(GetModuleHandleW(L"ws2_32.dll"), "bind")); const auto dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT]; if (!real || !dir.VirtualAddress) return false;
+  for (auto* d = reinterpret_cast<IMAGE_IMPORT_DESCRIPTOR*>(base + dir.VirtualAddress); d->Name; d++)
+  {
+    if (_stricmp(reinterpret_cast<char*>(base + d->Name), "ws2_32.dll") != 0) continue;
+    for (auto* f = reinterpret_cast<IMAGE_THUNK_DATA*>(base + d->FirstThunk); f->u1.Function; f++)
+    {
+      if (f->u1.Function != real) continue;
+      DWORD old = 0; if (!VirtualProtect(&f->u1.Function, sizeof(ULONG_PTR), PAGE_READWRITE, &old)) return false;
+      f->u1.Function = reinterpret_cast<ULONG_PTR>(&BindHere); VirtualProtect(&f->u1.Function, sizeof(ULONG_PTR), old, &old); return true;
+    }
+  }
+  return false;
+}
+#endif
+
+bool Is(const QObject* o, const char* cls) { return o && !std::strcmp(o->metaObject()->className(), cls); }
+QString Env(const char* n) { return qEnvironmentVariable(n); }
+
+class NetPlay : public QObject
+{
+  Q_OBJECT
+public:
+  // (no parent: Qt deletes what a generic plugin gives it by itself, with a parent it was deleted twice and Dolphin crashed at its very end)
+  NetPlay() : host(Env("OASIS_NETPLAY") == u"host"), players(qMax(1, qEnvironmentVariableIntValue("OASIS_NETPLAY_PLAYERS")))
+  {
+    if (!qEnvironmentVariableIsSet("OASIS_NETPLAY_PLAYERS")) players = 2;
+    clock.start(); qApp->installEventFilter(this);
+    connect(&timer, &QTimer::timeout, this, &NetPlay::Tick); timer.start(100);
+    Say("loaded");
+#ifdef _WIN32
+    if (Env("OASIS_NETPLAY_HERE") == u"1") Say(KeepRoomHere() ? "room on this pc only" : "room open to the network");
+#endif
+  }
+
+private:
+  enum Step { Start, Room, Playing, Done };
+  Step step = Start; const QString stop = Env("OASIS_NETPLAY_OUT") + QStringLiteral(".stop"), hold = Env("OASIS_NETPLAY_OUT") + QStringLiteral(".pause");
+  bool host; int players, seen = 0; qint64 tried = -100000, odd = 0, left = -1; bool busy = false, stopped = false, closing = false, held = false; QString last;
+  QElapsedTimer clock; QTimer timer;
+
+  void Say(const QString& s)
+  {
+    if (QFile f(Env("OASIS_NETPLAY_OUT")); f.open(QIODevice::Append)) f.write(QByteArray::number(clock.elapsed()) + ' ' + s.toUtf8() + '\n');
+  }
+  static QWidget* Top(const char* cls)
+  {
+    for (auto* w : QApplication::topLevelWidgets()) if (Is(w, cls)) return w;
+    return nullptr;
+  }
+  static QString Tr(const char* ctx, const char* s) { return QCoreApplication::translate(ctx, s); }
+
+  // Dolphin's windows are there and work, they are only never put on the screen; the game's own window is not touched
+  bool eventFilter(QObject* o, QEvent* e) override
+  {
+    if (e->type() == QEvent::Polish && o->isWidgetType() && static_cast<QWidget*>(o)->isWindow())
+    {
+      auto* w = static_cast<QWidget*>(o);
+      const bool box = qobject_cast<QMessageBox*>(w) != nullptr;
+      if (Is(w, "MainWindow") || Is(w, "NetPlaySetupDialog") || Is(w, "NetPlayDialog") || Is(w, "ChunkedProgressDialog") || (box && step != Playing))
+        w->setAttribute(Qt::WA_DontShowOnScreen);
+      if (box && step != Playing)
+        QTimer::singleShot(0, w, [this, b = static_cast<QMessageBox*>(w)] { last = b->text(); Say("message " + last); b->reject(); });
+    }
+    // closed on this PC (else the game ended because the other side's did)
+    if (e->type() == QEvent::Close && !closing && !stopped && (Is(o, "RenderWidget") || Is(o, "MainWindow"))) { closing = true; Say("closed here"); }
+    if (Is(o, "RenderWidget"))
+    {
+      // (the game can start between two looks, before the room was seen)
+      if (e->type() == QEvent::Show && (step == Room || step == Start)) { if (step == Start) Say(host ? "hosting" : "joined"); step = Playing; Say("started"); }
+      else if ((e->type() == QEvent::Hide || e->type() == QEvent::DeferredDelete) && step == Playing) End("stopped", 0);
+    }
+    return false;
+  }
+  void End(const QString& why, int code)
+  {
+    if (stopped) return;
+    stopped = true; step = Done; Say(why); timer.stop();
+    // the room closed the way its own button does, then Dolphin
+    QTimer::singleShot(0, this, [code] { if (auto* room = Top("NetPlayDialog")) QMetaObject::invokeMethod(room, "rejected"); QCoreApplication::exit(code); });
+  }
+
+  // the row of our game in Dolphin's list: its number and title there ("" while the list is still filling), and which it is among the ones
+  // that look the same (a translated copy beside the game has the same number and title)
+  struct Game { QString id, title; int nth = 0; };
+  static Game Find(QWidget* main, const QString& file)
+  {
+    for (auto* v : main->findChildren<QAbstractItemView*>())
+    {
+      auto* p = qobject_cast<QAbstractProxyModel*>(v->model()); auto* m = p ? p->sourceModel() : nullptr;
+      if (!Is(m, "GameListModel")) continue;
+      for (int r = 0; r < m->rowCount(); r++)
+      {
+        bool hit = false; for (int c = 0; c < m->columnCount() && !hit; c++) hit = m->index(r, c).data().toString() == file;
+        if (!hit) continue;
+        Game g{m->index(r, IdColumn).data().toString(), m->index(r, TitleColumn).data().toString()};
+        for (int k = 0; k < r; k++) if (m->index(k, IdColumn).data().toString() == g.id && m->index(k, TitleColumn).data().toString() == g.title) g.nth++;
+        return g;
+      }
+    }
+    return {};
+  }
+  static constexpr int TitleColumn = 2, IdColumn = 5;
+
+  void Tick()
+  {
+    if (busy) return;   // (a message box of Dolphin's runs its own loop inside a step)
+    if (left >= 0) { if (clock.elapsed() - left > 3000) End("stopped late", 0); return; }
+    if (QFile::exists(stop))
+    {
+      // a game that runs is closed as its own window's X does, and the room after it (the window hides: End)
+      Say("told to stop"); left = clock.elapsed(); closing = true;
+      auto* game = step == Playing ? Top("RenderWidget") : nullptr; if (game) game->close(); else End("left", 0);
+      return;
+    }
+    busy = true;
+    if (step == Start) Begin(); else if (step == Room) Watch(); else if (step == Playing && QFile::exists(hold) != held) Hold();
+    busy = false;
+  }
+  static QObject* Menu(QWidget* main)
+  {
+    for (auto* w : main->findChildren<QWidget*>()) if (Is(w, "MenuBar")) return w;
+    return nullptr;
+  }
+  // Dolphin's own Pause and Play
+  void Hold()
+  {
+    auto* main = Top("MainWindow"); auto* menu = main ? Menu(main) : nullptr; if (!menu) return;
+    held = !held; QMetaObject::invokeMethod(menu, held ? "Pause" : "Play"); Say(held ? "paused" : "goes on");
+  }
+  void Begin()
+  {
+    if (auto* room = Top("NetPlayDialog"); room && room->isVisible()) { step = Room; Say(host ? "hosting" : "joined"); return; }
+    if (clock.elapsed() > 60000) { End(last.isEmpty() ? "failed timeout" : "failed " + last, 1); return; }
+    auto* main = Top("MainWindow"); if (!main || clock.elapsed() - tried < 1000) return;
+    auto* menu = Menu(main); if (!menu) return;
+    Game g; if (host && (g = Find(main, Env("OASIS_NETPLAY_GAME"))).id.isEmpty()) return;
+    tried = clock.elapsed();
+    QMetaObject::invokeMethod(menu, "StartNetPlay");
+    auto* setup = qobject_cast<QDialog*>(main->findChild<QDialog*>() ? FindSetup(main) : nullptr); if (!setup) return;
+    auto* tabs = setup->findChild<QTabWidget*>(); if (!tabs) return;
+    tabs->setCurrentIndex(host ? 1 : 0);
+    if (host)
+    {
+      // (the list is by name, and the ones with the same name stay in the order of Dolphin's own list)
+      auto* list = tabs->widget(1)->findChild<QListWidget*>(); QListWidgetItem* it = nullptr; int k = 0;
+      for (int i = 0; list && i < list->count(); i++)
+      {
+        const auto t = list->item(i)->text(); if (!t.contains("(" + g.id + ")") && !t.contains("(" + g.id + ",")) continue;
+        if (!it) it = list->item(i);
+        if (t.startsWith(g.title) && k++ == g.nth) { it = list->item(i); break; }
+      }
+      if (!it) return;
+      list->setCurrentItem(it);
+    }
+    setup->accept();
+  }
+  static QDialog* FindSetup(QWidget* main) { for (auto* d : main->findChildren<QDialog*>()) if (Is(d, "NetPlaySetupDialog")) return d; return nullptr; }
+
+  void Watch()
+  {
+    auto* room = Top("NetPlayDialog"); if (!room || !room->isVisible()) { End("failed closed", 1); return; }
+    auto* list = room->findChild<QTableWidget*>(); if (!list) return;
+    if (list->rowCount() != seen) { seen = list->rowCount(); Say("players " + QString::number(seen)); }
+    if (auto* chat = room->findChild<QTextEdit*>(); chat && chat->toPlainText().contains(Tr("NetPlayDialog", "Lost connection to NetPlay server..."))) { End("lost", 1); return; }
+    if (!host || seen < players) { odd = 0; return; }
+    bool same = true; QString other;
+    for (int r = 0; r < seen; r++) if (auto* c = list->item(r, 1); !c || c->text() != Tr("NetPlayDialog", "OK")) { same = false; if (c && c->text() != u"?") other = c->text(); }
+    if (!same)
+    {
+      if (other.isEmpty()) { odd = 0; return; }   // (still looking at their copy)
+      if (!odd) odd = clock.elapsed(); else if (clock.elapsed() - odd > 3000) End("other-game " + other, 1);
+      return;
+    }
+    for (auto* b : room->findChildren<QPushButton*>())
+      if (b->text() == Tr("NetPlayDialog", "Start") && b->isEnabled()) { Say("starting"); b->click(); return; }
+  }
+};
+}  // namespace
+
+class OasisNetPlayPlugin : public QGenericPlugin
+{
+  Q_OBJECT
+  Q_PLUGIN_METADATA(IID QGenericPluginFactoryInterface_iid FILE "oasis.json")
+public:
+  QObject* create(const QString& name, const QString&) override
+  {
+    // (Dolphin's children, if it starts any, do not load it again)
+    qunsetenv("QT_QPA_GENERIC_PLUGINS");
+    return name == u"oasisnetplay" && qApp && qobject_cast<QApplication*>(qApp) && !Env("OASIS_NETPLAY").isEmpty() ? new NetPlay : nullptr;
+  }
+};
+#include "oasisnetplay.moc"

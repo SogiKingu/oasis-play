@@ -48,6 +48,7 @@ public class GameSession
         catch (Exception x) { Ui.Log("game emulator: " + x.Message); }
         if (emu == "retroarch" && (want = FriendTalk.Want()) != null) core = FriendPlay.CoreFor(core, this.rom, Path.Combine(Setup.EmuDirs.Ra, "cores"));   // (a core both systems can play with)
         emuName = emu; this.core = core; this.emu = Emulator.For(emu, core, this.rom);
+        if (this.emu is Dolphin d && (want = FriendTalk.Want())?.Room is { } room) { d.Room = room; d.Nick = want.Me; }   // (each on their own PC: DolphinPlay.cs)
     }
 
     public void Start()
@@ -166,6 +167,7 @@ public class GameSession
     void Versions()
     {
         // "which version?" when a translated / modded copy sits next to the game, then "who's playing?" with 2 or more pads (like Windows)
+        if (Net != null) { Missing(Players); return; }   // (with a friend: the game they were invited to, on both PCs)
         var versions = Pickers.Versions(rom);
         if (versions.Count > 1) Pickers.PickVersion(versions, i =>
         {
@@ -235,6 +237,8 @@ public class GameSession
         }
         return miss;
     }
+    /// a game with a friend, each on their own PC (Dolphin)
+    DolphinRoom? Net => (emu as Dolphin)?.Room;
     bool tvAsked;   // (a handheld on a TV: «وصّل يد التحكم» once)
     void Players()
     {
@@ -243,6 +247,8 @@ public class GameSession
         // 2 or more controllers: «مين يلعب؟» even for a one-player game, so the one in the player's hands is player 1 (like Windows)
         bool tv = Handheld.OnTv();
         if (tv) Ui.Log($"handheld on a TV: {Pads.List.Count} controllers");
+        // (each on their own PC: one player on this one, the controller in their hands now)
+        if (Net != null) { if (Pads.LeaderPad() is { } mine) { Pads.Order = new[] { mine.Id }; Pads.Leader = mine.Id; Prompts.Set = Pads.PromptSet(mine); } Continue(); return; }
         var here = Pads.List.Where(p => !p.Far).ToList(); var far = Pads.List.Where(p => p.Far).ToList();   // (far: a friend's on their own PC, ScreenPlay: they are the players after the ones here, and nobody asks)
         if (tv && !tvAsked && here.Count == 1 && Pads.DevicePad(here[0]))
         {
@@ -289,7 +295,7 @@ public class GameSession
     FriendWant? want;   // (a game with a friend, picked in the games window: Online.cs)
     void Continue()
     {
-        want ??= FriendTalk.Want(); FriendTalk.Listen(); if (want != null) { resumeNow = false; Online(); return; }   // (the host's game is the one both play)
+        want ??= FriendTalk.Want(); FriendTalk.Listen(() => { if (emu.Running) { Ui.Log("the friend is gone: closing the game"); menu?.Close(); Shut(); } }); if (want != null) { resumeNow = false; Online(); return; }   // (the host's game is the one both play)
         string? spot = null; try { spot = Spot(); } catch (Exception x) { Ui.Log("resume: " + x.Message); }
         if (spot == null) { Online(); return; }
         Pickers.PickVersion(new() { ("", "Continue", "كمّل من وين وقفت"), ("", "Start over", "ابدأ من جديد") }, i =>
@@ -425,7 +431,7 @@ public class GameSession
         try
         {
             double up = (DateTime.Now - emu.Began).TotalSeconds; int code = emu.ExitCode;
-            if (weClosed || !(up < 3 || up < 15 && code != 0)) { File.Delete(FailFile); return; }
+            if (weClosed || Net != null || !(up < 3 || up < 15 && code != 0)) { File.Delete(FailFile); return; }
             File.WriteAllText(FailFile, emu.Name switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "rpcs3" => "RPCS3", "ppsspp" => "PPSSPP", "retroarch" => "RetroArch", "melonds" => "melonDS", var n => char.ToUpperInvariant(n[0]) + n[1..] }); Ui.Log($"the emulator closed by itself after {up:0.0} s (code {code})");
         }
         catch (Exception x) { Ui.Log("last fail: " + x.Message); }
@@ -481,6 +487,7 @@ public class GameSession
             else if (c[0] == "press" && menu != null && c.Length > 1) menu.Script(c[1].Split(','));
             return;
         }
+        if (menu != null && Net is { Stopped: true }) { menu.Close(); return; }   // (the friend is gone)
         if (menu != null) return;   // the menu reads the controller itself
         int b = Pads.Poll(); var pad = Pads.LeaderPad(); string mode = Pads.MenuMode(pad);
         bool sel = Pads.AnyHeld(Pads.Back);

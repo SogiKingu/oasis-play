@@ -238,7 +238,7 @@ public static class GameScan
             return IsoFile(rom, "UMD_DATA.BIN") is { } u && Regex.Match(Encoding.ASCII.GetString(u, 0, Math.Min(32, u.Length)), @"^([A-Z]{4}-\d{5})") is { Success: true } m ? m.Groups[1].Value : null;
         return null;
     }
-    static string? DiscId(string file)
+    internal static string? DiscId(string file)
     {
         try { var h = new byte[256]; using (var fs = File.OpenRead(file)) fs.Read(h, 0, 256); var m = Regex.Match(Latin.GetString(h), @"(?<![A-Za-z0-9])([GRSDHW][A-Z0-9]{3}[A-Z0-9]{2})(?=[\x00\x01])"); return m.Success ? m.Groups[1].Value : null; }
         catch { return null; }

@@ -46,6 +46,7 @@ namespace GameLauncher
         public long Deadline; public bool TimeKeepsSpot;
         public bool AskClose;                // the next start does not go on from here: "Close Game" and "Switch Player" ask first (ClosePage)
         public bool SwitchPlayer;            // "Switch player" in the menu (accounts on)
+        public string Net = "";             // a game with a friend, each on their own PC (Dolphin): its file; with ".stop" after its name, the friend is gone
         public string Manual = "";          // the game's manual (manual.ps1): the folder of its pages (001.jpg...; pages.txt once all are made), "" = none
         // a handheld or laptop (Settings > Playing > Handheld device, Tools\handheld.json): its battery in the menu and notices (Device),
         // the spot saved at 5% battery and before it sleeps, Windows' best power efficiency while it plays on battery
@@ -757,9 +758,12 @@ namespace GameLauncher
             string st = m.RetroArch && m.Pause != "" ? RaStatus(m.RaPort) : "";
             if (st == "PLAYING") { Keys2.Tap(m.Pause); paused = true; }
             else if (st == "PAUSED") wasPaused = true;   // paused before the menu: Resume lets it play
+            else if (m.Net != "") { try { System.IO.File.WriteAllText(m.Net + ".pause", ""); } catch (Exception e) { Log("menu: " + e.Message); } }   // with a friend: Dolphin's own pause (DolphinPlay.cs), it goes on talking to the friend's
             else frozen = NtSuspendProcess(proc.Handle) == 0;   // also keeps it from reading the controller under the menu
             Log("menu: " + (paused ? "paused" : wasPaused ? "was paused" : "frozen " + frozen));
-            Action resume = () => { if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } if (!proc.HasExited) { GameToFront(proc); if (SlotAt != Slot) { Thread.Sleep(80); SyncSlot(m); } if (paused || wasPaused) Keys2.Tap(m.Pause); } paused = wasPaused = false; };
+            // the friend gone: the game closes by itself, and every page of the menu is left as with ○
+            if (m.Net != "") { var read = pollButton; pollButton = () => System.IO.File.Exists(m.Net + ".stop") ? 1 : read(); }
+            Action resume = () => { if (m.Net != "") try { System.IO.File.Delete(m.Net + ".pause"); } catch { } if (frozen) { NtResumeProcess(proc.Handle); frozen = false; } if (!proc.HasExited) { GameToFront(proc); if (SlotAt != Slot) { Thread.Sleep(80); SyncSlot(m); } if (paused || wasPaused) Keys2.Tap(m.Pause); } paused = wasPaused = false; };
             // no controller (opened with Ctrl+Shift+M): the menu takes the focus and reads the keyboard and the mouse (MenuForm.Typed),
             // or a keyboard player could open it but never move in it or leave it, with the game paused behind it
             bool keys = Pads.CountConnected() == 0; MenuForm keysFront = null;
@@ -784,7 +788,7 @@ namespace GameLauncher
             else { form.Backdrop = MenuLook.Capture(scr.Bounds); form.Opacity = 1; form.SetBounds(scr.Bounds.X, scr.Bounds.Y, scr.Bounds.Width, scr.Bounds.Height); }   // the whole screen, the game (paused) behind it
             double full = form.Opacity; bool fade = MenuLook.Motion; if (fade) form.Opacity = 0;   // (drawn unseen first, then it fades in: FadeIn)
             form.Show(); if (keys) { keysFront = form; if (frozen) NtResumeProcess(proc.Handle); try { form.Activate(); QuestionToFront(form, false); } finally { if (frozen) NtSuspendProcess(proc.Handle); } } form.Refresh();
-            int faded = fade ? form.FadeIn(full) : 0; Thread.Sleep(Math.Max(0, 250 - faded)); while (pollButton() >= 0) { } form.TakeTyped();   // drop the press that opened the menu
+            int faded = fade ? form.FadeIn(full) : 0; Thread.Sleep(Math.Max(0, 250 - faded)); while (pollButton() >= 0 && !(m.Net != "" && System.IO.File.Exists(m.Net + ".stop"))) { } form.TakeTyped();   // drop the press that opened the menu
 
             Action<int> slotStep = d =>
             {
@@ -833,7 +837,7 @@ namespace GameLauncher
                         else if (m.DiscSequence != null) { foreach (var k in m.DiscSequence) { Keys2.Tap(k); Thread.Sleep(400); } }
                         else Keys2.Tap(m.Disc);
                         done = true; break;
-                    case "Shot": form.Hide(); if (frozen) resume(); Thread.Sleep(150); tap(m.Screenshot); form.Status = "Screenshot saved|انحفظت الصورة"; form.Show(); form.Refresh(); Thread.Sleep(700); done = true; break;
+                    case "Shot": form.Hide(); if (frozen || m.Net != "") resume(); Thread.Sleep(150); tap(m.Screenshot); form.Status = "Screenshot saved|انحفظت الصورة"; form.Show(); form.Refresh(); Thread.Sleep(700); done = true; break;
                     case "Cheats":
                         {
                             int r = CheatPage(form, m, pollButton, raFlips);
@@ -892,7 +896,7 @@ namespace GameLauncher
             }
             catch (Exception e) { Log("menu error: " + e.Message); result = Stay; }   // the game is never left paused or frozen
             finally { try { form.Close(); form.Dispose(); } catch { } }
-            if (result == Stay || frozen) resume();   // a frozen game is always let go (Close needs it running)
+            if (result == Stay || frozen || m.Net != "") resume();   // a frozen game is always let go (Close needs it running)
             if (raFlips.Count > 0 && !proc.HasExited) { Thread.Sleep(400); SendRetroArch(m, raFlips); }
             return result;
         }

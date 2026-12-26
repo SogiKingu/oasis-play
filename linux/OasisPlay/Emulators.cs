@@ -351,9 +351,21 @@ public class Dolphin : KeysEmulator
         Hints["Rewind"] = NoRewind; Hints["Fps"] = FpsOn;
         Ini = Path.Combine(Home, ".var/app", App, "config/dolphin-emu/GFX.ini");
     }
+    /// a game with a friend: its room, and the name shown there
+    public DolphinRoom? Room; public string Nick = "";
+    /// (both PCs play the same moment: nothing that changes it on this one only)
+    public override string? NotHere(string id) => Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : base.NotHere(id);
+    public override void Do(string what) { if (NotHere(what) != null) { Ui.Log($"{Name}: {what}: not with a friend"); return; } base.Do(what); }
+    public override bool Pause() { if (Room == null) return base.Pause(); Room.Hold(true); return false; }
+    public override void Resume() { if (Room == null) base.Resume(); else Room.Hold(false); }
     /// resume: the newest save state from the last 2 minutes (like Windows Get-FreshState)
     public override void Start(int slot, bool resume = false)
     {
+        if (Room is { } r)   // (with a friend, each on their own PC: DolphinPlay.cs)
+        {
+            var a = new List<string> { "run", "--filesystem=" + DolphinPlay.Shared }; a.AddRange(r.Env(Rom).Select(e => $"--env={e.Key}={e.Value}")); a.Add(App); a.AddRange(r.Args(Rom, Nick));
+            r.Going(); Launch("flatpak", a.ToArray()); return;
+        }
         var args = new List<string> { "run", App, "-b", "-e", Rom };
         if (resume)
         {

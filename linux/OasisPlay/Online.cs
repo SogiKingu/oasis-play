@@ -333,7 +333,9 @@ public sealed class FriendLink : IDisposable
 /// a game picked from the friends list (Library/LibraryFriends.cs), on its way to the launcher: no question before it then.
 /// Kind: "host" (open it for a friend) or "join". Friend: who is invited (their name, for the words); "": the code by hand, shown or typed
 public sealed class FriendWant { public string Kind = "", Friend = "", Code = "", Me = "";   // (Me: the username the friend knows, shown in the game instead of this PC's player name)
-    public Action<string>? Ready; }
+    public Action<string>? Ready;
+    /// a GameCube game both PCs run in step (DolphinPlay.cs): what Dolphin is started with
+    public DolphinRoom? Room; }
 
 /// between the games window and the launcher on Linux (another program there): a folder only this user can read, gone after the game.
 /// want: what was picked; code: the host's, for the window to send; say: words of the window to show over the game, a line each
@@ -347,7 +349,7 @@ public static class FriendTalk
         var d = Path.Combine(top, "oasis-friend-" + Environment.ProcessId);
         try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch { }
         if (OperatingSystem.IsWindows()) Directory.CreateDirectory(d); else Directory.CreateDirectory(d, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        if (w != null) File.WriteAllLines(Path.Combine(d, "want"), new[] { w.Kind, w.Friend, w.Code, w.Me });
+        if (w != null) File.WriteAllLines(Path.Combine(d, "want"), new[] { w.Kind, w.Friend, w.Code, w.Me, w.Room?.ToString() ?? "" });
         return d;
     }
     public static void End(string? d) { try { if (d != null && Directory.Exists(d)) Directory.Delete(d, true); } catch (Exception e) { Ui.Log("friend talk: " + e.Message); } }
@@ -358,19 +360,22 @@ public static class FriendTalk
         {
             if (Dir is not { } d || !File.Exists(Path.Combine(d, "want"))) return null;
             var l = File.ReadAllLines(Path.Combine(d, "want")); File.Delete(Path.Combine(d, "want")); if (l.Length < 3 || l[0] is not ("host" or "join")) return null;
-            return new FriendWant { Kind = l[0], Friend = l[1], Code = l[2], Me = l.Length > 3 ? l[3] : "", Ready = c => { var t = Path.Combine(d, "code.new"); File.WriteAllText(t, c); File.Move(t, Path.Combine(d, "code"), true); } };
+            return new FriendWant { Kind = l[0], Friend = l[1], Code = l[2], Me = l.Length > 3 ? l[3] : "", Room = l.Length > 4 ? DolphinRoom.From(l[4]) : null, Ready = c => { var t = Path.Combine(d, "code.new"); File.WriteAllText(t, c); File.Move(t, Path.Combine(d, "code"), true); } };
         }
         catch (Exception e) { Ui.Log("friend talk: " + e.Message); return null; }
     }
     public static string? Code(string d) { try { var f = Path.Combine(d, "code"); if (!File.Exists(f)) return null; var c = File.ReadAllText(f); File.Delete(f); return c; } catch { return null; } }
     public static void Say(string d, string en, string ar, int ms) { try { File.AppendAllText(Path.Combine(d, "say"), $"{ms}\t{en}\t{ar}\n"); } catch { } }
-    /// the launcher: the window's words, over the game
-    public static void Listen()
+    /// the window: the game is to be closed (the friend is gone and the emulator did not go by itself)
+    public static void Close(string d) { try { File.WriteAllText(Path.Combine(d, "close"), ""); } catch { } }
+    /// the launcher: the window's words, over the game; close: the game is to be closed
+    public static void Listen(Action? close = null)
     {
         if (Dir is not { } d) return; int done = 0; var f = Path.Combine(d, "say");
         var t = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         t.Tick += (_, _) =>
         {
+            try { if (close != null && File.Exists(Path.Combine(d, "close"))) { File.Delete(Path.Combine(d, "close")); close(); } } catch { }
             try { if (!File.Exists(f)) return; var l = File.ReadAllLines(f); for (; done < l.Length; done++) { var p = l[done].Split('\t'); if (p.Length == 3 && int.TryParse(p[0], out var ms)) Pickers.Notice(p[1], p[2], Math.Clamp(ms, 1000, 30000)); } }
             catch { }
         };

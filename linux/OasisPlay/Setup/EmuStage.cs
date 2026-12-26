@@ -1,7 +1,7 @@
 // Windows: the emulators' new versions without holding the games. Update-Emulators.ps1 did all of it when Oasis Play opened (up to
 // 20 minutes) and every game waited. Now (LibraryJobs.cs, after the settings guard, Update-Emulators.ps1 -GuardOnly):
 //   Check:  the same official sources and builds as the script's $E (GitHub releases, PCSX2 and Cemu their newest builds, Lichii's
-//           -pgo build first; Dolphin's own update API; RetroArch's buildbot and its cores by their size), the same "only what this PC
+//           -pgo build first; Dolphin's own update API, its releases; RetroArch's buildbot and its cores by their size), the same "only what this PC
 //           chose" (Tools\installed.json), at most every 20 minutes and a version that did not start not again for a week (the script's
 //           updater\state.json, shared: lastCheck, failed:<name>, core:<core>)
 //   Stage:  a newer one downloaded (it goes on where it stopped, Net.Download) and unpacked aside: <root>\Updates\emulators\<name>
@@ -111,7 +111,9 @@ public static class EmuStage
         }
         if (s.Kind == "dolphin")
         {
-            var j = JsonNode.Parse(Net.GetString("https://dolphin-emu.org/update/latest/dev"))!;
+            // its releases (the API's "beta"), as Flathub's on Linux: two friends play together only with the same version of it (DolphinPlay.cs)
+            var j = JsonNode.Parse(Net.GetString("https://dolphin-emu.org/update/latest/beta"))!;
+            if (DolphinWaits((string)j["shortrev"]!, (string?)j["date"])) return null;
             var u = (string?)j["artifacts"]?.AsArray().FirstOrDefault(a => (string?)a?["system"] == "Windows x64")?["url"]; if (u == null) { Log($"{s.Name} no download found"); return null; }
             return ((string)j["shortrev"]!, u, Path.GetFileName(new Uri(u).LocalPath));
         }
@@ -122,6 +124,14 @@ public static class EmuStage
         var a = rel["assets"]!.AsArray().Where(x => Regex.IsMatch((string)x!["name"]!, s.Asset)).OrderBy(x => ((string)x!["name"]!).Contains("-pgo") ? 0 : 1).FirstOrDefault();
         if (a == null) { Log($"{s.Name} no matching asset in {tag}"); return null; }
         return (s.IdFromAsset ? (string)a["updated_at"]! : tag, (string)a["browser_download_url"]!, (string)a["name"]!);
+    }
+    /// this PC has a daily build of Dolphin (Oasis Play took those until 0.33) and save states made with it: a release from before them may not
+    /// open them, so the next release is waited for (the Dolphin page's "update" takes this one at once). Update-Emulators.ps1 the same
+    static bool DolphinWaits(string rel, string? date)
+    {
+        var have = Str(State()["Dolphin"]) ?? ""; if (!Regex.IsMatch(have, @"^\d+[a-z]?-\d+$") || string.CompareOrdinal(have.Split('-')[0], rel) < 0 || !DateTime.TryParse(date, null, System.Globalization.DateTimeStyles.RoundtripKind, out var made)) return false;
+        var d = Path.Combine(Emus, "Dolphin", "User", "StateSaves"); var newer = Directory.Exists(d) && Directory.EnumerateFiles(d, "*.s??").Any(f => File.GetLastWriteTimeUtc(f) > made.ToUniversalTime());
+        if (newer) Log($"Dolphin {have} stays: save states newer than {rel}, the next release is waited for"); return newer;
     }
     static void Fetch(string url, string to, Action<long, long, int>? progress)
     {

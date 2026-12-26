@@ -682,9 +682,11 @@ public partial class MenuWindow : Window
             ("select+r1", "Save", "احفظ مكانك"), ("select+l1", "Load", "رجّع مكان محفوظ"), ("select+r2", "Unlock (hold)", "فك الفريمات") }
             .Concat(Pads.CloseCombo ? new[] { ("select+options", "Close (hold)", "اقفل اللعبة (اضغط مطوّل)") } : Array.Empty<(string, string, string)>()).ToList();
     }
+    /// only the ones that do something in this game (as on Windows): not those whose row is greyed out
+    List<(string icons, string en, string ar)> Working(Pad? pad) => ShortcutList(pad).Where(s => s.icons switch { "select+r1" => "Save", "select+l1" => "Load", "select+r2" => "Fast", _ => "" } is var id && (id == "" || rows.Find(r => r.Id == id)?.On != false)).ToList();
     Control Shortcuts(Pad? pad)
     {
-        var items = ShortcutList(pad);
+        var items = Working(pad);
         var sp = new StackPanel { Margin = new Thickness(22, 30, 22, 30) };
         sp.Children.Add(Bi("Shortcuts", "الاختصارات", 24, true));
         sp.Children.Add(new Border { Height = 2, Background = Ui.B("#46FFFFFF"), Margin = new Thickness(0, 8, 0, 16) });

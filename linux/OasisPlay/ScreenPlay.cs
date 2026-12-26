@@ -173,16 +173,27 @@ static class FriendGuard
     }
 }
 
+/// a game with a friend whose two PCs talk to each other straight (FriendTunnel): over the screen (ScreenPlay) or each running it (DolphinPlay)
+public abstract class FriendWay : IDisposable
+{
+    public abstract string Step { get; protected set; }
+    /// why it ended: "" (it was closed here), "bye" (the friend left), "nopath", "quiet", "program"
+    public abstract string Why { get; protected set; }
+    public abstract event Action? Changed;
+    public abstract void Heard(string body);
+    public abstract void Finish(string why);
+    public abstract void Dispose();
+}
+
 /// one game with a friend over the screen, either side. Everything it tells comes on the UI thread
-public sealed class ScreenPlay : IDisposable
+public sealed class ScreenPlay : FriendWay
 {
     public static ScreenPlay? Now;
     public readonly bool Host; public readonly string Id, Friend, Shown;
     /// "look" (getting ready), "meet" (looking for the friend's PC), "open" (the way is open), "on" (the friend sees the screen), "end"
-    public string Step { get; private set; } = "look";
-    /// why it ended: "" (it was closed here), "bye" (the friend left), "nopath", "quiet", "program"
-    public string Why { get; private set; } = "";
-    public event Action? Changed;
+    public override string Step { get; protected set; } = "look";
+    public override string Why { get; protected set; } = "";
+    public override event Action? Changed;
     public int Ping => way?.Ping ?? 0;
     readonly FriendTunnel way; Process? prog; string dir = ""; bool met; volatile bool over; string friendCert = "", friendId = ""; readonly RSA key = RSA.Create(2048); readonly string cert; readonly string uuid = Guid.NewGuid().ToString().ToUpperInvariant();
     static void Log(string m) => Ui.Log("screen: " + m);
@@ -207,7 +218,7 @@ public sealed class ScreenPlay : IDisposable
     void To(string s) { if (Step == s || Step == "end") return; Step = step = s; Log(s + (s == "open" ? $", {Ping} ms" : "")); try { Changed?.Invoke(); } catch (Exception e) { Log(e.Message); } }
     void Send() => _ = Friends.Link(Friend, Id, new JsonObject { ["key"] = way.PublicKey, ["at"] = new JsonArray(way.Addresses.Take(10).Select(a => (JsonNode?)a).ToArray()), ["cert"] = cert, ["id"] = uuid }.ToJsonString());
     /// what the friend's side sent through the friends service: the friend first, then the host answers
-    public void Heard(string body)
+    public override void Heard(string body)
     {
         if (over || met) return; if (!looked) { waiting = body; return; }
         try
@@ -342,9 +353,9 @@ public sealed class ScreenPlay : IDisposable
         try { if (!p.HasExited) { p.Kill(true); p.WaitForExit(3000); } } catch (Exception e) { Log("stop: " + e.Message); }
         try { File.Delete(PidFile); } catch { }
     }
-    public void Finish(string why) => End(why);
+    public override void Finish(string why) => End(why);
     void End(string why) { if (over) return; Why = why; Dispose(); }
-    public void Dispose()
+    public override void Dispose()
     {
         if (over) return; over = true; if (Now == this) Now = null; Log("end" + (Why != "" ? ": " + Why : ""));
         way.Dispose(); Task.Run(() => { Stop(); key.Dispose(); if (Now == null) Clean(dir); });

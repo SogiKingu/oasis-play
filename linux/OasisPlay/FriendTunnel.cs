@@ -7,6 +7,7 @@
 //   Not everybody can meet: behind two strict routers (some 5G and some companies) nothing gets through. Then Lost says so.
 //   Inside: Sunshine's and Moonlight's own ports, on this PC only (127.0.0.1): the picture, the sound and the controller as they are
 //   (UDP), and the few web requests before them (TCP) on a small "sent again until it arrives" of ours.
+//   A game both PCs run in step (DolphinPlay.cs): one UDP port of its own, and nothing else.
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -20,7 +21,7 @@ public sealed class FriendTunnel : IDisposable
 {
     /// Sunshine's port here (not its own 47989: a player may have a Sunshine of their own), and the ones it makes from it
     public const int Base = 50989;
-    static readonly int[] Tcp = { Base, Base - 5, Base + 21 }, Udp = { Base + 9, Base + 10, Base + 11 };   // web, secure web, RTSP; picture, controller, sound
+    readonly int[] Tcp = { Base, Base - 5, Base + 21 }, Udp = { Base + 9, Base + 10, Base + 11 };   // web, secure web, RTSP; picture, controller, sound
 
     readonly bool host; readonly int shift; readonly Socket sock; readonly ECDiffieHellman mine = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
     public string PublicKey { get; }
@@ -43,8 +44,10 @@ public sealed class FriendTunnel : IDisposable
     volatile bool closed; bool told, lost; DateTime started;
 
     /// shift: other ports on the friend's side (a test with both sides on one PC)
-    public FriendTunnel(bool host, int shift = 0)
+    /// udp: this one port and no other. host: the one the emulator listens on here; friend: the one their emulator calls, on their own PC
+    public FriendTunnel(bool host, int shift = 0, int udp = 0)
     {
+        if (udp > 0) { Udp = new[] { udp }; Tcp = Array.Empty<int>(); }
         this.host = host; this.shift = shift; PublicKey = Convert.ToBase64String(mine.PublicKey.ExportSubjectPublicKeyInfo());
         try { sock = new Socket(AddressFamily.InterNetworkV6, SocketType.Dgram, ProtocolType.Udp) { DualMode = true }; sock.Bind(new IPEndPoint(IPAddress.IPv6Any, 0)); }
         catch { sock = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp); sock.Bind(new IPEndPoint(IPAddress.Any, 0)); }   // (a PC with IPv6 turned off)

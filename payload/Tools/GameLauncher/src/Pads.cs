@@ -568,7 +568,7 @@ namespace GameLauncher
                         if (c > most)
                         {
                             most = c;
-                            int np = InGameMenu.AskPlayers(proc, spec, Poll);
+                            int np = spec.Net != "" ? InGameMenu.Stay : InGameMenu.AskPlayers(proc, spec, Poll);   // (with a friend, each on their own PC: one player here, and the game cannot start again)
                             InGameMenu.Log("new controller: " + np);
                             if (np != InGameMenu.Stay) { Close(proc); return np; }
                         }

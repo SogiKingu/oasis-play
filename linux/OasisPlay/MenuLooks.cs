@@ -276,7 +276,7 @@ public partial class MenuWindow
         bool card = tall > 0;   // beside the card: as tall as it and in its colours; the title level with the game's name, each shortcut a pill level with the tiles
         var lines = new List<Control> { Both ? Two("الاختصارات وأنت تلعب", "Shortcuts while playing", size * 1.05, size * 0.85, true, Sand, Fade(Sand, 200)) : T(Rtl ? "الاختصارات وأنت تلعب" : "Shortcuts while playing", card ? BoxAr : size * 1.05, Sand, true) };
         if (card && Both) lines[0] = OverEnglish("الاختصارات وأنت تلعب", "Shortcuts while playing", BoxAr, SmallEn, Sand, Fade(Sand, 200));
-        var all = ShortcutList(pad).ToList(); double sk = card && Both ? StackK(all.Select(s => (s.ar, s.en)), SmallAr, SmallEn, 190) : 1;
+        var all = Working(pad); double sk = card && Both ? StackK(all.Select(s => (s.ar, s.en)), SmallAr, SmallEn, 190) : 1;
         lines[0].Height = card ? 56 : size * 1.6; if (card) lines[0].Margin = new Thickness(6, 0, 6, tiles - 108);
         foreach (var (icons, en, ar) in all)
         {
@@ -484,7 +484,7 @@ public partial class MenuWindow
             y2 += SH + 24;
         }
         // the shortcuts while playing: the name at the start side, the buttons in a column of their own at the end side, centred in it
-        var sc = ShortcutList(Pads.LeaderPad());
+        var sc = Working(Pads.LeaderPad());
         if (sc.Count > 0)
         {
             double line = Math.Min(60, Math.Max(40, (Foot - 30 - y2 - 90) / sc.Count)), kw = 210; Put(b, Panel2(), sx, y2, sw, 22 + 44 + 10 + sc.Count * line + 14);

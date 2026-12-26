@@ -54,6 +54,9 @@
     <None Include="libSDL3.so.0" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <!-- Linux: the frame counter (FpsCounter.cs): MangoHud 0.8.4, the official release build without its debug names -->
     <EmbeddedResource Include="fps\*.so" LogicalName="fps/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
+    <!-- Dolphin's own NetPlay without its windows (DolphinPlay.cs): our Qt add-on, its source and how it is built beside it -->
+    <EmbeddedResource Include="netplay\oasisnetplay.dll" LogicalName="netplay/oasisnetplay.dll" Condition="$(RuntimeIdentifier.StartsWith('win'))" />
+    <EmbeddedResource Include="netplay\liboasisnetplay.so" LogicalName="netplay/liboasisnetplay.so" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <!-- player 1's button layout for each emulator: the Windows launcher's templates (one copy) -->
     <AvaloniaResource Include="..\..\payload\Tools\GameLauncher\templates\*" Link="templates\%(Filename)%(Extension)" />
     <!-- the game lists (Setup/GameList.cs), also when no window is open: Windows' clean names and couch players, and the font for the cover labels -->

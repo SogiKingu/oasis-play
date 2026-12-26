@@ -366,7 +366,8 @@ public sealed class WinGame
         // ---------- other versions next to the game (translated, modded, other regions): which one
         gsRom = listed != "" ? listed : Rom;   // the game itself: its settings are for all of its versions
         arabic = resumed && Rom != "" && Regex.IsMatch(Path.GetFileNameWithoutExtension(Rom), " - (AR|Mod)$", I);
-        if (!resumed && Rom != "" && File.Exists(Rom))
+        var room = Emu == "dolphin" && !resumed ? Friend?.Room : null;   // (a game with a friend, each on their own PC: DolphinPlay.cs. The one they were invited to, no other version)
+        if (!resumed && room == null && Rom != "" && File.Exists(Rom))
         {
             List<(string file, string en, string ar)> v;
             try { v = Pickers.Versions(Rom); } catch (Exception e) { Log("regions: " + e.Message); v = new() { (Rom, "Original", "الأصلية") }; }
@@ -421,7 +422,8 @@ public sealed class WinGame
         }
         // ---------- who's playing (2 or more controllers): each player presses a button in turn
         farN = pads.Count(p => p.Far); hereN = pads.Count - farN;
-        List<int> order = hereN >= 2 ? await AskPlayers(farN > 0 ? Math.Max(1, maxPlayers - farN) : maxPlayers, pads.Count) : hereN == 1 ? new() { pads.FindIndex(p => !p.Far) } : new() { 0 };
+        // (each on their own PC: one player on this one, the controller in their hands now)
+        List<int> order = room != null ? new() { Math.Max(0, pads.FindIndex(p => p.Id == Pads.LeaderPad()?.Id)) } : hereN >= 2 ? await AskPlayers(farN > 0 ? Math.Max(1, maxPlayers - farN) : maxPlayers, pads.Count) : hereN == 1 ? new() { pads.FindIndex(p => !p.Far) } : new() { 0 };
         if (order.Count == 0) { Log("who's playing: back to the games (nothing started)"); return false; }   // (○ / Esc / «رجوع»: no emulator, no watcher, the games again)
         if (farN > 0) { order = order.Where(i => i < pads.Count && !pads[i].Far).Concat(Enumerable.Range(0, pads.Count).Where(i => pads[i].Far)).ToList(); Log($"players: {hereN} here, {farN} of a friend's"); }
         players = order.Where(i => i < pads.Count).Take(maxPlayers).Select(i => pads[i]).ToList();
@@ -1125,7 +1127,10 @@ public sealed class WinGame
                 else if (Emu == "ppsspp") { string pm; try { pm = File.ReadAllText(Path.Combine(root, @"Emulators\PPSSPP\installed.txt")).Trim(); } catch { pm = Path.Combine(root, @"Emulators\PPSSPP\memstick"); } ResetSlotKey(pm + @"\PSP\SYSTEM\ppsspp.ini", "StateSlot", Log); }
             }
             catch (Exception e) { Log("save slot: " + e.Message); }
+            var room = Emu == "dolphin" && !resumed ? Friend?.Room : null;
+            if (room != null) args0 = room.Args(Rom, Friend!.Me);
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, Arguments = string.Join(' ', args0.Select(Quote)), UseShellExecute = false };
+            if (room != null) { foreach (var (k, x) in room.Env(Rom)) psi.Environment[k] = x; room.Going(); }
             Log($"Run: {exe} {Regex.Replace(psi.Arguments, @"(-C 127\.0\.0\.1\|\d+\|)\S+", "$1(not written)")}");   // (a friend's game: its session is the way in, not for a log)
             if (!DryRun && !File.Exists(exe))
             {
@@ -1140,7 +1145,7 @@ public sealed class WinGame
             w = await Watch(proc!, homeMenu, until, manual, dsv, result is not (2 or 3 or 4));
             result = w.Result;
             Log(result switch { 1 => "Closed by the player", 2 => "Restart for cheats (keep spot)", 3 => "Restart for cheats", 4 => "New controller: choose players", 5 => "Play time over", 6 => "Switch player", _ => $"Exited (code {w.ExitCode})" });
-            exeShown = exe; FailedFast = result == 0 && (w.ExitCode != 0 && (DateTime.Now - playStart).TotalSeconds < 15 || (DateTime.Now - playStart).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
+            exeShown = exe; FailedFast = room == null && result == 0 && (w.ExitCode != 0 && (DateTime.Now - playStart).TotalSeconds < 15 || (DateTime.Now - playStart).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
             // RetroArch gone at once on Vulkan (a PC whose Vulkan does not work): this PC keeps Direct3D 11 from now on, and the game starts
             // again on it right away, once (RaVideo.cs; the settings guard reads the same mark, so update and repair leave it)
             if (FailedFast && Emu == "retroarch" && Core != "azahar" && !videoRetried && !DryRun && RaVideo.Driver(root) == "vulkan")
@@ -1329,6 +1334,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             // a friend's controllers from their own PC (ScreenPlay): they play, and never touch the menu or close the game
             ["friend"] = Pads.FarFrom != null, ["farKnown"] = Pads.FarBase != null, ["farBase"] = new JsonArray((Pads.FarBase ?? Array.Empty<string>()).Select(x => (JsonNode)x).ToArray()), ["far"] = new JsonArray(pads.Where(p => p.Far).Select(p => (JsonNode)new JsonObject { ["guid"] = p.Guid, ["nth"] = pads.Where(x => x.Guid == p.Guid).ToList().IndexOf(p) }).ToArray()),
             ["deadline"] = until?.Ticks ?? 0, ["playerBase"] = Players.Base(Players.Current()) ?? "", ["keepsSpot"] = Emu is "retroarch" or "duckstation" or "pcsx2", ["askClose"] = !(Emu is "retroarch" or "duckstation" or "pcsx2" && Own("resume", true) && !Own("hardcore", false)), ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
+            ["net"] = Emu == "dolphin" && !resumed ? Friend?.Room?.Out ?? "" : "",   // (with a friend, each on their own PC: DolphinPlay.cs)
             ["borderless"] = E.Borderless, ["hint"] = hint, ["stateKeys"] = new JsonArray((StateKeys.GetValueOrDefault(Emu) ?? new[] { 0, 0, 0 }).Select(x => (JsonNode)x).ToArray()),
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
             ["touchSelect"] = TouchSel(),   // (the game's Select on the touchpad: the menu is a quick press of Select)

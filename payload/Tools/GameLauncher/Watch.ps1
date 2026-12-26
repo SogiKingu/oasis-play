@@ -3,7 +3,8 @@
 # L3+R3 / Home, Select combos), the FPS counter, Cemu's borderless window and the "which button opens the menu" hint, saves the cheats
 # changed in the menu, and writes how the game ended for the games window: { result, exitCode, settingsChanged, settings, cheatsChanged }.
 #   -Plan <json>: pid, emu, core, rom, root, result (the answer's file), players [{guid, nth}], deadline (ticks), manual, noFast,
-#                 borderless, hint, stateKeys [save, load, fast], settings { id: value }
+#                 borderless, hint, stateKeys [save, load, fast], settings { id: value }, net (a game with a friend, each on their own PC:
+#                 the file DolphinPlay.cs reads; nothing in the menu that changes the game on this PC only)
 #   -DryRun: no controllers, no overlay, no menu: the answer only (result from OASIS_LAUNCH_DRYRUN_RESULT, else 1)
 param([Parameter(Mandatory = $true)][Alias('Plan')][string]$PlanFile, [switch]$DryRun)   # ($Plan would be $plan: PowerShell's names have no case)
 
@@ -151,7 +152,7 @@ try {
 
 # cheats of this game (lists made by cheats\Build-CheatMenus.ps1)
 $cheatMenu = $null
-try { $cheatMenu = Get-CheatMenu $Emu $Rom } catch { Log "cheat list: $_" }
+try { if (-not $plan.net) { $cheatMenu = Get-CheatMenu $Emu $Rom } } catch { Log "cheat list: $_" }
 if ($cheatMenu) {
   $vals = Get-CheatValues $cheatMenu; $i = 0
   foreach ($it in $cheatMenu.items) {
@@ -170,12 +171,12 @@ if ($cheatMenu) {
 $gsMine = @{}; foreach ($p in @($plan.settings.PSObject.Properties)) { $gsMine[$p.Name] = [string]$p.Value }
 $raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast' }
 $gsDefs = [ordered]@{}   # id -> @(En, Ar, @(values), @(En names), @(Ar names))
-if ($plan.settingDefs) {   # the games window's list (GameSetting.For): the same rows as the game's page
+if ($plan.settingDefs -and -not $plan.net) {   # the games window's list (GameSetting.For): the same rows as the game's page
   foreach ($d in @($plan.settingDefs)) { $gsDefs[[string]$d.id] = @([string]$d.en, [string]$d.ar, @($d.values), @($d.optEn | Select-Object -Skip 1), @($d.optAr | Select-Object -Skip 1), [string]$d.basic) }
 }
 $resDef = @('Resolution', 'الدقة', @('handheld', 'desktop', 'high'), @('1080p', '1440p', '4K'), @('1080p', '1440p', '4K'))
 $wideDef = @('Widescreen 16:9', 'شاشة عريضة 16:9', @('on', 'off'), @('On', 'Off'), @('تشغيل', 'إطفاء'))
-if (-not $plan.settingDefs) { switch ($Emu) {
+if (-not $plan.settingDefs -and -not $plan.net) { switch ($Emu) {
   { $_ -in 'duckstation', 'pcsx2', 'dolphin' } { $gsDefs['res'] = $resDef; $gsDefs['wide'] = $wideDef }
   # the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below
   'duckstation' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'crt'), @('Off', 'CRT'), @('بدون', 'شاشة CRT')) }
@@ -194,6 +195,10 @@ foreach ($id in $gsDefs.Keys) {
 }
 if (-not $gsDefs.Count) { $spec.SettingsHint = $(if ($Emu -eq 'cemu') { 'Cemu: each game has its own graphics pack, set in the setup|Cemu: كل لعبة لها حزمة رسوميات خاصة، تنضبط من برنامج التثبيت' } else { 'No picture settings for this system|ما فيه إعدادات صورة لهالجهاز' }) }
 $gsIds = @($gsDefs.Keys)
+if ($plan.net) {
+  $spec.Net = [string]$plan.net; $spec.Save = $spec.Load = $spec.SlotNext = $spec.SlotPrev = $spec.FastForward = $spec.Restart = ''; $stateKeys = @(0, 0, 0)
+  $spec.SettingsHint = 'Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك'; foreach ($k in 'Save', 'Load', 'Slot', 'Rewind', 'Fast', 'Restart', 'Cheats') { $spec.Hints[$k] = $spec.SettingsHint }
+}
 if ($plan.noFast) { $spec.FastForward = ''; $spec.Hints['Fast'] = 'Not for this version: it must run at normal speed|مو لهالنسخة: لازم تشتغل بالسرعة العادية' }
 
 # ---------- the game is running: Launch.ps1's watch part
