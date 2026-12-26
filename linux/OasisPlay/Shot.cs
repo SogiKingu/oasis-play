@@ -94,13 +94,13 @@ static class WinFront
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, nuint extra);
     /// true: it is in front (already, or now)
-    public static bool Take(nint h)
+    public static bool Take(nint h, bool log = true)
     {
         nint fg = GetForegroundWindow(); if (fg == h) return true;
         uint me = GetCurrentThreadId(), ft = fg == 0 ? 0 : GetWindowThreadProcessId(fg, 0);
         bool join = ft != 0 && ft != me && AttachThreadInput(me, ft, true);
         try { BringWindowToTop(h); SetForegroundWindow(h); } finally { if (join) AttachThreadInput(me, ft, false); }
         if (GetForegroundWindow() != h) { keybd_event(0x87, 0, 0, 0); keybd_event(0x87, 0, 2, 0); SetForegroundWindow(h); }   // (F24: the last key press is ours)
-        bool ok = GetForegroundWindow() == h; Ui.Log($"front: {(ok ? "taken" : "refused")}"); return ok;
+        bool ok = GetForegroundWindow() == h; if (log) Ui.Log($"front: {(ok ? "taken" : "refused")}"); return ok;
     }
 }

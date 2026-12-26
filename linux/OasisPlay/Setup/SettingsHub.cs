@@ -107,6 +107,7 @@ public partial class SettingsView
                 () => { BuildPages(); var l = new List<Control> { pPc }; l.Add(pLook); if (pPlay != null) l.Add(pPlay); l.Add(pPad); l.Add(pExtras); if (pHandheld != null) l.Add(pHandheld); return l.ToArray(); }),
             new("saves", 0xf0c7, Tr("ملفات الحفظ والنسخ الاحتياطية", "Saves and backup"), Tr("مكان ملفات الحفظ، والنسخ الاحتياطية، والاستيراد", "Where the saves go, backups, and import"), () => { if (importHold.Parent == null && pBackup is Panel bp) bp.Children.Add(importHold); return new[] { pSaves, pBackup! }; }),
             new("players", 0xf0c0, Tr("اللاعبين", "Players"), Tr("الحسابات والرموز، وقت لعب الأطفال، حسابات الأونلاين", "Accounts and codes, children's play time, online accounts"), () => new[] { pPlayers! }),
+            new("online", 0xf0ac, Tr("الأونلاين", "Online"), Tr("العب مع أصحابك من بيوتهم: الحساب والتجهيز والاتصال", "Play with friends from their homes: account, setup, connection"), () => new[] { pOnline! }),
             new("repair", 0xf7d9, Tr("افحص وصلّح", "Check and fix"), Tr("يتأكد إن كل شي سليم، ويرجّع الناقص بضغطة", "Makes sure everything is fine, and puts back what is missing with one press"), () => new[] { pRepair! }),
         };
         foreach (var s in sections)
@@ -116,7 +117,7 @@ public partial class SettingsView
             var ib = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(12), Background = OasisTile(), Margin = T("0,0,12,0"), VerticalAlignment = VerticalAlignment.Center, Child = FaIcon(s.Icon, 22, Dark) };
             DockPanel.SetDock(ib, Dock.Left); dp.Children.Add(ib);
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
-            bool off = Limited && s.Key is "saves" or "players";   // from the games screen: only what changes the games; the rest greyed out
+            bool off = Limited && s.Key is "saves" or "players" or "online";   // from the games screen: only what changes the games; the rest greyed out
             Text(tx, s.Name, 18, White, true, "0"); Text(tx, off ? DesktopOnly : s.Sub, 13, Gray, false, "0,3,0,0");
             Clickable(bd, () => OpenHub(s)); grid.Children.Add(bd);
             if (off) Lock(bd);

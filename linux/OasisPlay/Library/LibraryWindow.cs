@@ -282,8 +282,8 @@ public sealed partial class LibraryWindow : Window
             if (b >= 0) KeysUsed(false);   // (the controller again: its buttons in the bar, the pointer away)
             if (b >= 0) { Press(b % 100); if (b % 100 is >= Pads.Up and <= Pads.Right or Pads.L1 or Pads.R1) { heldBtn = b % 100; heldSince = heldLast = now; } }
             // the left stick as the arrows (pushed past half)
-            int Ax(int a, bool min) { int r = 0; foreach (var p in Pads.List) { int x = Pads.Axis(p, a); if (min ? x < r : x > r) r = x; } return r; }
-            bool Held(int btn) { foreach (var p in Pads.List) if (Pads.Held(p, btn)) return true; return false; }
+            int Ax(int a, bool min) { int r = 0; foreach (var p in Pads.List) if (!p.Far) { int x = Pads.Axis(p, a); if (min ? x < r : x > r) r = x; } return r; }
+            bool Held(int btn) { foreach (var p in Pads.List) if (!p.Far && Pads.Held(p, btn)) return true; return false; }
             // L2 / R2 (the triggers are axes, not buttons): the grid's covers smaller / bigger, a step for each pull (let go under a quarter)
             int l2 = Ax(4, false), r2 = Ax(5, false);
             if (l2 > 20000 && !l2Down) { l2Down = true; KeysUsed(false); Press(PadL2); if (SizePanel.On != null) { heldBtn = PadL2; heldSince = heldLast = now; } } else if (l2 < 8000) l2Down = false;
@@ -386,11 +386,12 @@ public sealed partial class LibraryWindow : Window
     /// N: Ctrl+M, J: a game's stand-in, W / V: the mouse wheel down / up, 3: R3, { }: L2 / R2, + -: Ctrl + / Ctrl -, Z z: Ctrl + the wheel up / down)
     void Presses(string keys)
     {
-        int i = 0; if (keys == "") return;
+        // (OASIS_PRESS_FILE: more letters, whenever a test writes that file: two PCs driven step by step)
+        var more = Environment.GetEnvironmentVariable("OASIS_PRESS_FILE") ?? ""; int i = 0; if (keys == "" && more == "") return;
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         t.Tick += (_, _) =>
         {
-            if (i >= keys.Length) { t.Stop(); return; }
+            if (i >= keys.Length) { if (more == "") { t.Stop(); return; } try { if (!File.Exists(more)) return; keys = File.ReadAllText(more).Trim(); i = 0; File.Delete(more); } catch { } return; }
             char k = keys[i++]; if (k == 'K') { KeysUsed(true); return; }
             if (k == 'J') { FakeGame(); return; }
             if (k is 'T' or 'G' or 'N') { if (k == 'T') SwitchLook(); else if (k == 'G') SwitchLanguage(); else SwitchSound(); return; }   // (a test: the quick switches, as Ctrl+T / Ctrl+L)

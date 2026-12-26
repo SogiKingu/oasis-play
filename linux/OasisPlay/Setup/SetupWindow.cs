@@ -1983,10 +1983,10 @@ public partial class SettingsView : UserControl
             if (custom || settings) { var ep = EmuPage(e, items); list.Add(ep); emuPages.Add((e, ep)); }
         }
         // Settings: who plays on this PC and the people to play with online (PlayersPage.cs), after the saves
-        if (settings) { pPlayers ??= PlayersPage.Build(Win, titles); pRepair ??= Repair.Page(titles, catalog); pStorage ??= Storage.Page(titles, catalog); pBackup ??= Backup.Page(Win, titles); pages = list.Concat(new[] { pSaves, pPlayers, pRepair, pBackup, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
+        if (settings) { pPlayers ??= PlayersPage.Build(Win, titles); pOnline ??= OnlinePage.Build(Win, titles); pRepair ??= Repair.Page(titles, catalog); pStorage ??= Storage.Page(titles, catalog); pBackup ??= Backup.Page(Win, titles); pages = list.Concat(new[] { pSaves, pPlayers, pOnline, pRepair, pBackup, pExtras, pEnd }).ToList(); return; }   // (pRepair: Check and fix, Repair.cs)
         pages = list.Concat(custom ? new[] { pSaves, pExtras, pEnd } : new[] { pSaves, pEnd }).ToList();   // (the extras' defaults are kept when the page is not shown)
     }
-    Control? pPlayers, pRepair, pBackup, pStorage;   // (pStorage: Systems and emulators > Storage, Storage.cs)
+    Control? pPlayers, pOnline, pRepair, pBackup, pStorage;   // (pStorage: Systems and emulators > Storage, Storage.cs)
 
     void ShowPage()
     {
@@ -2316,6 +2316,7 @@ public partial class SettingsView : UserControl
             Opened += (_, _) => DispatcherTimer.RunOnce(() => { if (ms == "sticks") menuSticks!.IsChecked = true; else if (ms == "startselect") menuSS!.IsChecked = true; SaveMenuButton(); }, TimeSpan.FromMilliseconds(500));
         if (pg is "pad" or "pad:end" && settings) { OpenFor(pPad); if (pg == "pad:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(300)); }   // settings --page pad[:end]: the controller page (the menu look at the end)
         if (pg == "players" && settings) { BuildPages(); at = pages.IndexOf(pPlayers!); ShowPage(); }   // settings --page players: the Players page
+        if (pg is "online" or "online:end" && settings) { BuildPages(); at = pages.IndexOf(pOnline!); ShowPage(); if (pg == "online:end") Opened += (_, _) => DispatcherTimer.RunOnce(() => this.sv.Offset = new Avalonia.Vector(0, 100000), TimeSpan.FromMilliseconds(500)); }   // settings --page online[:end]
         if (pg == "backup" && settings) { BuildPages(); at = pages.IndexOf(pBackup!); ShowPage(); }   // settings --page backup: the Backup page
         if (pg == "emus" && settings) ShowEmus();
         if (pg == "folders" && settings) { ShowEmus(); OpenFolders(); }   // settings --page folders: Systems and emulators > Folders

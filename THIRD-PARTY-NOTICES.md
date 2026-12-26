@@ -24,7 +24,7 @@ Oasis Play's own code is under the GNU General Public License v3.0 (see `LICENSE
 ## Downloaded on your PC, not included
 
 The emulators (DuckStation, PCSX2, RPCS3, Dolphin, Cemu, Lichii, RetroArch and its cores), covers and game information,
-cheat and patch lists, Cemu graphic packs, the Switch mods picked from Lichii's mod store (GitHub, GameBanana), and [rclone](https://rclone.org) (MIT, to `Tools/rclone/`, only when the saves go to OneDrive, Google Drive or Dropbox), and the No-Intro and Redump lists of good game copies from [libretro-database](https://github.com/libretro/libretro-database) (CC BY-SA 4.0, to `Tools/dats/`, only when a game copy is checked) are downloaded from their own sources during the setup or later.
+cheat and patch lists, Cemu graphic packs, the Switch mods picked from Lichii's mod store (GitHub, GameBanana), and [rclone](https://rclone.org) (MIT, to `Tools/rclone/`, only when the saves go to OneDrive, Google Drive or Dropbox), and the No-Intro and Redump lists of good game copies from [libretro-database](https://github.com/libretro/libretro-database) (CC BY-SA 4.0, to `Tools/dats/`, only when a game copy is checked), and for playing with a friend on one screen [Sunshine](https://github.com/LizardByte/Sunshine) and [Moonlight](https://github.com/moonlight-stream/moonlight-qt) (both GPL-3.0, to `Tools/online/`) with the [ViGEmBus](https://github.com/nefarius/ViGEmBus) controller driver on Windows (BSD-3-Clause) are downloaded from their own sources during the setup or later.
 Each one comes with its own license.
 
 ## License texts

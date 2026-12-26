@@ -40,6 +40,7 @@ public sealed class WinPad
     public int TouchpadButton { get; set; } = -1;
     public int BackButton { get; set; } = -1;   // (Select / Create, raw: Lichii)
     public bool HasTouchpad { get; set; }
+    public bool Far { get; set; }
     public bool Device { get; set; }   // the handheld's own controller (Pads.DevicePad): on a TV a game asks for another
 
     /// SDL2's list of controllers, in its order (vendor, product, GUID): asked in a process of its own (oasis-play sdl2-probe), as
@@ -292,7 +293,7 @@ public sealed class WinGame
         return Pads.List.Select(p => new WinPad
         {
             Id = p.Id, Name = Known.GetValueOrDefault($"{p.Vendor}:{p.Product}") ?? p.Name, RawName = p.Name, Vendor = p.Vendor, Product = p.Product, PlayerIndex = p.PlayerIndex, SdlSlot = p.SdlSlot, Guid = p.Guid, GuidNoCrc = p.GuidNoCrc,
-            TouchpadButton = p.TouchpadButton, BackButton = p.BackButton, HasTouchpad = p.HasTouchpad, Device = Pads.DevicePad(p)
+            TouchpadButton = p.TouchpadButton, BackButton = p.BackButton, HasTouchpad = p.HasTouchpad, Device = Pads.DevicePad(p), Far = p.Far
         }).ToList();
     }
     /// RetroArch's order (SDL2), asked when the game was picked and needed only now (the emulator's settings): each pad the first unused
@@ -406,7 +407,8 @@ public sealed class WinGame
 
         // ---------- a handheld on a TV (Handheld.OnTv): its own buttons are mostly not the ones played with there. Only them: «وصّل يد
         // التحكم» waits for a controller (it closes by itself when one connects); with others, «مين يلعب؟» below as always
-        if (pads.Count == 1 && pads[0].Device && Handheld.OnTv())
+        int farN = pads.Count(p => p.Far), hereN = pads.Count - farN;   // (far: a friend's on their own PC, ScreenPlay: they are the players after the ones here, and nobody asks)
+        if (hereN == 1 && pads.First(p => !p.Far).Device && Handheld.OnTv())
         {
             Log("handheld on a TV with only its own controller: asking for another");
             int a = await Ask("connectpad", 0, done => Pickers.WaitForPad(done));
@@ -418,8 +420,10 @@ public sealed class WinGame
             }
         }
         // ---------- who's playing (2 or more controllers): each player presses a button in turn
-        List<int> order = pads.Count >= 2 ? await AskPlayers(maxPlayers, pads.Count) : new() { 0 };
+        farN = pads.Count(p => p.Far); hereN = pads.Count - farN;
+        List<int> order = hereN >= 2 ? await AskPlayers(farN > 0 ? Math.Max(1, maxPlayers - farN) : maxPlayers, pads.Count) : hereN == 1 ? new() { pads.FindIndex(p => !p.Far) } : new() { 0 };
         if (order.Count == 0) { Log("who's playing: back to the games (nothing started)"); return false; }   // (○ / Esc / «رجوع»: no emulator, no watcher, the games again)
+        if (farN > 0) { order = order.Where(i => i < pads.Count && !pads[i].Far).Concat(Enumerable.Range(0, pads.Count).Where(i => pads[i].Far)).ToList(); Log($"players: {hereN} here, {farN} of a friend's"); }
         players = order.Where(i => i < pads.Count).Take(maxPlayers).Select(i => pads[i]).ToList();
         Log("Order: " + string.Join(" > ", players.Select(p => p.Name)));
 
@@ -1071,7 +1075,7 @@ public sealed class WinGame
                     var s = await t.Task; if (s == null) { Log("online: back"); return false; }
                     netArgs.AddRange(s.Args); friendLines = s.Lines; Log($"online: {(fw.Kind == "host" ? "a game opened for a friend" : "joining a friend's game")}");
                 }
-                else if (friends.Count > 0)
+                else if (friends.Count > 0 && ScreenPlay.Now == null)
                 {
                     var items = new List<(string file, string en, string ar)> { ("", "Play here", "العب هنا") };
                     int lan = items.Count;

@@ -38,12 +38,6 @@ public static class PlayersPage
         var share = new CheckBox { IsChecked = Players.ShareOnline };
         shareBox = SettingsView.KSwitchBox(p, Tr("شارك حسابات الأونلاين مع كل اللاعبين", "Share the online accounts with every player"), Tr($"شغّال: كل اللاعبين يلعبون أونلاين بحسابات {mainName} في بلايستيشن 3 والسويتش ووي يو. طافي: كل لاعب يسجّل بحسابه هو من زر \"حسابات الأونلاين\" جنب اسمه، ولين يسجّل يلعب بدون أونلاين.", $"On: every player plays online with {mainName}'s accounts (RPCN on PlayStation 3, Nextendo on Switch, Pretendo on Wii U). Off: each player signs in with their own from the \"Online accounts\" button by their name, and plays without online until they do."), share);
         share.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.ShareOnline = share.IsChecked == true; Players.Save(o, c, l); Refresh(); };
-        // friends outside the home (Friends.cs, Online.cs): nothing goes out before the player opens the list; children only when allowed too
-        var far = new CheckBox { IsChecked = Players.FriendsOn }; var farKids = new CheckBox { IsChecked = Players.FriendsKids, IsVisible = Players.FriendsOn, Margin = new Thickness(0, 10, 0, 0), Content = Tr("الأطفال يقدرون بعد", "Children can too") };
-        var fb = SettingsView.KSwitchBox(p, Tr("الأصدقاء واللعب برا البيت", "Friends and play outside the home"), Tr("شغّال: يطلع لك زر الأصدقاء فوق في شاشة الألعاب، وزر «العب مع صاحبك» في صفحة كل لعبة تنفع أونلاين (ألعاب نينتندو وسيجا القديمة). تدعو صاحبك وتشتغل عنده نفس اللعبة، أو تعطيه رمز بدون حساب. بدون إعدادات راوتر، وما أحد يشوف عنوان جهاز الثاني. اللعب يمر على سيرفرات RetroArch، ويحتاج نفس ملف اللعبة ونفس نسخة Oasis Play عند الاثنين.", "On: a friends button on top of the games screen, and \"Play with a friend\" on the page of every game that can be played online (the old Nintendo and Sega systems). Invite a friend and the same game opens on their PC, or give them a code with no account. No router settings, and neither PC sees the other's address. The game goes through RetroArch's servers, and needs the same game file and the same version of Oasis Play on both."), far);
-        fb.Children.Add(farKids);
-        far.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.FriendsOn = far.IsChecked == true; Players.Save(o, c, l); farKids.IsVisible = Players.FriendsOn; };
-        farKids.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.FriendsKids = farKids.IsChecked == true; Players.Save(o, c, l); };
         move = SettingsView.KChip(0xf362, Tr("انقل ملفات الحفظ بين اللاعبين", "Move saves between players"), async () => await MoveSaves()); move.HorizontalAlignment = HorizontalAlignment.Left; move.Margin = new Thickness(0, 12, 0, 0);
         ob.Children.Add(move);
         // the children's time: the weekend days, the report
@@ -140,6 +134,7 @@ public static class PlayersPage
     }
 
     /// a player's own online sign-ins (sharing off): RPCS3's RPCN and Lichii's Nextendo, each opened for this player only
+    internal static Task OnlineAccounts(Window w, string id) { owner = w; return OnlineAccounts(id); }
     static async Task OnlineAccounts(string id)
     {
         var pl = Players.Load().list.FirstOrDefault(x => x.id == id); if (pl == null) return;

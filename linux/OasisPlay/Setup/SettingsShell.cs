@@ -37,6 +37,8 @@ public partial class SettingsView
     public static Func<double>? GamesUnit;
     /// «دوّر على ألعاب جديدة» in Settings > Systems and emulators (the games window: LibraryWindow.Rescan)
     public static Action? RescanGames;
+    /// the friends card over the games (Settings > Online; the games window: LibrarySettings.cs). null: Settings in a window of their own
+    public static Action? OpenFriends;
     /// the view or the screen size changed in Settings > Look: the games window follows at once
     public static Action? LookChanged;
 
@@ -187,7 +189,7 @@ public partial class SettingsView
             DockPanel.SetDock(ic, Dock.Left); dp.Children.Add(ic);
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
             tx.Children.Add(new TextBlock { Text = s.Name + L, FontSize = Ds.Label, FontWeight = Ds.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
-            bool off = Limited && s.Key is "saves" or "players" or "look";
+            bool off = Limited && s.Key is "saves" or "players" or "online" or "look";
             tx.Children.Add(new TextBlock { Text = (off ? DesktopOnly : s.Sub) + L, FontSize = Ds.Caption, Foreground = ShText3, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) });
             var sec = s; ClickTo(b, () => OpenHub(sec));
             if (off) Lock(b);

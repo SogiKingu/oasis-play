@@ -175,6 +175,8 @@ export class User extends DurableObject {
   dropInvite(id) { this.sql.exec("DELETE FROM invites WHERE id=?", id); this.send({ t: "invite-gone", id }); }
   uninvited(from, id) { if (this.has() && this.invites().some(i => i.id === id && i.sender === from)) this.dropInvite(id); }
   answered(from, id, yes) { if (this.isFriend(from)) this.send({ t: "answer", from, id, yes }); }
+  /** two PCs finding each other for a game shown from one to the other: passed on as it came, kept nowhere */
+  linked(from, id, body) { if (!this.isFriend(from)) return "notfriend"; if (this.sockets().length === 0) return "off"; this.send({ t: "link", from, id, body }); return "ok"; }
   forgetInvites(from) { for (const i of this.sql.exec("SELECT id FROM invites WHERE sender=? OR until<=?", from, Date.now()).toArray()) this.dropInvite(i.id); }
   count(kind) { return this.sql.exec("SELECT COUNT(*) n FROM people WHERE kind=?", kind).one().n; }
 
@@ -254,8 +256,13 @@ export class User extends DurableObject {
       case "invite": {
         if (!who || !this.isFriend(who)) return "notfriend";
         const c = cleanCode(m.code); if (c.length !== 20) return "code";
-        const inv = { id: code(12), shown: mine.shown, g: { name: words(m.g?.name, 80), sys: words(m.g?.sys, 24), key: words(m.g?.key, 64) }, code: c, until: Date.now() + InviteFor };
+        const inv = { id: code(12), shown: mine.shown, g: { name: words(m.g?.name, 80), sys: words(m.g?.sys, 24), key: words(m.g?.key, 64), ...(m.g?.how === "screen" ? { how: "screen" } : {}) }, code: c, until: Date.now() + InviteFor };
         const r = await this.other(who).invited(mine.name, inv); return r === "ok" ? { id: inv.id } : r;
+      }
+      case "link": {
+        if (!who || !this.isFriend(who)) return "notfriend"; const id = cleanCode(m.id);
+        if (id.length !== 12 || typeof m.body !== "string" || m.body.length > 3000) return "what";
+        const r = await this.other(who).linked(mine.name, id, m.body); return r === "ok" ? undefined : r;
       }
       case "uninvite": if (who) await this.other(who).uninvited(mine.name, String(m.id)); return;
       case "answer": {   // (taken on one device: gone from the others)

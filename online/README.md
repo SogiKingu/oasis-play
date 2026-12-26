@@ -4,8 +4,10 @@ Usernames, friends, status and invites for the friends list in Oasis Play. A Clo
 one object per player (`src/user.js`), one short-lived object per QR code on a screen (`src/pair.js`), the front door
 (`src/index.js`) and the page a phone opens to sign in (`src/page.js`). What it keeps and what it never gets: [PRIVACY.md](../PRIVACY.md).
 
-The games themselves do not go through here. An invite only carries the code that RetroArch's play servers already use, so a game
-can still be started with a code when this service is down.
+The games themselves do not go through here. An invite carries the code that RetroArch's play servers already use, so a game can
+still be started with a code when this service is down. For a game on the host's screen the invite says so (`how: "screen"`), and the
+two PCs then swap up to 3000 letters at a time through `link`: their addresses and one-time keys, friends only, handed on and never
+stored. The picture goes straight from one PC to the other (`linux/OasisPlay/FriendTunnel.cs`, `ScreenPlay.cs`).
 
 ## Run it on your PC
 

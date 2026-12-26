@@ -36,6 +36,7 @@ static class Sdl
     [DllImport(D)] public static extern IntPtr SDL_GetGamepads(out int count);
     [DllImport(D)] public static extern void SDL_free(IntPtr p);
     [DllImport(D)] public static extern IntPtr SDL_GetGamepadNameForID(uint id);
+    [DllImport(D)] public static extern IntPtr SDL_GetJoystickNameForID(uint id);
     [DllImport(D)] public static extern ushort SDL_GetGamepadVendorForID(uint id);
     [DllImport(D)] public static extern ushort SDL_GetGamepadProductForID(uint id);
     [DllImport(D)] public static extern int SDL_GetGamepadTypeForID(uint id);   // 2 Xbox 360, 3 Xbox One, 4 PS3, 5 PS4, 6 PS5
@@ -57,7 +58,7 @@ static class Sdl
 
 public class Pad
 {
-    public uint Id; public string Name = ""; public ushort Vendor, Product; public IntPtr Handle; public bool HasTouchpad, HasShare, HasStickClicks, HasGuide, BuiltIn;   // HasShare: a Share / Capture button that reaches us (SDL Misc1); HasStickClicks: L3 and R3 (both held = our menu)
+    public uint Id; public string Name = ""; public ushort Vendor, Product; public IntPtr Handle; public bool HasTouchpad, HasShare, HasStickClicks, HasGuide, BuiltIn, Far;   /* Far: a friend's, played from their own PC (ScreenPlay) */   // HasShare: a Share / Capture button that reaches us (SDL Misc1); HasStickClicks: L3 and R3 (both held = our menu)
     public int SdlType;   // what SDL says the pad is: licensed pads from other makers (Nacon, Hori...) are known by it
     public string OpenError = "", Mapping = "";   // why SDL could not open it (Handle 0); its SDL mapping (the pad report, PadTest)
     // how each emulator knows this pad (same as the Windows launcher's PadInfo)
@@ -74,6 +75,17 @@ public static class Pads
     public static readonly List<Pad> List = new();
     static bool[][] prev = Array.Empty<bool[]>();
     public static uint Leader;   // player 1 (0 = the first pad)
+    /// a friend's controller, while they see this PC's screen and play on it (ScreenPlay): a player in the game only. It never moves our menus,
+    /// opens the game's menu or is player 1. Known by its name on Linux (Sunshine gives it); on Windows it is an Xbox 360 one like any
+    /// other: the one that came while the friend was coming (FarFrom: the pads here before)
+    public static HashSet<uint>? FarFrom; static readonly HashSet<uint> farIds = new();
+    public static void FarWatch(bool on) { if (on) { FarFrom = List.Select(p => p.Id).ToHashSet(); farIds.Clear(); } else { FarFrom = null; farIds.Clear(); foreach (var p in List) p.Far = false; } }
+    static bool IsFar(Pad p)
+    {
+        if (OperatingSystem.IsLinux()) try { return (Marshal.PtrToStringUTF8(Sdl.SDL_GetJoystickNameForID(p.Id)) ?? "").StartsWith("Sunshine "); } catch { return false; }
+        if (FarFrom != null && !FarFrom.Contains(p.Id) && p.Vendor == 0x045E && p.Product == 0x028E) farIds.Add(p.Id);
+        return farIds.Contains(p.Id);
+    }
     public static bool Ok;       // SDL3 is there and started
 
     /// "compatibility": SDL reads the pads through the system's own driver (evdev) and not its own HIDAPI drivers. Turned on by itself when a
@@ -153,7 +165,7 @@ public static class Pads
             catch (Exception e) { Ui.Log("pad ids: " + e.Message); }
             if (p.Handle == IntPtr.Zero) { p.OpenError = Sdl.Error(); Ui.Log($"pad not opened: {p.Name} {p.Vendor:X4}:{p.Product:X4} type {p.SdlType}: {p.OpenError}"); }
             if (p.Handle != IntPtr.Zero) { p.HasTouchpad = Sdl.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl.SDL_GetNumGamepadTouchpads(p.Handle) > 0; p.HasShare = Sdl.SDL_GamepadHasButton(p.Handle, Misc1); p.HasStickClicks = Sdl.SDL_GamepadHasButton(p.Handle, L3) && Sdl.SDL_GamepadHasButton(p.Handle, R3); p.HasGuide = Sdl.SDL_GamepadHasButton(p.Handle, Guide); p.BuiltIn = p.HasStickClicks && !p.HasTouchpad && (p.Vendor == 0x0B05 || (p.Vendor == 0x045E && p.Product == 0x028E)) && Handheld.Find() is { Home: false }; }   // (a handheld's own controller with no Home button: L3+R3, as on Windows)
-            List.Add(p);
+            p.Far = IsFar(p); List.Add(p);
         }
         if (arr != IntPtr.Zero) Sdl.SDL_free(arr);
         prev = List.Select(_ => new bool[ButtonCount]).ToArray();
@@ -224,7 +236,7 @@ public static class Pads
         Pump(); Recheck(); IdlePads.Tick(); int hit = -1;
         for (int i = 0; i < List.Count && i < prev.Length; i++)
         {
-            if (List[i].Handle == IntPtr.Zero) continue;
+            if (List[i].Handle == IntPtr.Zero || List[i].Far) continue;
             for (int b = 0; b < ButtonCount; b++)
             {
                 bool d = Sdl.SDL_GetGamepadButton(List[i].Handle, b);
@@ -248,7 +260,7 @@ public static class Pads
         bool trig = false, held = false;
         foreach (var p in List)
         {
-            if (p.Handle == IntPtr.Zero) continue;
+            if (p.Handle == IntPtr.Zero || p.Far) continue;
             if (Sdl.SDL_GetGamepadAxis(p.Handle, 4) > 8000 || Sdl.SDL_GetGamepadAxis(p.Handle, 5) > 8000) trig = true;
             if (triggersOnly) continue;
             for (int b = 0; b < ButtonCount; b++) if (Sdl.SDL_GetGamepadButton(p.Handle, b)) held = true;
@@ -265,10 +277,10 @@ public static class Pads
     static DateTime trigSince = DateTime.MaxValue, heldSince = DateTime.MaxValue;
     public static DateTime PressedAt = DateTime.MinValue;
     static DateTime lastHitAt = DateTime.MinValue; static int lastHitBtn = -1, lastHitPad = -1;
-    public static bool AnyHeld(int button) { if (!Ok) return false; Pump(); return List.Any(p => p.Handle != IntPtr.Zero && Sdl.SDL_GetGamepadButton(p.Handle, button)); }
-    public static int AxisMax(int axis) { if (!Ok) return 0; Pump(); return List.Where(p => p.Handle != IntPtr.Zero).Select(p => (int)Sdl.SDL_GetGamepadAxis(p.Handle, axis)).DefaultIfEmpty(0).Max(); }
+    public static bool AnyHeld(int button) { if (!Ok) return false; Pump(); return List.Any(p => p.Handle != IntPtr.Zero && !p.Far && Sdl.SDL_GetGamepadButton(p.Handle, button)); }
+    public static int AxisMax(int axis) { if (!Ok) return 0; Pump(); return List.Where(p => p.Handle != IntPtr.Zero && !p.Far).Select(p => (int)Sdl.SDL_GetGamepadAxis(p.Handle, axis)).DefaultIfEmpty(0).Max(); }
     /// the lowest of an axis (a stick pushed left or up: the setup and Settings with a controller, Setup/PadNav.cs)
-    public static int AxisMin(int axis) { if (!Ok) return 0; Pump(); return List.Where(p => p.Handle != IntPtr.Zero).Select(p => (int)Sdl.SDL_GetGamepadAxis(p.Handle, axis)).DefaultIfEmpty(0).Min(); }
+    public static int AxisMin(int axis) { if (!Ok) return 0; Pump(); return List.Where(p => p.Handle != IntPtr.Zero && !p.Far).Select(p => (int)Sdl.SDL_GetGamepadAxis(p.Handle, axis)).DefaultIfEmpty(0).Min(); }
     /// how many controllers are connected right now (to notice one plugged in later)
     public static int Connected() { if (!Ok) return 0; Pump(); var a = Sdl.SDL_GetGamepads(out int n); if (a != IntPtr.Zero) Sdl.SDL_free(a); return n; }
     public static int Axis(Pad p, int axis) => p.Handle == IntPtr.Zero ? 0 : Sdl.SDL_GetGamepadAxis(p.Handle, axis);   // (one pad's trigger: "Try your controller")
@@ -368,7 +380,7 @@ public static class Pads
     /// "too" way when Select+Start is picked: off with the touchpad / Share switch (or a game's own pick), so only Select+Start opens it.
     /// the handheld's own controller (a TV plugged in: Handheld.OnTv asks for another): the ROG Ally's (Windows shows it as an Xbox 360
     /// pad, BuiltIn), the Steam Deck's own (28DE:1205) or Steam's virtual one on a Deck (28DE:11FF, Game Mode: the Deck's pad goes through it)
-    public static bool DevicePad(Pad p) => p.BuiltIn || p.Vendor == 0x0B05 || p.Vendor == 0x28DE && (p.Product == 0x1205 || p.Product == 0x11FF && SteamDeck) || XboxLike(p) && !SteamDeck && Handheld.Find() != null;
+    public static bool DevicePad(Pad p) => !p.Far && (p.BuiltIn || p.Vendor == 0x0B05 || p.Vendor == 0x28DE && (p.Product == 0x1205 || p.Product == 0x11FF && SteamDeck) || XboxLike(p) && !SteamDeck && Handheld.Find() != null);
     /// a Windows handheld's own pad by its ids, whether it has a Home button (ROG Xbox Ally: BuiltIn is only for those without) or not: shown
     /// as an Xbox 360 pad, or Lenovo's (Legion Go) or MSI's (Claw)
     static bool XboxLike(Pad p) => p.Vendor == 0x045E && p.Product == 0x028E || p.Vendor is 0x17EF or 0x0DB0;
@@ -376,7 +388,7 @@ public static class Pads
     /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's), as on Windows
     public const int SticksHoldMs = 400;
     public static string PromptSet(Pad? p) { if (p == null) return "ps5"; var k = Kind(p); return k is "ps4" or "ps5" ? k : "xbox"; }
-    public static Pad? LeaderPad() => List.FirstOrDefault(q => Leader != 0 && q.Id == Leader) ?? List.FirstOrDefault() ?? fakeLead.Value;
+    public static Pad? LeaderPad() => List.FirstOrDefault(q => Leader != 0 && q.Id == Leader) ?? List.FirstOrDefault(q => !q.Far) ?? List.FirstOrDefault() ?? fakeLead.Value;
     /// a made-up pad, never read, for a picture or the words with no controller here: OASIS_FAKE_LEAD=xboxseries | ps5 (a real one connected wins)
     static readonly Lazy<Pad?> fakeLead = new(() => Environment.GetEnvironmentVariable("OASIS_FAKE_LEAD") switch
     {

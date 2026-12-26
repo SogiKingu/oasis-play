@@ -18,7 +18,7 @@ public sealed class Friend
     public string Name = "", Shown = "", S = "off", Game = "", Sys = "";
     public int Order => S switch { "play" => 0, "on" => 1, "away" => 2, "busy" => 3, _ => 4 };
 }
-public sealed class FriendInvite { public string Id = "", From = "", Shown = "", Game = "", Sys = "", Key = "", Code = ""; public DateTime Until; }
+public sealed class FriendInvite { public string Id = "", From = "", Shown = "", Game = "", Sys = "", Key = "", Code = ""; public bool Screen; public DateTime Until; }   // (Screen: their game is seen and played from here, ScreenPlay.cs)
 
 public static class Friends
 {
@@ -39,7 +39,7 @@ public static class Friends
     public static readonly List<FriendInvite> Invites = new();
     public static event Action? Changed;
     /// something to say over the screen: an invite, somebody who asks, an invite's answer
-    public static event Action<FriendInvite>? Invited; public static event Action<string>? Asked; public static event Action<string, bool>? Answered;
+    public static event Action<FriendInvite>? Invited; public static event Action<string>? Asked; public static event Action<string, string, bool>? Answered; /* the friend, the invite, yes */ public static event Action<string, string, string>? Linked;   /* the friend, the invite, their PC's words (ScreenPlay) */
     /// this device was signed out from somewhere else
     public static event Action? SignedOut;
 
@@ -202,7 +202,7 @@ public static class Friends
 
     static (string, string) Who(JsonNode j) => ((string?)j["name"] ?? "", (string?)j["shown"] is { Length: > 0 } s ? s : (string?)j["name"] ?? "");
     static void Is(Friend f, JsonNode j) { f.S = (string?)j["s"] ?? "off"; f.Game = (string?)j["g"]?["name"] ?? ""; f.Sys = (string?)j["g"]?["sys"] ?? ""; if ((string?)j["shown"] is { Length: > 0 } s) f.Shown = s; }
-    static FriendInvite Inv(JsonNode j) => new() { Id = (string?)j["id"] ?? "", From = (string?)j["from"] ?? "", Shown = (string?)j["shown"] ?? "", Game = (string?)j["g"]?["name"] ?? "", Sys = (string?)j["g"]?["sys"] ?? "", Key = (string?)j["g"]?["key"] ?? "", Code = (string?)j["code"] ?? "", Until = DateTime.Now.AddMinutes(5) };
+    static FriendInvite Inv(JsonNode j) => new() { Id = (string?)j["id"] ?? "", From = (string?)j["from"] ?? "", Shown = (string?)j["shown"] ?? "", Game = (string?)j["g"]?["name"] ?? "", Sys = (string?)j["g"]?["sys"] ?? "", Key = (string?)j["g"]?["key"] ?? "", Code = (string?)j["code"] ?? "", Screen = (string?)j["g"]?["how"] == "screen", Until = DateTime.Now.AddMinutes(5) };
     static void Heard(JsonNode j)
     {
         var (name, shown) = Who(j);
@@ -223,7 +223,8 @@ public static class Friends
             case "unblocked": Blocked.RemoveAll(p => p.name == name); break;
             case "invite": { var i = Inv(j); Invites.RemoveAll(x => x.From == i.From); Invites.Add(i); Told(); Invited?.Invoke(i); return; }
             case "invite-gone": Invites.RemoveAll(i => i.Id == (string?)j["id"]); break;
-            case "answer": Answered?.Invoke(List.Find(f => f.Name == (string?)j["from"])?.Shown ?? "", (bool?)j["yes"] == true); return;
+            case "answer": Answered?.Invoke((string?)j["from"] ?? "", (string?)j["id"] ?? "", (bool?)j["yes"] == true); return;
+            case "link": Linked?.Invoke((string?)j["from"] ?? "", (string?)j["id"] ?? "", (string?)j["body"] ?? ""); return;
             case "signout": Out_(); return;
             case "done": lock (waiting) if ((int?)j["r"] is { } r && waiting.Remove(r, out var t)) t.TrySetResult(j); return;
         }
@@ -247,8 +248,10 @@ public static class Friends
     public static async Task SetMode(string mode, bool share) => await Do(new JsonObject { ["t"] = "mode", ["m"] = mode, ["shareGame"] = share });
     public static async Task<string?> DeviceOut(string id) => (await Do(new JsonObject { ["t"] = "out", ["id"] = id })).why;
     /// the game's code to a friend: their screen asks them, and opens the same game joined to this one
-    public static async Task<(string? why, string id)> Invite(string name, string game, string sys, string key, string code)
-    { var (why, j) = await Do(new JsonObject { ["t"] = "invite", ["name"] = name, ["code"] = code, ["g"] = new JsonObject { ["name"] = game, ["sys"] = sys, ["key"] = key } }); return (why, (string?)j?["id"] ?? ""); }
+    public static async Task<(string? why, string id)> Invite(string name, string game, string sys, string key, string code, bool screen = false)
+    { var (why, j) = await Do(new JsonObject { ["t"] = "invite", ["name"] = name, ["code"] = code, ["g"] = new JsonObject { ["name"] = game, ["sys"] = sys, ["key"] = key, ["how"] = screen ? "screen" : null } }); return (why, (string?)j?["id"] ?? ""); }
+    /// this PC's words to the friend's, passed on by the service and kept nowhere. false: they did not go
+    public static async Task<bool> Link(string name, string id, string body) { var why = (await Do(new JsonObject { ["t"] = "link", ["name"] = name, ["id"] = id, ["body"] = body })).why; if (why != null) Ui.Log("friends: link: " + why); return why == null; }
     public static Task Uninvite(string name, string id) => Do(new JsonObject { ["t"] = "uninvite", ["name"] = name, ["id"] = id });
     public static async Task<string?> Answer(FriendInvite i, bool yes) { Invites.Remove(i); Told(); return (await Do(new JsonObject { ["t"] = "answer", ["id"] = i.Id, ["yes"] = yes })).why; }
 

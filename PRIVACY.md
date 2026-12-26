@@ -21,15 +21,20 @@ What our friends service keeps, on Cloudflare's servers in our own account there
 - the names of the devices you signed in on (such as the PC's name) and when each was last used, so you can sign any of them out;
 - your status setting (shown, busy or hidden).
 
-What passes through it while you are online: your status and, if you leave that on, the name of the game you are playing. Only your friends see them. An invite carries the game's name and a one-time code; it is erased when it is answered, or after 5 minutes.
+What passes through it while you are online: your status and, if you leave that on, the name of the game you are playing. Only your friends see them. An invite carries the game's name and a one-time code; it is erased when it is answered, or after 5 minutes. For a game on one of your screens (below), the two PCs also pass each other their addresses and one-time keys through it, encrypted on the way; the service hands these on and does not keep them.
 
 What it never gets: your games, saves and pictures. It does not keep a list of what you played, and it does not store internet addresses. Cloudflare, as the company that runs the servers, sees the address each request comes from. As the owners of the account there, we could technically look up usernames and who is friends with whom; we do not use this for anything but running the list.
 
 A visitor who signs in on your PC is signed out when Oasis Play closes. Their password is never kept there.
 
-To stop it: "My status and account" > "My devices and account" > "Delete my account" erases the account and its friends list from the service. Only the username itself stays reserved for 30 days, so nobody can take it and pass for you; then it goes too. The switch in Settings > Players turns the whole feature off on this PC.
+To stop it: "My status and account" > "My devices and account" > "Delete my account" erases the account and its friends list from the service. Only the username itself stays reserved for 30 days, so nobody can take it and pass for you; then it goes too. The switch in Settings > Online turns the whole feature off on this PC.
 
-A game with a friend, by invite or by code, goes through RetroArch's public play servers. They see both players' internet addresses; the players do not see each other's.
+A game with a friend is played in one of two ways:
+
+- **Each on their own PC** (the old Nintendo and Sega systems), by invite or by code: it goes through RetroArch's public play servers. They see both players' internet addresses; the players do not see each other's.
+- **On one player's screen** (every other home console): the PC with the game sends its picture and sound to the friend's PC, and the friend's controller presses come back. The two PCs connect straight to each other, encrypted, with nothing of ours in between, so **each PC knows the other's internet address**, and the friend sees **the whole screen**, not only the game. The friend has a controller only: no mouse, no keyboard, no files. It stops when the game closes. To find each other, both PCs ask a public Cloudflare server (stun.cloudflare.com) for their own internet address. Only invite people you know.
+
+The second way needs two free programs, Sunshine and Moonlight, and on Windows a small controller driver, ViGEmBus. They are downloaded once from their own pages on GitHub, when you first use it. They run only while you play this way. "Check the connection" in Settings > Online asks the same Cloudflare server and our friends service, and sends nothing about you.
 
 ## Google Drive, OneDrive and Dropbox
 
@@ -88,7 +93,12 @@ Oasis Play برنامج مجاني ومفتوح المصدر يشتغل على �
 
 عشان توقفها: «حالتي وحسابي» ثم «أجهزتي وحسابي» ثم «احذف حسابي»، ويتحذف الحساب وقائمة أصحابه من الخدمة. اليوزر نفسه بس يبقى محجوز 30 يوم عشان ما ياخذه أحد ويتظاهر إنه أنت، وبعدها يروح هو بعد. وفي الإعدادات، صفحة اللاعبين، زر يوقف الميزة كلها على هالجهاز.
 
-اللعب مع صاحبك، بدعوة أو برمز، يمر من سيرفرات اللعب العامة حقت RetroArch. هي تشوف عنوان الإنترنت حق اللاعبين الاثنين، واللاعبين ما يشوفون عناوين بعض.
+اللعب مع صاحبك له طريقتين:
+
+- **كل واحد من جهازه** (أجهزة نينتندو وسيجا القديمة)، بدعوة أو برمز: يمر من سيرفرات اللعب العامة حقت RetroArch. هي تشوف عنوان الإنترنت حق اللاعبين الاثنين، واللاعبين ما يشوفون عناوين بعض.
+- **على شاشة واحد منكم** (باقي أجهزة التلفزيون): الجهاز اللي فيه اللعبة يرسل صورته وصوته لجهاز صاحبك، وترجع له ضغطات يد صاحبك. الجهازين يتصلون ببعض مباشرة ومشفّر، بدون أي شي من عندنا بالنص، عشان كذا **كل جهاز يعرف عنوان الثاني على الإنترنت**، وصاحبك يشوف **الشاشة كلها** مو اللعبة بس. معه يد تحكم بس: لا ماوس ولا كيبورد ولا ملفات. وتوقف أول ما تنقفل اللعبة. وعشان يلقون بعض، كل جهاز يسأل سيرفر عام من Cloudflare (stun.cloudflare.com) عن عنوانه على الإنترنت. لا تدعو إلا أحد تعرفه.
+
+الطريقة الثانية تحتاج برنامجين مجانيين، Sunshine و Moonlight، ومعها في ويندوز تعريف صغير ليد التحكم اسمه ViGEmBus. تنزل مرة وحدة من صفحاتها في GitHub أول ما تستخدمها، وتشتغل وقت اللعب بهالطريقة بس. وزر «افحص الاتصال» في الإعدادات ثم الأونلاين يسأل نفس سيرفر Cloudflare وخدمة الأصدقاء حقتنا، وما يرسل شي عنك.
 
 ## Google Drive و OneDrive و Dropbox
 

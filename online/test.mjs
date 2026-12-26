@@ -59,6 +59,12 @@ ok("taken on one", (await l1.do({ t: "answer", id: i1.id, yes: true })).why === 
 ok("not twice", (await l2.do({ t: "answer", id: i1.id, yes: true })).why === "late");
 inv = await lb.do({ t: "invite", name: A, code: "0".repeat(20), g: { name: "x" } }); await l1.until(m => m.t === "invite"); await lb.do({ t: "uninvite", name: A, id: inv.id }); ok("taken back", (await l1.until(m => m.t === "invite-gone"))?.id === inv.id);
 ok("a wrong code is not passed on", (await lb.do({ t: "invite", name: A, code: "123", g: {} })).why === "code");
+// a game shown from one PC to the other: the invite says so, and the two PCs' words to each other pass through
+inv = await lb.do({ t: "invite", name: A, code: "0".repeat(20), g: { name: "Crash", sys: "psx", how: "screen" } }); i1 = await l1.until(m => m.t === "invite" && m.id === inv.id); ok("an invite to the screen", i1?.g.how === "screen");
+await l1.do({ t: "answer", id: inv.id, yes: true }); await lb.until(m => m.t === "answer");
+ok("a word to the friend's PC", (await l1.do({ t: "link", name: B, id: inv.id, body: "x".repeat(2900) })).why === undefined); let ln = await lb.until(m => m.t === "link"); ok("it arrives as it was", ln?.from === a && ln.id === inv.id && ln.body.length === 2900);
+ok("too long: not passed on", (await l1.do({ t: "link", name: B, id: inv.id, body: "x".repeat(3001) })).why === "what"); ok("a wrong number: not passed on", (await l1.do({ t: "link", name: B, id: "1", body: "x" })).why === "what");
+ok("not a friend: not passed on", (await l1.do({ t: "link", name: C, id: inv.id, body: "x" })).why === "notfriend");
 // block, remove
 const lc = await line("/v1/line", sc.token); await lc.until(m => m.t === "hello"); await l1.do({ t: "block", name: C });
 ok("blocked: he is not told", (await lc.do({ t: "add", name: A })).why === undefined); ok("and nobody asks me", (await l1.until(m => m.t === "asked", 500)) === null);

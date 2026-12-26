@@ -243,16 +243,22 @@ public class GameSession
         // 2 or more controllers: «مين يلعب؟» even for a one-player game, so the one in the player's hands is player 1 (like Windows)
         bool tv = Handheld.OnTv();
         if (tv) Ui.Log($"handheld on a TV: {Pads.List.Count} controllers");
-        if (tv && !tvAsked && Pads.List.Count == 1 && Pads.DevicePad(Pads.List[0]))
+        var here = Pads.List.Where(p => !p.Far).ToList(); var far = Pads.List.Where(p => p.Far).ToList();   // (far: a friend's on their own PC, ScreenPlay: they are the players after the ones here, and nobody asks)
+        if (tv && !tvAsked && here.Count == 1 && Pads.DevicePad(here[0]))
         {
             tvAsked = true;
             Pickers.WaitForPad(a => { if (a < 0) { Ui.Log("connect a controller: back to the games (nothing started)"); Pads.Shutdown(); life.Shutdown(); } else Players(); });
             return;
         }
-        if (Pads.List.Count >= 2) Pickers.PickPlayers(max, order =>
+        if (far.Count > 0 && here.Count < 2)
+        {
+            Pads.Order = here.Concat(far).Take(max).Select(p => p.Id).ToArray(); if (here.Count > 0) { Pads.Leader = here[0].Id; Prompts.Set = Pads.PromptSet(here[0]); }
+            Ui.Log($"players: {here.Count} here, {far.Count} of a friend's"); Continue(); return;
+        }
+        if (Pads.List.Count >= 2) Pickers.PickPlayers(far.Count > 0 ? Math.Max(1, max - far.Count) : max, order =>
         {
             if (order.Count == 0) { Ui.Log("who's playing: back to the games (nothing started)"); Pads.Shutdown(); life.Shutdown(); return; }   // (○ / Esc / «رجوع»)
-            Pads.Order = order.Select(i => Pads.List[i].Id).ToArray(); Pads.Leader = Pads.List[order[0]].Id;   // player 1 opens the menu; the batteries say P1, P2... as picked
+            Pads.Order = order.Select(i => Pads.List[i].Id).Concat(far.Select(p => p.Id)).Take(max).ToArray(); Pads.Leader = Pads.List[order[0]].Id;   // player 1 opens the menu; the batteries say P1, P2... as picked
             Prompts.Set = Pads.PromptSet(Pads.List[order[0]]);
             Continue();
         });
