@@ -148,7 +148,9 @@ public sealed partial class LibraryWindow : Window
         Closed += (_, _) => { timer.Stop(); Images.Ready = null; Friends.GuestLeaves(); ApplyOnClose(); };   // (a downloaded update goes in now, Windows)
         v.Focusable = true;   // (the keys come to the browser's picture, the only thing in the window)
         // (a picture made outside the screen, on a PC in use: Windows gave such a window the keyboard when another one closed. Never)
-        if (Offscreen && OperatingSystem.IsWindows()) Opened += (_, _) => { if (TryGetPlatformHandle()?.Handle is { } h && h != 0) SetWindowLongPtr(h, -20, GetWindowLongPtr(h, -20) | 0x08000000); };
+        // (turned off as a window for the keyboard and the mouse before it shows, and once more after: it is still drawn)
+        void Off() { if (TryGetPlatformHandle()?.Handle is { } h && h != 0) { SetWindowLongPtr(h, -20, GetWindowLongPtr(h, -20) | 0x08000000); EnableWindow(h, false); } }
+        if (Offscreen && OperatingSystem.IsWindows()) { Off(); Opened += (_, _) => Off(); }
         Activated += (_, _) => Ui.Log("library: window active"); Deactivated += (_, _) => Ui.Log("library: window not active; " + Mem.Say());
         if (Offscreen) AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) => e.Handled = true, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
@@ -818,6 +820,7 @@ public sealed partial class LibraryWindow : Window
     bool InFront => !OperatingSystem.IsWindows() || (TryGetPlatformHandle()?.Handle is { } h && h != 0 && GetForegroundWindow() == h);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern nint GetForegroundWindow();
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool EnableWindow(nint h, bool on);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern nint GetWindowLongPtr(nint h, int i);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern nint SetWindowLongPtr(nint h, int i, nint v);
     /// starts it, says so over the screen, waits for it to close, then back to the browser (the controller is ignored meanwhile)
