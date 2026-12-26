@@ -520,3 +520,5 @@ gbc 466751  # Date with Falco: built on homosexuality
 gbc 470930  # Masturbrowse SX: pornographic
 gbc 444311  # Yurivania 0: Soul Night Prelude: built on homosexuality
 gamegear 477599  # Saeko-sensei no Oiroke Black Jack GG: pornographic
+msx 486066  # Tenkyuhai Special: Tougen no Utage: adult version of the dominos game Tenkyuhai
+msx 486067  # Tenkyuhai Special: Tougen no Utage 2: adult game, sequel of the adult Tenkyuhai Special
