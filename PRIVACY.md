@@ -32,7 +32,7 @@ To stop it: "My status and account" > "My devices and account" > "Delete my acco
 A game with a friend is played in one of two ways:
 
 - **Each on their own PC** (the old Nintendo and Sega systems), by invite or by code: it goes through RetroArch's public play servers. They see both players' internet addresses; the players do not see each other's.
-- **On one player's screen** (every other home console): the PC with the game sends its picture and sound to the friend's PC, and the friend's controller presses come back. The two PCs connect straight to each other, encrypted, with nothing of ours in between, so **each PC knows the other's internet address**, and the friend sees **the whole screen**, not only the game. The friend has a controller only: no mouse, no keyboard, no files. It stops when the game closes. To find each other, both PCs ask a public Cloudflare server (stun.cloudflare.com) for their own internet address. Only invite people you know.
+- **On one player's screen** (any home console): the PC with the game sends its picture and sound to the friend's PC, and the friend's controller presses come back. The two PCs connect straight to each other, encrypted, with nothing of ours in between, so **each PC knows the other's internet address**, and the friend sees **the whole screen**, not only the game. The friend has a controller only: no mouse, no keyboard, no files. It stops when the game closes. To find each other, both PCs ask a public Cloudflare server (stun.cloudflare.com) for their own internet address. Only invite people you know.
 
 The second way needs two free programs, Sunshine and Moonlight, and on Windows a small controller driver, ViGEmBus. They are downloaded once from their own pages on GitHub, when you first use it. They run only while you play this way. "Check the connection" in Settings > Online asks the same Cloudflare server and our friends service, and sends nothing about you.
 
@@ -85,18 +85,18 @@ Oasis Play برنامج مجاني ومفتوح المصدر يشتغل على �
 - أسماء الأجهزة اللي دخلت منها (مثل اسم الكمبيوتر) وآخر مرة استخدمت كل واحد، عشان تقدر تطلّع أي جهاز منها؛
 - اختيارك للحالة (ظاهر أو مشغول أو مخفي).
 
-اللي يمر فيها وأنت متصل: حالتك، واسم اللعبة اللي تلعبها لو خليته شغّال. ما يشوفها إلا أصحابك. والدعوة فيها اسم اللعبة ورمز لمرة وحدة، وتنمسح لما ينرد عليها أو بعد 5 دقايق.
+اللي يمر فيها وأنت متصل: حالتك، واسم اللعبة اللي تلعبها لو خليته شغّال. ما يشوفها إلا أصحابك. والدعوة فيها اسم اللعبة ورمز لمرة وحدة، وتنمسح لما ينرد عليها أو بعد 5 دقايق. ولو اللعبة على شاشة واحد منكم (تحت)، يتبادل الجهازين منها عنوانهم على الإنترنت ومفاتيح لمرة وحدة، والطريق مشفّر. الخدمة توصّلها وما تحفظها.
 
 اللي ما يوصلها أبداً: ألعابك وملفات حفظك وصورك. وما تحفظ سجل باللي لعبته، ولا تخزّن عناوين الإنترنت. Cloudflare، لأنها الشركة اللي تشغّل السيرفرات، تشوف العنوان اللي يجي منه كل طلب. وحنا كأصحاب الحساب هناك نقدر تقنياً نشوف اليوزرات ومين صاحب مين، وما نستخدم هالشي إلا لتشغيل القائمة.
 
 الضيف اللي يدخل على جهازك يطلع حسابه لما يتقفل Oasis Play، وكلمة سره ما تنحفظ عندك.
 
-عشان توقفها: «حالتي وحسابي» ثم «أجهزتي وحسابي» ثم «احذف حسابي»، ويتحذف الحساب وقائمة أصحابه من الخدمة. اليوزر نفسه بس يبقى محجوز 30 يوم عشان ما ياخذه أحد ويتظاهر إنه أنت، وبعدها يروح هو بعد. وفي الإعدادات، صفحة اللاعبين، زر يوقف الميزة كلها على هالجهاز.
+عشان توقفها: «حالتي وحسابي» ثم «أجهزتي وحسابي» ثم «احذف حسابي»، ويتحذف الحساب وقائمة أصحابه من الخدمة. اليوزر نفسه بس يبقى محجوز 30 يوم عشان ما ياخذه أحد ويتظاهر إنه أنت، وبعدها يروح هو بعد. وفي الإعدادات، صفحة الأونلاين، زر يوقف الميزة كلها على هالجهاز.
 
 اللعب مع صاحبك له طريقتين:
 
 - **كل واحد من جهازه** (أجهزة نينتندو وسيجا القديمة)، بدعوة أو برمز: يمر من سيرفرات اللعب العامة حقت RetroArch. هي تشوف عنوان الإنترنت حق اللاعبين الاثنين، واللاعبين ما يشوفون عناوين بعض.
-- **على شاشة واحد منكم** (باقي أجهزة التلفزيون): الجهاز اللي فيه اللعبة يرسل صورته وصوته لجهاز صاحبك، وترجع له ضغطات يد صاحبك. الجهازين يتصلون ببعض مباشرة ومشفّر، بدون أي شي من عندنا بالنص، عشان كذا **كل جهاز يعرف عنوان الثاني على الإنترنت**، وصاحبك يشوف **الشاشة كلها** مو اللعبة بس. معه يد تحكم بس: لا ماوس ولا كيبورد ولا ملفات. وتوقف أول ما تنقفل اللعبة. وعشان يلقون بعض، كل جهاز يسأل سيرفر عام من Cloudflare (stun.cloudflare.com) عن عنوانه على الإنترنت. لا تدعو إلا أحد تعرفه.
+- **على شاشة واحد منكم** (أي جهاز تلفزيون): الجهاز اللي فيه اللعبة يرسل صورته وصوته لجهاز صاحبك، وترجع له ضغطات يد صاحبك. الجهازين يتصلون ببعض مباشرة ومشفّر، بدون أي شي من عندنا بالنص، عشان كذا **كل جهاز يعرف عنوان الثاني على الإنترنت**، وصاحبك يشوف **الشاشة كلها** مو اللعبة بس. معه يد تحكم بس: لا ماوس ولا كيبورد ولا ملفات. وتوقف أول ما تنقفل اللعبة. وعشان يلقون بعض، كل جهاز يسأل سيرفر عام من Cloudflare (stun.cloudflare.com) عن عنوانه على الإنترنت. لا تدعو إلا أحد تعرفه.
 
 الطريقة الثانية تحتاج برنامجين مجانيين، Sunshine و Moonlight، ومعها في ويندوز تعريف صغير ليد التحكم اسمه ViGEmBus. تنزل مرة وحدة من صفحاتها في GitHub أول ما تستخدمها، وتشتغل وقت اللعب بهالطريقة بس. وزر «افحص الاتصال» في الإعدادات ثم الأونلاين يسأل نفس سيرفر Cloudflare وخدمة الأصدقاء حقتنا، وما يرسل شي عنك.
 
