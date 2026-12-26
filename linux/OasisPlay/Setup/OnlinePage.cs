@@ -74,7 +74,8 @@ public static class OnlinePage
         // what goes where, plainly; and the way out
         var sb = SettingsView.KBox(p, Tr("خصوصيتك", "Your privacy"), Tr("لما تلعبون على شاشتك، صاحبك يشوف شاشتك كلها، وجهازك وجهازه يتصلون ببعض مباشرة ومشفّر، فكل جهاز يعرف عنوان الثاني على الإنترنت. ما يقدر يستخدم ماوس ولا كيبورد، يد تحكم بس. لا تدعو إلا أحد تعرفه.", "When you play on your screen your friend sees all of it, and the two PCs connect straight to each other, encrypted, so each knows the other's internet address. They can't use a mouse or a keyboard, only a controller. Only invite people you know."));
         disk = SettingsView.KSmall(""); disk.Margin = new Thickness(0, 12, 0, 0); sb.Children.Add(disk);
-        del = SettingsView.KChip(0xf1f8, Tr("احذف برامج الأونلاين", "Remove the online programs"), () => { if (ScreenPlay.Now != null || busy >= 0) return; OnlineKit.Remove(); Now?.Invoke(); }); del.HorizontalAlignment = HorizontalAlignment.Left; del.Margin = new Thickness(0, 10, 0, 0); sb.Children.Add(del);
+        del = SettingsView.KChip(0xf1f8, Tr("احذف برامج الأونلاين", "Remove the online programs"), () => { if (ScreenPlay.Now != null || busy >= 0) return; OnlineKit.Remove(); acc.Focus(Avalonia.Input.NavigationMethod.Directional); Now?.Invoke(); });   // (this button goes: the controller stays beside it)
+        del.HorizontalAlignment = HorizontalAlignment.Left; del.Margin = new Thickness(0, 10, 0, 0); sb.Children.Add(del);
 
         void Show()
         {
