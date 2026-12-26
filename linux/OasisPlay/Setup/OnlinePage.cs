@@ -59,16 +59,28 @@ public static class OnlinePage
         far.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.FriendsOn = far.IsChecked == true; Players.Save(o, c, l); kids.IsVisible = Players.FriendsOn; Players.FriendsSwitched?.Invoke(); Show(); };
         kids.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.FriendsKids = kids.IsChecked == true; Players.Save(o, c, l); Players.FriendsSwitched?.Invoke(); };
 
-        // how each system does it, in three lines
+        // how a friend joins, and on which systems, each by its name
         var hb = SettingsView.KBox(p, Tr("كيف تشتغل كل لعبة", "How each game plays online"));
-        void How(int icon, string title, string sub)
+        void How(int icon, string title, string sub, params (string who, string names)[] on)
         {
             var dp = new DockPanel { Margin = new Thickness(0, 14, 0, 0) }; hb.Children.Add(dp); var ic = SettingsView.Ico(icon, Ds.IconL, SettingsView.ShAccW); ic.Margin = new Thickness(0, 4, 18, 0); ic.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(ic, Dock.Left); dp.Children.Add(ic);
             var tx = new StackPanel(); dp.Children.Add(tx); tx.Children.Add(new TextBlock { Text = title, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap }); tx.Children.Add(SettingsView.KSmall(sub));
+            foreach (var (who, names) in on)
+            {
+                var ln = SettingsView.KSmall(""); ln.Margin = new Thickness(0, 4, 0, 0); ln.Inlines = new Avalonia.Controls.Documents.InlineCollection(); tx.Children.Add(ln);
+                ln.Inlines.Add(new Avalonia.Controls.Documents.Run(who + ": ") { FontWeight = Ds.Medium, Foreground = SettingsView.ShText }); ln.Inlines.Add(new Avalonia.Controls.Documents.Run(names));
+            }
         }
-        How(0xf108, Tr("على شاشتي: بلايستيشن والسويتش والوي وباقي الأجهزة", "On my screen: PlayStation, Switch, Wii and the other consoles"), Tr("اللعبة عندك بس. صاحبك يشوف شاشتك ويلعب بيده كلاعب ثاني، في أي لعبة لأكثر من لاعب. ما عدا الجيم بوي و DS و 3DS و PSP، لأن شاشتها للاعب واحد.", "Only you need the game. Your friend sees your screen and plays with their own controller as player two, in any game for more than one player. Not on Game Boy, DS, 3DS and PSP: their screen is for one player."));
-        How(0xf0c0, Tr("كل واحد من جهازه: ألعاب نينتندو وسيجا القديمة", "Each on their own PC: the old Nintendo and Sega systems"), Tr("لازم نفس اللعبة عند الاثنين. أخف على الإنترنت، وتنفع برمز بدون حساب. تختارها من بطاقة «العب مع صاحبك».", "You both need the same game. Lighter on the internet, and it works with a code and no account. Pick it on the \"Play with a friend\" card."));
-        How(0xf0ac, Tr("أونلاين اللعبة نفسها: بلايستيشن 3 والسويتش ووي يو", "The game's own online: PlayStation 3, Switch and Wii U"), Tr("بعض ألعابها فيها أونلاين من داخلها، ولكل جهاز حساب مجاني من RPCN أو Nextendo أو Pretendo تسجّله مرة وحدة.", "Some of their games have online inside them, with a free account for each from RPCN, Nextendo or Pretendo, signed in once."));
+        string ps = Tr("بلايستيشن", "PlayStation"), nin = Tr("نينتندو", "Nintendo"), sega = Tr("سيجا", "Sega"), and = Tr("، ", ", ");
+        string L(params string[] names) => string.Join(and, names);
+        How(0xf108, Tr("على شاشتي: صاحبك يلعب معك على شاشتك", "On my screen: your friend plays on your screen"), Tr("اللعبة عندك بس. صاحبك يشوف شاشتك ويلعب بيده كلاعب ثاني، في أي لعبة لأكثر من لاعب على هالأجهزة:", "Only you need the game. Your friend sees your screen and plays with their own controller as player two, in any game for more than one player on:"),
+            (ps, L("PlayStation 1", "PlayStation 2", "PlayStation 3")), (nin, L("NES", "SNES", "Nintendo 64", "GameCube", "Wii", "Wii U", "Switch", "Switch 2")), (sega, L("Master System", "Genesis", "Sega CD", "Sega 32X", "Saturn", "Dreamcast")), (Tr("غيرها", "Other"), "MSX"));
+        How(0xf0c0, Tr("كل واحد من جهازه: تشغّلون نفس اللعبة سوا", "Each on their own PC: you both run the same game"), Tr("لازم نفس اللعبة عند الاثنين. أخف على الإنترنت، وتنفع برمز بدون حساب. تختارها من بطاقة «العب مع صاحبك»، على هالأجهزة:", "You both need the same game. Lighter on the internet, and it works with a code and no account. Pick it on the \"Play with a friend\" card, on:"),
+            (nin, L("NES", "SNES")), (sega, L("Master System", "Genesis", "Sega CD", "Sega 32X")));
+        How(0xf0ac, Tr("أونلاين اللعبة نفسها: من قائمة اللعبة", "The game's own online: from the game's menu"), Tr("بعض ألعاب هالأجهزة فيها أونلاين من داخلها. لكل جهاز حساب مجاني تسجّله مرة وحدة:", "Some games on these have online inside them. Each needs a free account, signed in once:"),
+            ("PlayStation 3", Tr("حساب RPCN", "an RPCN account")), ("Switch", Tr("حساب Nextendo", "a Nextendo account")), ("Wii U", Tr("حساب Pretendo", "a Pretendo account")));
+        How(0xf11b, Tr("ما ينفع معها: الأجهزة المحمولة", "Not these: the handhelds"), Tr("شاشتها للاعب واحد، فما يطلع في ألعابها زر «العب مع صاحبك».", "Their screen is for one player, so their games have no \"Play with a friend\" button."),
+            (nin, L("Game Boy", "Game Boy Color", "Game Boy Advance", "DS", "3DS")), (ps, "PSP"), (sega, "Game Gear"));
         var acc = SettingsView.KChip(0xf084, Tr("حسابات بلايستيشن 3 والسويتش", "PlayStation 3 and Switch accounts"), () => { var a = Players.Active(); _ = PlayersPage.OnlineAccounts(w, Players.Load().own && !Players.ShareOnline ? a.id : "main"); }); acc.HorizontalAlignment = HorizontalAlignment.Left; acc.Margin = new Thickness(0, 16, 0, 0); hb.Children.Add(acc);
 
         // what goes where, plainly; and the way out

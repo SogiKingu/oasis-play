@@ -113,7 +113,7 @@ public sealed partial class LibraryWindow
     // ---------------- the games that can be played with a friend
     static string Opt(string cmd, string n) { var m = System.Text.RegularExpressions.Regex.Match(cmd, $@"-{n}\s+""?([^\s""]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase); return m.Success ? m.Groups[1].Value.ToLowerInvariant() : ""; }
     static readonly Dictionary<string, bool> canSys = new();
-    static bool CanSys(LibSystem s) { if (canSys.TryGetValue(s.Command, out var c)) return c; return canSys[s.Command] = FriendPlay.Can(Opt(s.Command, "Emu"), Opt(s.Command, "Core")); }
+    static bool CanSys(LibSystem s) { if (OneScreen.Contains(s.Name)) return false; if (canSys.TryGetValue(s.Command, out var c)) return c; return canSys[s.Command] = FriendPlay.Can(Opt(s.Command, "Emu"), Opt(s.Command, "Core")); }
     (LibSystem s, LibGame g, bool can, bool net) realOf;   // (asked for every frame of a page: the last answer kept)
     /// the game in its own system when it can be played with a friend, else null
     (LibSystem s, LibGame g)? Real(LibSystem s, LibGame g)
