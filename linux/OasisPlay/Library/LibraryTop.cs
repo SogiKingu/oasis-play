@@ -230,6 +230,17 @@ public sealed partial class LibraryView
             if (on) Tip(dc, (quiet ? Lang.Tr("شغّل صوت الفيديوهات", "Videos' sound on") : Lang.Tr("اكتم صوت الفيديوهات", "Mute the videos")) + " · " + (KeyMode ? "Ctrl+M" : "\u2066" + PadWord("Select") + " + " + PadWord("□") + "\u2069"), mb, false);
         }
 
+        // the friends: two people; a dot when somebody asks or invites (the ☰ menu; LibraryFriends.cs)
+        if (!SettingsOn && FriendsBtn)
+        {
+            var fb = E(x + 4, py, ph, ph); x += ph + 14; bool on = TopOn(TopFriends);
+            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), fb.Center, rr, rr);
+            IconAt(dc, "\uf500", Ds.IconM * U, Th.Text, fb.Center);
+            if (FriendsDot) { var dot = new Point(fb.Right - 7 * U, fb.Y + 7 * U); dc.DrawEllipse(Br(Color.Parse("#E5484D")), Ds.Pen(Br(Th.Background), 2 * U), dot, 7 * U, 7 * U); }
+            Hit(fb, HitKind.Top, TopFriends); Spot(fb, Zone.Top, TopFriends, rr);
+            if (on) Tip(dc, FriendsTip, fb, false);
+        }
+
         // «اختر لي لعبة»: a dice, round as the others (L3, R on the keyboard, the ☰ menu's first row; LibraryPick.cs)
         if (!SettingsOn && Systems.Count > 0 && !NoGames)
         {

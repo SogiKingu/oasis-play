@@ -121,6 +121,7 @@ public sealed partial class LibraryWindow
     void WhoInit()
     {
         layers.Children.Add(whoLayer); JoinInit();   // (the controllers' «مين يلعب؟» before a game: LibraryJoin.cs)
+        FriendsInit();   // (the friends' list and invites: LibraryFriends.cs)
         CoverInit();   // («الغلاف غلط؟» on a game's page: LibraryCover.cs)
         if (App.Args.Contains("--who")) Opened += (_, _) => DispatcherTimer.RunOnce(ShowWho, TimeSpan.FromMilliseconds(300));
     }
@@ -142,7 +143,7 @@ public sealed partial class LibraryWindow
         var L = WhoLookNow();
         whoCells.Clear(); whoButtons.Clear();
         var (own, cur, list) = Players.Load(); bool on = Players.AccountsOn(); var now = DateTime.Now;
-        var here = list.Where(p => p.where != "online").ToList(); string playing = on ? cur : "main";
+        var here = list.Where(p => p.where != "online").ToList(); string playing = Players.Guest != null ? "" : on ? cur : "main";
         if (!on) here = here.Where(p => p.id == "main").ToList();   // (accounts off: everyone plays as the first player; only that one)
 
         var sp = new StackPanel { Spacing = Ds.S3 };
@@ -177,8 +178,15 @@ public sealed partial class LibraryWindow
                 else if (own) tag = Lang.Tr("ملفات حفظه لحاله", "Own saves");
                 var cell = L.Cell(L.Circle(p.name.Trim().Length > 0 ? p.name.Trim()[..1].ToUpperInvariant() : "?", fill, faded), p.name, tag, faded, p.code != "");
                 int idx = i; cell.PointerPressed += (_, e) => { e.Handled = true; whoSel = idx; WhoPick(); };
-                cell.PointerEntered += (_, _) => { whoSel = idx; PaintWho(); };
+                MouseMoved.Over(cell, () => { whoSel = idx; PaintWho(); });
                 row.Children.Add(cell); whoCells.Add((cell, p));
+            }
+            // a visitor on their own friends account: the one who plays until they leave (LibraryFriends.cs)
+            if (Players.Guest is { } gn)
+            {
+                var gc = L.Cell(L.Circle(gn[..1].ToUpperInvariant(), new SolidColorBrush(Color.Parse("#8A93AA"))), gn, Lang.Tr("ضيف، يلعب الحين", "Guest, playing now"));
+                int gi = whoCells.Count; gc.PointerPressed += (_, e) => { e.Handled = true; HideWho(); }; MouseMoved.Over(gc, () => { whoSel = gi; PaintWho(); });
+                row.Children.Add(gc); whoCells.Add((gc, Players.Current()));
             }
             sp.Children.Add(row);
             if (whoSaid != null) sp.Children.Add(L.Tx(whoSaid, Ds.Small, L.Warn, Ds.Medium, true));
@@ -191,6 +199,8 @@ public sealed partial class LibraryWindow
         else
         {
             if (!LibData.KidsOnly) btns.Children.Add(Button(on ? Lang.Tr("إعدادات اللاعبين", "Players settings") : Lang.Tr("ضيف لاعبين", "Add players"), !on, () => { HideWho(); ShowSettings("players"); }));
+            if (Players.Guest != null) btns.Children.Add(Button(Lang.Tr("طلّع الضيف", "Sign the guest out"), false, () => { HideWho(); GuestOut(); }));
+            else if (Players.FriendsOn && !LibData.KidsOnly) btns.Children.Add(Button(Lang.Tr("دخول ضيف", "Guest sign-in"), false, () => { HideWho(); ShowFriends("signin", true); }));
             btns.Children.Add(Button(Lang.Tr("اقفل", "Close"), false, HideWho));
         }
         sp.Children.Add(btns);
@@ -214,7 +224,9 @@ public sealed partial class LibraryWindow
     {
         if (whoSel >= whoCells.Count) { if (whoSel - whoCells.Count < whoButtons.Count) whoButtons[whoSel - whoCells.Count].act(); return; }
         var p = whoCells[whoSel].p; var (_, cur, _) = Players.Load();
-        if (p.id == (Players.AccountsOn() ? cur : "main")) { HideWho(); return; }   // (the one playing now: nothing to change)
+        if (p.id.StartsWith("g-")) { HideWho(); return; }
+        if (Players.Guest != null && (p.code == "" || p.id == "main" && !Players.AccountsOn())) { GuestOut(); if (p.id == (Players.AccountsOn() ? cur : "main")) { HideWho(); return; } }   // (one of the home again: the visitor leaves)
+        if (Players.Guest == null && p.id == (Players.AccountsOn() ? cur : "main")) { HideWho(); return; }   // (the one playing now: nothing to change)
         if (Players.Kind(p) == "child" && !Players.Allowance(p, DateTime.Now).ok) { whoSaid = Lang.Tr($"{p.name} ما يقدر يلعب الحين", $"{p.name} can't play now"); BuildWho(); return; }
         if (p.code != "") { whoCodeFor = p; whoCode.Clear(); whoWrong = false; BuildWho(); return; }
         WhoKeep(p);
@@ -223,13 +235,15 @@ public sealed partial class LibraryWindow
     {
         try
         {
+            if (Players.Guest != null) GuestOut();
             var (own, _, list) = Players.Load(); Players.Save(own, p.id, list);
             try { Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
-            Ui.Log("library: player now " + p.name);
+            Ui.Log("library: player now " + p.id);
         }
         catch (Exception e) { Ui.Log("library: player: " + e.Message); }
         HideWho(); Reload();
         try { v.PlayerName = Players.Current().name ?? ""; } catch { }
+        FriendsSync();
         Notify(Lang.Tr($"يلعب الحين: {p.name}", $"Playing now: {p.name}"), ms: 3500);
         v.InvalidateVisual();
     }

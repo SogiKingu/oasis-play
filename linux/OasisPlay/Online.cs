@@ -330,9 +330,73 @@ public sealed class FriendLink : IDisposable
     }
 }
 
+/// a game picked from the friends list (Library/LibraryFriends.cs), on its way to the launcher: no question before it then.
+/// Kind: "host" (open it for a friend) or "join". Friend: who is invited (their name, for the words); "": the code by hand, shown or typed
+public sealed class FriendWant { public string Kind = "", Friend = "", Code = "", Me = "";   // (Me: the username the friend knows, shown in the game instead of this PC's player name)
+    public Action<string>? Ready; }
+
+/// between the games window and the launcher on Linux (another program there): a folder only this user can read, gone after the game.
+/// want: what was picked; code: the host's, for the window to send; say: words of the window to show over the game, a line each
+public static class FriendTalk
+{
+    public const string Env = "OASIS_FRIEND_TALK";
+    static string? Dir => Environment.GetEnvironmentVariable(Env) is { Length: > 0 } d && Directory.Exists(d) ? d : null;
+    public static string Make(FriendWant? w)
+    {
+        var top = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR") is { Length: > 0 } x && Directory.Exists(x) ? x : Paths.UserState;
+        var d = Path.Combine(top, "oasis-friend-" + Environment.ProcessId);
+        try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch { }
+        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(d); else Directory.CreateDirectory(d, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        if (w != null) File.WriteAllLines(Path.Combine(d, "want"), new[] { w.Kind, w.Friend, w.Code, w.Me });
+        return d;
+    }
+    public static void End(string? d) { try { if (d != null && Directory.Exists(d)) Directory.Delete(d, true); } catch (Exception e) { Ui.Log("friend talk: " + e.Message); } }
+    /// the launcher: what was picked (once: a game started again is not the friend's any more)
+    public static FriendWant? Want()
+    {
+        try
+        {
+            if (Dir is not { } d || !File.Exists(Path.Combine(d, "want"))) return null;
+            var l = File.ReadAllLines(Path.Combine(d, "want")); File.Delete(Path.Combine(d, "want")); if (l.Length < 3 || l[0] is not ("host" or "join")) return null;
+            return new FriendWant { Kind = l[0], Friend = l[1], Code = l[2], Me = l.Length > 3 ? l[3] : "", Ready = c => { var t = Path.Combine(d, "code.new"); File.WriteAllText(t, c); File.Move(t, Path.Combine(d, "code"), true); } };
+        }
+        catch (Exception e) { Ui.Log("friend talk: " + e.Message); return null; }
+    }
+    public static string? Code(string d) { try { var f = Path.Combine(d, "code"); if (!File.Exists(f)) return null; var c = File.ReadAllText(f); File.Delete(f); return c; } catch { return null; } }
+    public static void Say(string d, string en, string ar, int ms) { try { File.AppendAllText(Path.Combine(d, "say"), $"{ms}\t{en}\t{ar}\n"); } catch { } }
+    /// the launcher: the window's words, over the game
+    public static void Listen()
+    {
+        if (Dir is not { } d) return; int done = 0; var f = Path.Combine(d, "say");
+        var t = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+        t.Tick += (_, _) =>
+        {
+            try { if (!File.Exists(f)) return; var l = File.ReadAllLines(f); for (; done < l.Length; done++) { var p = l[done].Split('\t'); if (p.Length == 3 && int.TryParse(p[0], out var ms)) Pickers.Notice(p[1], p[2], Math.Clamp(ms, 1000, 30000)); } }
+            catch { }
+        };
+        t.Start();
+    }
+}
+
 /// the questions before a game with a friend, the same on Windows and Linux (the launchers call them on the UI thread)
 public static class FriendPlay
 {
+    /// RetroArch's cores whose games two PCs can play in step (it refuses the others: Nintendo 64, MSX, PlayStation, GameCube...)
+    public static readonly string[] Cores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "gearsystem" };
+    public static bool Can(string emu, string core) => emu == "retroarch" && Cores.Contains(core);
+    /// the core a game is played with on two PCs. RetroArch refuses Genesis Plus GX between Windows and Linux ("This core does not support
+    /// netplay between different platforms", seen 2026-12-26), and both sides must have the same core: PicoDrive for Genesis and Sega CD,
+    /// Gearsystem for Master System and Game Gear, on both systems (the other four cores joined in the same test, their versions different).
+    /// cores: RetroArch's folder of them; the one asked for when the other is not there. What the game saves then goes to that core's own
+    /// folder: the player's own save (Genesis Plus GX's) is not touched
+    public static string CoreFor(string core, string rom, string cores)
+    {
+        var want = Path.GetExtension(rom).ToLowerInvariant() is ".sms" or ".gg" && core is "genesis_plus_gx" or "picodrive" ? "gearsystem" : core == "genesis_plus_gx" ? "picodrive" : core;
+        if (want == core) return core;
+        if (!File.Exists(Path.Combine(cores, want + (OperatingSystem.IsWindows() ? "_libretro.dll" : "_libretro.so")))) { Ui.Log($"online: no {want} here, {core} stays"); return core; }
+        Ui.Log($"online: {want} instead of {core}"); return want;
+    }
+    public static void Go(FriendWant w, string nick, string root, Action<Start?> done) { if (w.Me != "") nick = w.Me; if (w.Kind == "host") Host(nick, done, w); else Join(nick, root, done, null, w); }
     /// what RetroArch is started with: its arguments and its settings on top of ours. done(null): back, nothing starts
     public record Start(List<string> Args, List<string> Lines);
     /// a game opened for another PC in the same home (-H): RetroArch's own default lists it in its public lobby, with this PC's
@@ -342,7 +406,8 @@ public static class FriendPlay
     static void Tell(FriendLink l) => l.Say = (en, ar, ms) => Avalonia.Threading.Dispatcher.UIThread.Post(() => { try { Pickers.Notice(en, ar, ms); } catch (Exception e) { Ui.Log("friend notice: " + e.Message); } });
 
     /// "Open the game for a friend": a session on the play server, its code shown to send, then the game
-    public static void Host(string nick, Action<Start?> done)
+    /// w: a friend was picked: the code goes to them by itself (Ready), nothing to show here
+    public static void Host(string nick, Action<Start?> done, FriendWant? w = null)
     {
         FriendLink.Current?.Dispose();
         Task.Run(() => { try { return FriendLink.Open(); } catch (Exception e) { Ui.Log("friend: " + e.Message); return null; } }).ContinueWith(t => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -351,33 +416,36 @@ public static class FriendPlay
             if (l == null)
             {
                 Pickers.Ask("Play with a friend", "العب مع صاحبك", "Couldn't reach the play server. Check the internet on this PC, then try again.", "ما قدرت أوصل لسيرفر اللعب. تأكد من الإنترنت على هالجهاز وجرّب مرة ثانية.",
-                    new[] { ("Try again", "جرّب مرة ثانية", "", ""), ("Back", "رجوع", "", "") }, i => { if (i == 0) Host(nick, done); else done(null); });
+                    new[] { ("Try again", "جرّب مرة ثانية", "", ""), ("Back", "رجوع", "", "") }, i => { if (i == 0) Host(nick, done, w); else done(null); });
                 return;
             }
             Tell(l);
             // (a test of the two sides on one PC: the code in a file, as the friend would get it in a message. The log never has it)
             if (Environment.GetEnvironmentVariable("OASIS_FRIEND_CODE_FILE") is { Length: > 0 } cf) try { File.WriteAllText(cf, l.Code); } catch { }
-            Pickers.FriendCodeShow(l.Code, go =>
+            bool sent = w is { Friend: not "" }; if (sent) try { w!.Ready?.Invoke(l.Code); } catch (Exception e) { Ui.Log("friend: " + e.Message); }
+            void Started(bool go)
             {
                 if (!go) { l.Dispose(); done(null); return; }
                 // the code once more over the game, while nobody has joined
-                Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (FriendLink.Current == l && l.Friends == 0) l.Say($"Waiting for your friend. The code: {FriendCode.Show(l.Code)}", $"ننتظر صاحبك. الرمز: {FriendCode.Show(l.Code)}", 20000); }, TimeSpan.FromSeconds(12));
+                Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (!sent && FriendLink.Current == l && l.Friends == 0) l.Say($"Waiting for your friend. The code: {FriendCode.Show(l.Code)}", $"ننتظر صاحبك. الرمز: {FriendCode.Show(l.Code)}", 20000); }, TimeSpan.FromSeconds(12));
                 done(new Start(new() { "-H", "--nick", nick }, new()
                 {
                     NotPublic[0], "netplay_use_mitm_server = \"true\"", "netplay_mitm_server = \"custom\"", $"netplay_custom_mitm_server = \"127.0.0.1|{l.Port}\"",
                     "netplay_nat_traversal = \"false\"", "netplay_password = \"\"", "netplay_spectate_password = \"\"", "netplay_start_as_spectator = \"false\"",
                     "netplay_allow_pausing = \"true\"", "netplay_max_connections = \"3\"",
                 }));
-            });
+            }
+            if (sent) Started(true); else Pickers.FriendCodeShow(l.Code, Started);
         }));
     }
     /// "Enter a friend's code": the code, is the game there, then the same game here joined to it.
     /// The friend's progress is the host's: what this PC saves during it goes to a folder of its own (Tools/friend-game, emptied each
     /// time), so this player's own save of the game is never written over
-    public static void Join(string nick, string root, Action<Start?> done, string? wrong = null)
+    public static void Join(string nick, string root, Action<Start?> done, string? wrong = null, FriendWant? w = null)
     {
         FriendLink.Current?.Dispose();
-        Pickers.FriendCodeEnter(wrong, code =>
+        if (w is { Code: not "" }) With(w.Code); else Pickers.FriendCodeEnter(wrong, With);
+        void With(string? code)
         {
             if (code == null) { done(null); return; }
             string why = "";
@@ -387,6 +455,14 @@ public static class FriendPlay
                 if (l == null)
                 {
                     Ui.Log("friend: no game to join (" + why + ")");
+                    if (w is { Code: not "" })
+                    {
+                        // (an invite: there is no code to put right, only to try again)
+                        Pickers.Ask("Play with a friend", "العب مع صاحبك", why == "net" ? "Couldn't reach the play server. Check the internet on this PC, then try again." : $"{w.Friend}'s game is not open any more. Ask them to invite you again.",
+                            why == "net" ? "ما قدرت أوصل لسيرفر اللعب. تأكد من الإنترنت على هالجهاز وجرّب مرة ثانية." : $"لعبة {w.Friend} ما عادت مفتوحة. اطلب منه يدعوك مرة ثانية.",
+                            new[] { ("Try again", "جرّب مرة ثانية", "", ""), ("Back", "رجوع", "", "") }, i => { if (i == 0) Join(nick, root, done, null, w); else done(null); });
+                        return;
+                    }
                     Join(nick, root, done, why == "net" ? "net" : "nogame"); return;
                 }
                 Tell(l);
@@ -399,7 +475,7 @@ public static class FriendPlay
                     "savestate_auto_save = \"false\"", "savestate_auto_load = \"false\"", "netplay_allow_pausing = \"true\"",
                 }));
             }));
-        });
+        }
     }
     /// settings lines on top of others: a key given here replaces the same key before it
     public static string Over(string text, List<string> lines)

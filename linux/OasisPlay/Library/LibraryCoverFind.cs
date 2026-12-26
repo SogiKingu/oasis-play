@@ -97,7 +97,7 @@ public sealed partial class LibraryWindow
         void Add(Border b, Action act, int row)
         {
             b.Cursor = new Cursor(StandardCursorType.Hand); b.PointerPressed += (_, e) => { e.Handled = true; act(); };
-            b.PointerEntered += (_, _) => { coverSel = coverPills.FindIndex(x => x.b == b); PaintCover(); }; coverPills.Add((b, act)); coverRows.Add(row);
+            MouseMoved.Over(b, () => { coverSel = coverPills.FindIndex(x => x.b == b); PaintCover(); }); coverPills.Add((b, act)); coverRows.Add(row);
         }
         // what is written, as in the games' search
         var box = new Border { Height = 52, CornerRadius = new CornerRadius(26), Background = L.Glass, BorderBrush = L.Line, BorderThickness = new Thickness(1), Padding = new Thickness(24, 0), FlowDirection = FlowDirection.LeftToRight, Tag = "box",

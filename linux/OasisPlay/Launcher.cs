@@ -46,6 +46,7 @@ public class GameSession
             else if (alt != null) Ui.Log($"this game's emulator {alt} is not usable here: {emu}");
         }
         catch (Exception x) { Ui.Log("game emulator: " + x.Message); }
+        if (emu == "retroarch" && (want = FriendTalk.Want()) != null) core = FriendPlay.CoreFor(core, this.rom, Path.Combine(Setup.EmuDirs.Ra, "cores"));   // (a core both systems can play with)
         emuName = emu; this.core = core; this.emu = Emulator.For(emu, core, this.rom);
     }
 
@@ -279,8 +280,10 @@ public class GameSession
         var d = StatesDir(Path.Combine(Setup.EmuDirs.Ra, "states")); var name = Path.GetFileNameWithoutExtension(rom) + ".state.auto";
         return Directory.Exists(d) ? Directory.EnumerateFiles(d, "*.state.auto", Deep).FirstOrDefault(x => Path.GetFileName(x) == name) : null;   // (compared, not searched for: a name can have [ ] or *)
     }
+    FriendWant? want;   // (a game with a friend, picked in the games window: Online.cs)
     void Continue()
     {
+        want ??= FriendTalk.Want(); FriendTalk.Listen(); if (want != null) { resumeNow = false; Online(); return; }   // (the host's game is the one both play)
         string? spot = null; try { spot = Spot(); } catch (Exception x) { Ui.Log("resume: " + x.Message); }
         if (spot == null) { Online(); return; }
         Pickers.PickVersion(new() { ("", "Continue", "كمّل من وين وقفت"), ("", "Start over", "ابدأ من جديد") }, i =>
@@ -303,33 +306,32 @@ public class GameSession
         catch (Exception x) { Ui.Log("resume spot: " + x.Message); }
     }
     // play online with someone on another PC (Settings > Players, "another PC"): RetroArch's netplay, for the systems it plays in step (like Windows)
-    static readonly string[] NetCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "mupen64plus_next", "bluemsx", "gearsystem" };
     void Online()
     {
         RetroArch.NetArgs = new(); RetroArch.NetLines = new(); FriendLink.Current?.Dispose();
-        bool net = emuName == "retroarch" && NetCores.Contains(core);
+        bool net = FriendPlay.Can(emuName, core);
         var friends = net ? OasisPlay.Players.Load().list.Where(p => p.where == "online" && p.host != "").ToList() : new();
         var me = OasisPlay.Players.Current(); var nick = (OasisPlay.Players.Active() ?? me).name;   // (the one who is playing, also with shared saves)
-        bool far = net && OasisPlay.Players.FriendsFor(OasisPlay.Players.Active());   // (Active: the child who is playing, also when saves are shared)
-        //   // (a friend outside the home, by a code: Online.cs)
-        if (friends.Count == 0 && !far) { Go(); return; }
-        var items = new List<(string file, string en, string ar)> { ("", "Play here", "العب هنا") };
-        if (far) { items.Add(("", "Open the game for a friend (get a code)", "افتح اللعبة لصاحبك (طلّع رمز)")); items.Add(("", "Enter a friend's code", "ادخل رمز صاحبك")); }
-        int lan = items.Count;
-        void Far(FriendPlay.Start? s)
+        // a friend outside the home: picked in the games window («العب مع صاحبك» on the game's page, or the friends list), nothing to ask here
+        if (net && want is { } fw && OasisPlay.Players.FriendsFor(OasisPlay.Players.Active()))
         {
-            if (s == null) { Online(); return; }
-            RetroArch.NetArgs = s.Args; RetroArch.NetLines = s.Lines; resumeNow = false; Go();
+            FriendPlay.Go(fw, nick, Paths.Root, s =>
+            {
+                if (s == null) { Ui.Log("a friend's game: back"); Pads.Shutdown(); life.Shutdown(); return; }
+                RetroArch.NetArgs = s.Args; RetroArch.NetLines = s.Lines; resumeNow = false; Go();
+            });
+            return;
         }
+        if (friends.Count == 0) { Go(); return; }
+        var items = new List<(string file, string en, string ar)> { ("", "Play here", "العب هنا") };
+        int lan = items.Count;
         foreach (var f in friends) { items.Add(("", $"Open the game for {f.name}", $"افتح اللعبة لـ {f.name}")); items.Add(("", $"Join {f.name}'s game", $"ادخل لعبة {f.name}")); }
         Pickers.PickVersion(items, i =>
         {
             if (i < 0) { Pads.Shutdown(); life.Shutdown(); return; }
-            if (far && i == 1) { FriendPlay.Host(nick, Far); return; }
-            if (far && i == 2) { FriendPlay.Join(nick, Paths.Root, Far); return; }
             if (i >= lan)
             {
-                int k = i - lan; var f = friends[k / 2];
+                int k = i - lan; var f = friends[k / 2]; this.emu.Core = FriendPlay.CoreFor(core, rom, Path.Combine(Setup.EmuDirs.Ra, "cores"));
                 RetroArch.NetArgs = k % 2 == 0 ? new() { "-H", "--nick", nick } : new() { "-C", f.host, "--nick", nick };
                 RetroArch.NetLines = FriendPlay.NotPublic.ToList();
                 resumeNow = false;   // (the host's game is the one both play)

@@ -46,7 +46,7 @@ public sealed partial class LibraryWindow
         var L = WhoLookNow(); coverPills.Clear(); coverRows.Clear();
         var sp = new StackPanel { Spacing = Ds.S3 };
         string sysName = v.Systems.FirstOrDefault(x => x.Name == cf.sys)?.FullName is { Length: > 0 } fn ? fn : cf.sys;
-        Border Pill(string w, bool main, Action act) { var b = L.Pill(w, main, act); b.PointerEntered += (_, _) => { coverSel = coverPills.FindIndex(x => x.b == b); PaintCover(); }; coverPills.Add((b, act)); return b; }
+        Border Pill(string w, bool main, Action act) { var b = L.Pill(w, main, act); MouseMoved.Over(b, () => { coverSel = coverPills.FindIndex(x => x.b == b); PaintCover(); }); coverPills.Add((b, act)); return b; }
         Control? Pic(string? file)
         {
             if (file == null) return null;

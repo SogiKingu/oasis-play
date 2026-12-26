@@ -41,6 +41,9 @@ public static class LibData
         catch (Exception e) { Ui.Log("library: child: " + e.Message); return false; }
     }
 
+    /// every system's name, the ones without games too (a friend's invite to a game that is not here)
+    public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Names = new();
+
     /// every system with games, in ES-DE's order (game systems by name, then the multiplayer list), and how long it took
     public static (List<LibSystem> list, long ms) Load()
     {
@@ -58,6 +61,7 @@ public static class LibData
                 Command = s.SelectSingleNode("command")?.InnerText ?? "",
                 Dir = (s["path"]?.InnerText ?? "").Replace("%ROMPATH%", Paths.Games).Replace('\\', Path.DirectorySeparatorChar)
             };
+            if (sys.FullName != "") Names[sys.Name] = sys.FullName;
             if (sys.Name is "" or "settings" or "exit" or "players") continue;   // (ES-DE's tiles: in the menu here)
             tasks.Add(Task.Run(() => { try { Games(sys); Info(sys); return sys.Games.Count > 0 ? sys : null; } catch (Exception e) { Ui.Log($"library {sys.Name}: {e.Message}"); return null; } }));
         }

@@ -81,7 +81,7 @@ public static class Pickers
         for (int i = 0; i < rows.Count; i++)
         {
             int k = i;
-            rows[k].PointerEntered += (_, _) => point(k);
+            MouseMoved.Over(rows[k], () => point(k));
             rows[k].PointerPressed += (_, e) => { e.Handled = true; click(k); };
         }
     }
@@ -289,7 +289,7 @@ public static class Pickers
                 : Lang.Tr("☰ العب باللي دخلوا      ○ تراجع      ▣ من جديد", "☰ Play with who's in      ○ Back      ▣ Start over"),
                 Lang.Tr("[Enter] العب      [Esc] رجوع للألعاب", "[Enter] Play      [Esc] Back to the games")));   // (the keyboard: Enter the pill, Esc back)
             pills.Clear();
-            Border P(string word, bool main, Action act) { var b = L.Pill(word, main, act); b.PointerEntered += (_, _) => { keys = true; btnSel = pills.IndexOf(b); Paint(); }; pills.Add(b); return b; }
+            Border P(string word, bool main, Action act) { var b = L.Pill(word, main, act); MouseMoved.Over(b, () => { keys = true; btnSel = pills.IndexOf(b); Paint(); }); pills.Add(b); return b; }
             sp.Children.Add(L.Pills(P(Lang.Tr("العب", "Play"), true, () => Finish(true)), P(Lang.Tr("رجوع", "Back"), false, () => Finish(false))));
             Put(w, L.Card(sp, 700), () => Finish(false));
             Paint();

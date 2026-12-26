@@ -48,7 +48,7 @@ public sealed partial class LibraryWindow
         switch (v.PageFocus)
         {
             case LibraryView.FocusPlay:
-                if (b == Pads.Up) v.PageFocus = LibraryView.FocusFav;
+                if (b == Pads.Up) v.PageFocus = v.FriendOn ? LibraryView.FocusFriend : LibraryView.FocusFav;
                 else if (rows && (b == Pads.Down || sd == 1)) EnterRows();
                 else if (shot && sd == 1) v.PageFocus = LibraryView.FocusShot;
                 else if (b == Pads.South) Play(s, game);
@@ -68,7 +68,15 @@ public sealed partial class LibraryWindow
                 else if (b == Pads.South) { ShowVideo(); return; }   // (LibraryVideo.cs)
                 else if (b == Pads.West) { LeavePage(); return; }
                 break;
+            case LibraryView.FocusFriend:   // («العب مع صاحبك»: LibraryFriends.cs)
+                if (b == Pads.Up) v.PageFocus = LibraryView.FocusCover;
+                else if (b == Pads.Down) v.PageFocus = LibraryView.FocusPlay;
+                else if (sd == 1) v.PageFocus = LibraryView.FocusFav;
+                else if (b == Pads.South) { WithFriend(); return; }
+                else if (b == Pads.West) { LeavePage(); return; }
+                break;
             case LibraryView.FocusFav:
+                if (sd == -1 && v.FriendOn) { v.PageFocus = LibraryView.FocusFriend; break; }
                 if (b == Pads.Up) v.PageFocus = LibraryView.FocusCover;
                 else if (b == Pads.Down) v.PageFocus = LibraryView.FocusPlay;
                 else if (rows && sd == 1) EnterRows();

@@ -1,0 +1,14 @@
+{
+  // Oasis Play's friends service. Local: npx wrangler dev. See README.md
+  "name": "oasis-play-friends",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": false },   // (no request logs kept: the players' addresses are never stored)
+  "durable_objects": { "bindings": [ { "name": "USERS", "class_name": "User" }, { "name": "PAIRS", "class_name": "Pair" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": [ "User", "Pair" ] } ],
+  // sign-ins and new accounts from one place, a minute (approximate, by design)
+  "ratelimits": [
+    { "name": "SIGN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "OPEN_LIMIT", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+  ]
+}

@@ -109,6 +109,7 @@ public sealed partial class LibraryWindow
             case Hit.Menu: v.MenuSel = h.i; Press(Pads.South); break;
             case Hit.PageButton when h.i == 0: v.PageFocus = 0; Press(Pads.South); break;   // (Play)
             case Hit.PageButton when h.i == 2: v.PageFocus = LibraryView.FocusCover; ShowCoverFix(); break;   // («الغلاف غلط؟», LibraryCover.cs)
+            case Hit.PageButton when h.i == 9: v.PageFocus = LibraryView.FocusFriend; WithFriend(); break;   // («العب مع صاحبك»: LibraryFriends.cs)
             case Hit.PageButton when h.i == 4: v.PageFocus = LibraryView.FocusVideo; ShowVideo(); break;   // (the game's video, LibraryVideo.cs)
             case Hit.PageButton when h.i is 7 or 8: ShotDo(h.i - 6); break;
             case Hit.PageButton when h.i is 5 or 6: v.ModSide = false; ShowShot(h.i == 5); break;   // (the picture from inside the game: LibraryShot.cs)
@@ -157,6 +158,7 @@ public sealed partial class LibraryWindow
             case LibraryView.TopPlayers: Open(new LibSystem { Name = "players" }); break;
             case LibraryView.TopSearch: if (v.KeyMode && !Ds.TenFoot) StartSearch(); else SearchKeys(); break;
             case LibraryView.TopSound: SwitchSound(); break;   // (LibraryQuick.cs)
+            case LibraryView.TopFriends: ShowFriends(); break;   // (LibraryFriends.cs)
             case LibraryView.TopPick: PickGame(); break;   // («اختر لي لعبة»: LibraryPick.cs)
             case LibraryView.TopRefresh: ToggleUpdates(); break;   // (the updates' card, the same in Games and Settings: LibraryUpdates.cs)
             case LibraryView.TopWindow: ToggleWindow(); break;

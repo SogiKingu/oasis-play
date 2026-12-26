@@ -21,12 +21,12 @@ public static class Players
     public static string Pass = "", Weekend = "frisat";
     public static (bool own, string current, List<Player> list) Load()
     {
-        bool own = false; string cur = "main"; var list = new List<Player>(); Pass = ""; Weekend = "frisat"; ShareOnline = true; FriendsOn = FriendsKids = false;
+        bool own = false; string cur = "main"; var list = new List<Player>(); Pass = ""; Weekend = "frisat"; ShareOnline = FriendsOn = true; FriendsKids = false;
         try
         {
             var j = JsonNode.Parse(File.ReadAllText(FileName))!;
             own = (bool?)j["own"] ?? false; cur = (string?)j["current"] ?? "main";
-            Pass = (string?)j["pass"] ?? ""; Weekend = (string?)j["weekend"] == "satsun" ? "satsun" : "frisat"; ShareOnline = (bool?)j["shareOnline"] ?? true; FriendsOn = (bool?)j["friendsOnline"] ?? false; FriendsKids = (bool?)j["friendsKids"] ?? false;
+            Pass = (string?)j["pass"] ?? ""; Weekend = (string?)j["weekend"] == "satsun" ? "satsun" : "frisat"; ShareOnline = (bool?)j["shareOnline"] ?? true; FriendsOn = (bool?)j["friends"] ?? true; FriendsKids = (bool?)j["friendsKids"] ?? false;
             foreach (var p in j["players"]?.AsArray() ?? new JsonArray())
                 if ((string?)p?["id"] is { Length: > 0 } id)
                 {
@@ -52,7 +52,7 @@ public static class Players
             a.Add(o);
         }
         Directory.CreateDirectory(Path.GetDirectoryName(FileName)!);
-        File.WriteAllText(FileName, new JsonObject { ["own"] = own, ["current"] = current, ["players"] = a, ["pass"] = Pass, ["weekend"] = Weekend, ["shareOnline"] = ShareOnline, ["friendsOnline"] = FriendsOn, ["friendsKids"] = FriendsKids }.ToJsonString(Json));
+        File.WriteAllText(FileName, new JsonObject { ["own"] = own, ["current"] = current, ["players"] = a, ["pass"] = Pass, ["weekend"] = Weekend, ["shareOnline"] = ShareOnline, ["friends"] = FriendsOn, ["friendsKids"] = FriendsKids }.ToJsonString(Json));
         SyncTile();
     }
 
@@ -160,7 +160,23 @@ public static class Players
     /// written by "Close" in Settings opened from the games screen (SettingsView): the games stay closed after them
     public static string StayClosedFile => Path.Combine(Path.GetTempPath(), "oasis-stay-closed");
     /// the player whose saves this game uses ("main" when "own saves" is off)
-    public static Player Current() { var (own, cur, list) = Load(); var id = own ? cur : "main"; return list.First(p => p.id == id); }
+    /// a visitor signed in on this PC with their own friends account (Library/LibraryFriends.cs): until they leave or Oasis Play closes they
+    /// are the one who plays, on saves of their own (<root>/Players/g-<name>), found again on their next visit. Not in players.json.
+    /// (Linux: the launcher is told by OASIS_GUEST)
+    public static string? Guest = Environment.GetEnvironmentVariable("OASIS_GUEST") is { Length: > 0 } g && System.Text.RegularExpressions.Regex.IsMatch(g, "^[A-Za-z0-9_]{3,16}$") ? g : null;
+    static Player? GuestPlayer()
+    {
+        if (Guest is not { } n) return null; var p = new Player { id = "g-" + n.ToLowerInvariant(), name = n, color = "#8A93AA", kind = "player" };
+        try { var f = Path.Combine(Base(p)!, "switch-user.txt"); if (File.Exists(f)) p.yuzu = File.ReadAllText(f).Trim(); } catch { }
+        return p;
+    }
+    /// this player's Switch user kept (players.json; a guest: a file in their folder)
+    public static void KeepYuzu(Player p)
+    {
+        if (p.id.StartsWith("g-")) { Directory.CreateDirectory(Base(p)!); File.WriteAllText(Path.Combine(Base(p)!, "switch-user.txt"), p.yuzu ?? ""); return; }
+        var (own, cur, list) = Load(); if (list.Find(x => x.id == p.id) is { } me && me.yuzu != p.yuzu) { me.yuzu = p.yuzu; Save(own, cur, list); }
+    }
+    public static Player Current() { if (GuestPlayer() is { } gp) return gp; var (own, cur, list) = Load(); var id = own ? cur : "main"; return list.First(p => p.id == id); }
 
     // ---------- accounts (the same rules as Windows, players.ps1)
     public static string Kind(Player? p) => p == null ? "player" : p.id == "main" ? "admin" : p.kind is "admin" or "child" ? p.kind : "player";
@@ -168,7 +184,7 @@ public static class Players
     /// "Who are you?" shows (and play time is counted per player) when every player has their own saves, or when there is a child
     public static bool AccountsOn() { var (own, _, list) = Load(); return (own || HasChild(list)) && list.Count(p => p.where != "online") > 1; }
     /// who plays now (for play time; the saves follow Current)
-    public static Player Active() { var on = AccountsOn(); var (_, cur, list) = Load(); var id = on ? cur : "main"; return list.First(p => p.id == id); }
+    public static Player Active() { if (GuestPlayer() is { } gp) return gp; var on = AccountsOn(); var (_, cur, list) = Load(); var id = on ? cur : "main"; return list.First(p => p.id == id); }
     static string PassHash(string salt, string pass) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"oasis-settings|{salt}|{pass}"))).ToLowerInvariant();
     public static string NewPass(string pass) { var salt = Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant(); return salt + ":" + PassHash(salt, pass); }
     public static bool PassOk(string value, string pass) { if (value == "") return true; var s = value.Split(':', 2); return s.Length == 2 && PassHash(s[0], pass) == s[1]; }
@@ -194,7 +210,7 @@ public static class Players
     /// a game was played from start to end: the seconds go to each day they fell on, and to the game's total
     public static void AddPlayTime(string id, string game, DateTime start, DateTime end)
     {
-        if (id == "" || end <= start) return;
+        if (id == "" || id.StartsWith("g-") || end <= start) return;   // (a visitor's time is not this home's)
         var j = PlayTime(); var days = Sub(j, "days", id); var gdays = Sub(j, "gdays", id);
         for (var s = start; s < end;)
         {
@@ -345,7 +361,8 @@ public static class Players
     //   Cemu has one per user (its account.dat): sharing copies main's sign-in lines into the player's
     // <root>/Players/online-accounts.json: whose RPCN sign-in RPCS3 has now ("rpcs3"), the players whose Nextendo file is a copy of main's ("nxCopies")
     public static bool ShareOnline = true;
-    /// play with a friend outside the home (Online.cs; players.json "friendsOnline", off when missing), and whether a child may too
+    /// play with a friend outside the home and the friends list (Online.cs, Friends.cs; players.json "friends", on when missing:
+    /// nothing goes out before the player opens the friends list or picks «العب مع صاحبك»), and whether a child may too
     /// ("friendsKids", off when missing: only the admin turns it on, in Settings > Players)
     public static bool FriendsOn, FriendsKids;
     public static bool FriendsFor(Player? p) => FriendsOn && (Kind(p) != "child" || FriendsKids);
@@ -538,7 +555,7 @@ public static class Players
                 case "lichii" or "fritchii":
                 {
                     int ix = 0;
-                    if (b != null) { var (own, cur, list) = Load(); var me = list.First(x => x.id == p.id); ix = YuzuUser(me); Save(own, cur, list); UseLichiiOnline(me, OnlineUser(me)); }   // online: main's Nextendo sign-in (sharing on) or their own
+                    if (b != null) { ix = YuzuUser(p); KeepYuzu(p); UseLichiiOnline(p, OnlineUser(p)); }   // online: main's Nextendo sign-in (sharing on) or their own
                     EditIni(Path.Combine(Setup.EmuDirs.LiCfg, "qt-config.ini"), t => System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(t, @"(?m)^current_user\\default=.*$", @"current_user\default=false"), @"(?m)^current_user=.*$", "current_user=" + ix));
                     break;
                 }

@@ -241,6 +241,8 @@ public sealed class WinGame
     }
     /// the games window asks «مين يلعب؟» in itself (LibraryJoin.cs): the places, the controllers' names; null back = nothing starts
     public Action<int, List<string>, Action<List<int>?>>? AskPlayersHere;
+    /// a game with a friend, picked in the games window (Online.cs): opened for them or joined, with no question before it
+    public FriendWant? Friend;
     /// who plays in which order (the pads' numbers); empty: ○ / Esc / «رجوع» on it, back to the games and nothing starts
     Task<List<int>> AskPlayers(int max, int count)
     {
@@ -341,6 +343,7 @@ public sealed class WinGame
                 }
             }
             catch (Exception e) { Log("game emulator: " + e.Message); }
+        if (Friend != null && Emu == "retroarch") Core = FriendPlay.CoreFor(Core, Rom, Path.Combine(root, @"Emulators\RetroArch\cores"));   // (a core both systems can play with)
         E = Emus[Emu];
         // the SDL2 order, asked at once (meanwhile the questions): only these emulators use it
         if (Emu is "retroarch" or "flycast" or "melonds" or "cemu" && Pads.List.Count > 0 && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_PADS_JSON"))) sdl2 = WinPad.Sdl2Order();
@@ -502,8 +505,8 @@ public sealed class WinGame
                     int ix = 0;
                     if (pBase != null)
                     {
-                        var (own, cur, list) = Players.Load(); var me = list.First(x => x.id == who!.id); var was = me.yuzu;
-                        ix = Players.YuzuUser(me); if (me.yuzu != null && me.yuzu != was) Players.Save(own, cur, list);
+                        var me = who!; var was = me.yuzu;
+                        ix = Players.YuzuUser(me); if (me.yuzu != null && me.yuzu != was) Players.KeepYuzu(me);
                         Players.UseLichiiOnline(me, Players.OnlineUser(me));   // online: main's Nextendo sign-in (sharing on) or their own
                     }
                     var f = Path.Combine(root, E.Ini); var t = ReadRaw(f);
@@ -1043,7 +1046,7 @@ public sealed class WinGame
             else if (Emu == "duckstation") canResume = Prop(resumeMap, resumeKey) != null;
             else if (Emu == "pcsx2") canResume = Prop(resumeMap, pcsx2Key) is { } rp && File.Exists(rp.ToString());
         }
-        bool resumeNow = false;
+        bool resumeNow = false; if (Friend != null) canResume = false;   // (the host's game is the one both play)
         bool PlayOn(string id, bool def) => gsMine.TryGetValue(id, out var gv) && gv != "" ? gv == "on" : Paths.Play(id, def, root);   // this game's own choice, else Settings > Playing
         if (canResume && (!PlayOn("resume", true) || PlayOn("hardcore", false))) { canResume = false; Log("resume: off in Settings"); }   // (Settings > Playing: always from the start; hardcore: no states)
         if (canResume)
@@ -1054,38 +1057,35 @@ public sealed class WinGame
         }
         // ---------- play online with someone on another PC: RetroArch's netplay, for the systems it plays in step
         var friendLines = new List<string>(); var netArgs = new List<string>();   // (netArgs: kept for a start again after the cheats or settings)
-        if (Emu == "retroarch" && Core is "mesen" or "snes9x" or "genesis_plus_gx" or "picodrive" or "mupen64plus_next" or "bluemsx" or "gearsystem" && !resumed)
+        if (FriendPlay.Can(Emu, Core) && !resumed)
             try
             {
                 FriendLink.Current?.Dispose();
                 var friends = Players.Load().list.Where(p => p.where == "online" && p.host != "").ToList();
-                bool far = Players.FriendsFor(Players.Active());   // (Active: the child who is playing, also when saves are shared)
-                //   // (a friend outside the home, by a code: Online.cs)
-                while (friends.Count > 0 || far)
+                var nick = (active ?? who)?.name ?? Environment.MachineName;   // (the one who is playing, also with shared saves)
+                // a friend outside the home: picked in the games window («العب مع صاحبك» on the game's page, or the friends list), nothing to ask here
+                if (Friend is { } fw && Players.FriendsFor(Players.Active()))
+                {
+                    var t = new TaskCompletionSource<FriendPlay.Start?>();
+                    Dispatcher.UIThread.Post(() => { try { FriendPlay.Go(fw, nick, root, s => t.TrySetResult(s)); } catch (Exception e) { Log("online: " + e.Message); t.TrySetResult(null); } });
+                    var s = await t.Task; if (s == null) { Log("online: back"); return false; }
+                    netArgs.AddRange(s.Args); friendLines = s.Lines; Log($"online: {(fw.Kind == "host" ? "a game opened for a friend" : "joining a friend's game")}");
+                }
+                else if (friends.Count > 0)
                 {
                     var items = new List<(string file, string en, string ar)> { ("", "Play here", "العب هنا") };
-                    if (far) { items.Add(("", "Open the game for a friend (get a code)", "افتح اللعبة لصاحبك (طلّع رمز)")); items.Add(("", "Enter a friend's code", "ادخل رمز صاحبك")); }
                     int lan = items.Count;
                     foreach (var f in friends) { items.Add(("", $"Open the game for {f.name}", $"افتح اللعبة لـ {f.name}")); items.Add(("", $"Join {f.name}'s game", $"ادخل لعبة {f.name}")); }
                     int c = await Ask("online", 0, done => Pickers.PickVersion(items, done, "Online", "أونلاين"));
                     if (c < 0) { Log("online picker: back"); return false; }
-                    var nick = (active ?? who)?.name ?? Environment.MachineName;   // (the one who is playing, also with shared saves)
-                    if (far && c is 1 or 2)
+                    if (c >= lan)
                     {
-                        var t = new TaskCompletionSource<FriendPlay.Start?>();
-                        Dispatcher.UIThread.Post(() => { try { if (c == 1) FriendPlay.Host(nick, s => t.TrySetResult(s)); else FriendPlay.Join(nick, root, s => t.TrySetResult(s)); } catch (Exception e) { Log("online: " + e.Message); t.TrySetResult(null); } });
-                        var s = await t.Task; if (s == null) continue;   // (back: the choices again)
-                        netArgs.AddRange(s.Args); friendLines = s.Lines; resumeNow = false; Log($"online: {(c == 1 ? "a game opened for a friend" : "joining a friend's game")}");
-                    }
-                    else if (c >= lan)
-                    {
-                        int k = c - lan; var f = friends[k / 2];
+                        int k = c - lan; var f = friends[k / 2]; Core = FriendPlay.CoreFor(Core, Rom, Path.Combine(root, @"Emulators\RetroArch\cores"));
                         if (k % 2 == 0) { netArgs.AddRange(new[] { "-H", "--nick", nick }); Log($"online: hosting for {f.name}"); }
                         else { netArgs.AddRange(new[] { "-C", f.host, "--nick", nick }); Log($"online: joining {f.name} at {f.host}"); }
                         friendLines = FriendPlay.NotPublic.ToList();
                         resumeNow = false;   // the host's game is the one both play
                     }
-                    break;
                 }
             }
             catch (Exception e) { Log("online: " + e.Message); }

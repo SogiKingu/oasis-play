@@ -18,7 +18,7 @@ public sealed partial class LibraryView
     public PageView View, Tab = PageView.Settings; public GameInfo? Info;
     /// where the arrows are: Play, the tab's rows, the tab pills or Favourite
     public int PageFocus;
-    public const int FocusPlay = 0, FocusRows = 1, FocusTabs = 2, FocusFav = 3, FocusCover = 4, FocusVideo = 5;   // (FocusCover: «الغلاف غلط؟», LibraryCover.cs)
+    public const int FocusPlay = 0, FocusRows = 1, FocusTabs = 2, FocusFav = 3, FocusCover = 4, FocusVideo = 5, FocusFriend = 7;   // (FocusCover: «الغلاف غلط؟», LibraryCover.cs)
     /// the arrow last pressed on a row (lit for a moment): its row, -1 the one before / 1 the next one, when
     public int ArrowRow = -1, ArrowDir; public DateTime ArrowAt;
     public int OptSel;                     // the chosen row of the tab
@@ -92,8 +92,19 @@ public sealed partial class LibraryView
         // ---- the start side: the cover, Favourite and Play under it
         var play = S(Ds.Margin, bottom - Ds.PlayH, coverW, Ds.PlayH);
         PillButton(dc, play, "\uf04b", Lang.Tr("العب", "Play"), true, PageFocus == 0); Hit(play, HitKind.PageButton, 0);
-        var fav = S(Ds.Margin, bottom - Ds.PlayH - Ds.S4 - Ds.PillH, coverW, Ds.PillH);
-        PillButton(dc, fav, "\uf005", game.Favorite ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("أضف للمفضلة", "Favourite"), false, false, game.Favorite ? Color.Parse("#FFD166") : null, game.Favorite);
+        // (a game that can be played with a friend outside the home: «العب مع صاحبك» here, the star alone beside it. LibraryFriends.cs)
+        string favWord = game.Favorite ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("أضف للمفضلة", "Favourite"); FriendOn = FriendsBtn && CanFriend?.Invoke(s, game) == true;
+        double favY = bottom - Ds.PlayH - Ds.S4 - Ds.PillH;
+        var fav = FriendOn ? S(Ds.Margin + coverW - Ds.PillH, favY, Ds.PillH, Ds.PillH) : S(Ds.Margin, favY, coverW, Ds.PillH);
+        if (FriendOn)
+        {
+            var fr = S(Ds.Margin, favY, coverW - Ds.PillH - Ds.S3, Ds.PillH);
+            PillButton(dc, fr, "\uf500", Lang.Tr("العب مع صاحبك", "Play with a friend"), false, PageFocus == FocusFriend); Hit(fr, HitKind.PageButton, 9);
+            dc.DrawRectangle(Br(A(Th.Text, PageFocus == FocusFav ? 0.12 : 0.06)), Ds.Pen(Br(A(Th.Text, 0.16)), Math.Max(1, U)), fav, fav.Height / 2, fav.Height / 2);
+            IconAt(dc, "\uf005", Ds.IconM * U / 1.2, game.Favorite ? Color.Parse("#FFD166") : Th.Text, fav.Center, game.Favorite);
+            if (PageFocus == FocusFav) Tip(dc, favWord, fav);
+        }
+        else PillButton(dc, fav, "\uf005", favWord, false, false, game.Favorite ? Color.Parse("#FFD166") : null, game.Favorite);
         if (PageFocus == FocusFav) Ring(dc, fav, fav.Height / 2);
         Hit(fav, HitKind.PageButton, 1);
         // «الغلاف غلط؟» over Favourite: its pictures looked for again on its own system (LibraryCover.cs); not for the multiplayer list's title rows

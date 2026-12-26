@@ -165,7 +165,7 @@ public sealed class ScreenKeys : Border
             bool wide = word.Length > 1;
             var b = new Border { Margin = new Thickness(3 * u, 0), CornerRadius = new CornerRadius(12 * u), BorderThickness = new Thickness(3 * u), Background = lit ? Ds.AccGrad : wide ? KeyDark : Key, Cursor = new Cursor(StandardCursorType.Hand), Tag = lit,
                 Child = new TextBlock { Text = word, FontSize = (wide ? Ds.Label : Ds.Tab * 1.15) * u, FontWeight = Ds.Medium, Foreground = lit ? Ds.AccInk : Ink, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
-            b.PointerEntered += (_, e) => { if (e.Pointer.Type == PointerType.Mouse) { r = row; c = ci; Paint(); } };
+            MouseMoved.Over(b, () => { r = row; c = ci; Paint(); });
             b.PointerPressed += (_, e) => { e.Handled = true; r = row; c = ci; Paint(); press(); };
             Grid.SetColumn(b, i); g.Children.Add(b); at.Add((b, press));
         }

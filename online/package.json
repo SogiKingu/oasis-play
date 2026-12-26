@@ -1,0 +1,9 @@
+{
+  "name": "oasis-play-friends",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "description": "Oasis Play's friends service: usernames, friends, status and invites (Cloudflare Worker + Durable Objects)",
+  "scripts": { "dev": "wrangler dev --port 8788", "test": "node test.mjs" },
+  "devDependencies": { "wrangler": "4.177.0" }
+}

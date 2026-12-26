@@ -88,10 +88,10 @@
   </ItemGroup>
 
   <!-- What the program never uses stays out of the package. Found by following every type its own parts name (2026-12-23), so whole parts of
-       .NET only, the rest untouched (trimming would rewrite the parts and make the start slower): databases, mail, dynamic, web sockets, tar...
+       .NET only, the rest untouched (trimming would rewrite the parts and make the start slower): databases, mail, dynamic, tar...
        New code that needs one of them fails with "could not load file or assembly" as soon as it runs: take its line out here. -->
   <PropertyGroup>
-    <OasisOut>;Avalonia.DesignerSupport.dll;Microsoft.CSharp.dll;System.Data.Common.dll;System.Diagnostics.TextWriterTraceListener.dll;System.Formats.Tar.dll;System.IO.FileSystem.Watcher.dll;System.IO.IsolatedStorage.dll;System.Linq.Parallel.dll;System.Linq.Queryable.dll;System.Net.Http.Json.dll;System.Net.HttpListener.dll;System.Net.Mail.dll;System.Net.Ping.dll;System.Net.Requests.dll;System.Net.WebClient.dll;System.Net.WebHeaderCollection.dll;System.Net.WebSockets.dll;System.Net.WebSockets.Client.dll;System.Private.DataContractSerialization.dll;System.Reflection.DispatchProxy.dll;System.Threading.Tasks.Dataflow.dll;System.Transactions.Local.dll;System.Web.HttpUtility.dll;</OasisOut>
+    <OasisOut>;Avalonia.DesignerSupport.dll;Microsoft.CSharp.dll;System.Data.Common.dll;System.Diagnostics.TextWriterTraceListener.dll;System.Formats.Tar.dll;System.IO.FileSystem.Watcher.dll;System.IO.IsolatedStorage.dll;System.Linq.Parallel.dll;System.Linq.Queryable.dll;System.Net.Http.Json.dll;System.Net.HttpListener.dll;System.Net.Mail.dll;System.Net.Ping.dll;System.Net.Requests.dll;System.Net.WebClient.dll;System.Private.DataContractSerialization.dll;System.Reflection.DispatchProxy.dll;System.Threading.Tasks.Dataflow.dll;System.Transactions.Local.dll;System.Web.HttpUtility.dll;</OasisOut>
   </PropertyGroup>
   <Target Name="OasisLeaveOut" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>

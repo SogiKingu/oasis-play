@@ -145,9 +145,12 @@ public sealed partial class LibraryWindow : Window
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
             InAppWarm();   // (Settings made ahead behind the games: LibrarySettings.cs)
         };
-        Closed += (_, _) => { timer.Stop(); Images.Ready = null; ApplyOnClose(); };   // (a downloaded update goes in now, Windows)
+        Closed += (_, _) => { timer.Stop(); Images.Ready = null; Friends.GuestLeaves(); ApplyOnClose(); };   // (a downloaded update goes in now, Windows)
         v.Focusable = true;   // (the keys come to the browser's picture, the only thing in the window)
+        // (a picture made outside the screen, on a PC in use: Windows gave such a window the keyboard when another one closed. Never)
+        if (Offscreen && OperatingSystem.IsWindows()) Opened += (_, _) => { if (TryGetPlatformHandle()?.Handle is { } h && h != 0) SetWindowLongPtr(h, -20, GetWindowLongPtr(h, -20) | 0x08000000); };
         Activated += (_, _) => Ui.Log("library: window active"); Deactivated += (_, _) => Ui.Log("library: window not active; " + Mem.Say());
+        if (Offscreen) AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) => e.Handled = true, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             if (e.Key == Key.F4 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { e.Handled = true; if (running == null) Close(); return; }   // (no title bar: Alt+F4 closes it here)
@@ -157,6 +160,7 @@ public sealed partial class LibraryWindow : Window
             if (JoinKey(e)) return;   // («مين يلعب؟» before a game: Esc back to the games, LibraryJoin.cs)
             if (GameHeld) { e.Handled = true; if (e.Key is Key.Escape or Key.Back) HoldPress(Pads.East); return; }   // (a game waiting for the start's jobs: LibraryJobs.cs)
             if (Starting || card.Asking) { e.Handled = true; StartingKey(e.Key); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
+            if (FriendsKey(e)) return;   // (the friends' card: its keys, LibraryFriends.cs)
             if (WhoKey(e)) return;   // («مين يلعب؟» open: its keys, LibraryWho.cs)
             if (CoverKey(e)) return;   // («الغلاف غلط؟» open: its keys, LibraryCover.cs)
             if (QuickKey(e)) return;   // (Ctrl+T dark / light, Ctrl+L Arabic / English: here and in Settings, LibraryQuick.cs)
@@ -265,7 +269,7 @@ public sealed partial class LibraryWindow : Window
     void Tick()
     {
         var now = DateTime.Now; double gap = (now - last).TotalMilliseconds; TickGapMax = Math.Max(TickGapMax, gap); last = now;
-        var tsw = Stopwatch.StartNew();
+        var tsw = Stopwatch.StartNew(); FriendsTick();   // (the friends: invites, away; LibraryFriends.cs)
         if (Topmost && InFront) { Topmost = false; Ui.Log("library: in front now: not on top any more"); }   // (see Front)
         if (JoinOpen) JoinTick();   // («مين يلعب؟» before a game: the controllers are its own, LibraryJoin.cs)
         else if (running == null && v.Busy == null && !NoPads && !padsToSettings)   // (Settings shown, or its code asked: the controller is theirs, PadNav)
@@ -414,6 +418,7 @@ public sealed partial class LibraryWindow : Window
         if (settingsTop && settingsShown) { if (b == Pads.Back) OpenSize(); else SettingsTopPress(b); return; }   // (up from Settings to the window's bar: LibrarySettings.cs)
         if (GameHeld) { HoldPress(b); return; }   // (a game waiting for the start's jobs: only ○ to let it go, LibraryJobs.cs)
         if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
+        if (FriendsPress(b)) return;   // (the friends' card: LibraryFriends.cs)
         if (WhoPress(b)) return;   // («مين يلعب؟» open: its players and buttons, LibraryWho.cs)
         if (CoverPress(b)) return;   // («الغلاف غلط؟» open: its buttons, LibraryCover.cs)
         if (PickPress(b)) { v.InvalidateVisual(); return; }   // («اختر لي لعبة» open: its buttons, LibraryPick.cs)
@@ -513,7 +518,7 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the menu (☰): favourites only, multiplayer only, the order, the theme, switch player, Settings, exit
-    enum M { Pick, Favs, Multi, Sort, Kid, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Size, Covers, Theme, Language, Sound, Show }
+    enum M { Pick, Favs, Multi, Sort, Kid, Player, Settings, Close, UpdateNow, Window, Rescan, Look, Size, Covers, Theme, Language, Sound, Show, Friends }
     readonly List<M> menuItems = new();
     bool menuShow;   // the menu's second page, «الشكل والحجم»: the view, the sizes, the look, the language, the videos' sound
     void OpenMenu() { menuShow = false; v.MenuOpen = true; v.MenuSel = -1; FillMenu(); SetHelp(); }
@@ -578,6 +583,7 @@ public sealed partial class LibraryWindow : Window
         Add(M.Multi, v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("الألعاب الجماعية بس", "Multiplayer games only"), v.InGames && v.CurSystem?.Name != "multiplayer");
         Add(M.Sort, Lang.Tr("رتّب حسب: ", "Sort by: ") + Tr(LibraryView.SortNames[v.SortBy]), v.InGames);
         if (KidsAround()) Add(M.Kid, v.CurGame is { Kid: false } ? Lang.Tr("اسمح فيها للأطفال", "Let children play it") : Lang.Tr("اخفها عن الأطفال", "Hide it from children"), v.InGames && v.CurGame != null);
+        if (FriendsMay) Add(M.Friends, v.FriendsDot ? Lang.Tr("الأصدقاء ●", "Friends ●") : Lang.Tr("الأصدقاء", "Friends"));   // (LibraryFriends.cs)
         if (PlayersOn()) Add(M.Player, Lang.Tr("بدّل اللاعب: ", "Switch player: ") + PlayerName());
         Add(M.Show, Lang.Tr("الشكل والحجم…", "Look and size…"));   // (the view, the sizes, the look, the language, the videos' sound: a page of their own; the menu had 14 lines)
         Add(M.Rescan, Lang.Tr("دوّر على ألعاب جديدة", "Look for new games"));   // (the list reads itself again after the start's jobs; this: at once)
@@ -628,6 +634,7 @@ public sealed partial class LibraryWindow : Window
             switch (item)
             {
                 case M.Pick: CloseMenu(); PickGame(); return;
+                case M.Friends: CloseMenu(); ShowFriends(); return;
                 case M.Show: menuShow = true; v.MenuSel = -1; FillMenu(); SetHelp(); return;
                 case M.Favs: v.FavOnly = !v.FavOnly; break;
                 case M.Multi: v.MultiOnly = !v.MultiOnly; break;
@@ -695,12 +702,14 @@ public sealed partial class LibraryWindow : Window
     }
 
     /// a game: its system's command from es_systems.xml, %ROM% and the other names filled in
-    void Play(LibSystem s, LibGame g)
+    /// friend: with a friend outside the home (LibraryFriends.cs)
+    void Play(LibSystem s, LibGame g, FriendWant? friend = null)
     {
+        if (friend != null && Friends.State == "in") friend.Me = Friends.Name;
         if (s.Name == "bench") return;
-        WaitToPlay(s, g, r => PlayNow(s, g, r));   // (its own saves first, its emulator while a new version goes in, "Who are you?": LibraryJobs.cs)
+        WaitToPlay(s, g, r => PlayNow(s, g, r, friend));   // (its own saves first, its emulator while a new version goes in, "Who are you?": LibraryJobs.cs)
     }
-    void PlayNow(LibSystem s, LibGame g, GameRun r)
+    void PlayNow(LibSystem s, LibGame g, GameRun r, FriendWant? friend = null)
     {
         var home = v.Found ?? v.CurSystem;   // (the list the game was started from: the player comes back to it, BackTo)
         s = g.From ?? s;   // (a game of the favourites list starts with its own system)
@@ -712,7 +721,7 @@ public sealed partial class LibraryWindow : Window
         var started = DateTime.Now;
         Action after = () =>
         {
-            GameDone(r); Timing.Mark("game: ended");
+            GameDone(r); Timing.Mark("game: ended"); FriendsBack();
             if (!g.Name.StartsWith("━━") && Ran(started))   // (not a title row of the multiplayer list, nor a game that did not run)
             {
                 LibData.Played(s, g, started); LibData.Recents(v.Systems); BackTo(home, g);
@@ -722,8 +731,10 @@ public sealed partial class LibraryWindow : Window
             try { var to = Players.ListsWanted(); if (Players.ListsOwner() != to) { Players.SwapLists(to); Reload(); } } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
         };
         // Windows: the game started here, in C# (WinLaunch.cs), not through GameLauncher.exe and Launch.ps1 (OASIS_LAUNCH_PS=1: the old way)
-        if (fakeSec == 0 && WinGame.For(parts[0], args) is { } wg) { PlayHere(g, r, wg, after); return; }
+        if (fakeSec == 0 && WinGame.For(parts[0], args) is { } wg) { wg.Friend = friend; PlayHere(g, r, wg, after); FriendsPlaying(s, g); return; }
+        friendTalk = OperatingSystem.IsWindows() ? null : FriendTalk.Make(friend); talkReady = friend?.Ready;
         Run(Lang.Tr($"جاري تشغيل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), after);
+        if (running != null) FriendsPlaying(s, g);
         if (running == null) GameDone(r);   // (it did not start)
         else Timing.Mark($"game: launcher started ({(DateTime.Now - r.Picked).TotalMilliseconds:0} ms after the pick)");
     }
@@ -807,6 +818,8 @@ public sealed partial class LibraryWindow : Window
     bool InFront => !OperatingSystem.IsWindows() || (TryGetPlatformHandle()?.Handle is { } h && h != 0 && GetForegroundWindow() == h);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern nint GetForegroundWindow();
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern nint GetWindowLongPtr(nint h, int i);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern nint SetWindowLongPtr(nint h, int i, nint v);
     /// starts it, says so over the screen, waits for it to close, then back to the browser (the controller is ignored meanwhile)
     void Run(string say, (string file, List<string> args)? what, Action? after = null)
     {
@@ -814,6 +827,8 @@ public sealed partial class LibraryWindow : Window
         try
         {
             var psi = new ProcessStartInfo(w.file) { UseShellExecute = false }; foreach (var a in w.args) psi.ArgumentList.Add(a);
+            if (friendTalk != null) psi.Environment[FriendTalk.Env] = friendTalk;
+            if (Players.Guest is { } visitor) psi.Environment["OASIS_GUEST"] = visitor; else psi.Environment.Remove("OASIS_GUEST");
             if (Displays.Of(this) is { } dsp) psi.Environment["OASIS_SCREEN"] = dsp.Id;   // (its questions and the game's menu on this screen too)
             Ui.Log($"library: start {w.file} {string.Join(' ', w.args)}");
             Topmost = false;   // (what starts must come over the browser)
@@ -911,8 +926,10 @@ public sealed partial class LibraryWindow : Window
             case LibraryView.FocusVideo:
                 l.Add(("✕", Lang.Tr("فيديو اللعبة", "The game's video"))); l.Add(("▼", fav));
                 break;
+            case LibraryView.FocusFriend:
+                l.Add(("✕", Lang.Tr("العب مع صاحبك", "Play with a friend"))); l.Add((Lang.En ? "▶" : "◀", fav)); l.Add(("▼", Lang.Tr("العب", "Play"))); break;
             case LibraryView.FocusFav:
-                l.Add(("✕", fav)); l.Add(("▼", Lang.Tr("العب", "Play"))); l.Add(("▲", Lang.Tr("الغلاف غلط؟", "Wrong cover?")));
+                l.Add(("✕", fav)); if (v.FriendOn) l.Add((Lang.En ? "◀" : "▶", Lang.Tr("العب مع صاحبك", "Play with a friend"))); l.Add(("▼", Lang.Tr("العب", "Play"))); l.Add(("▲", Lang.Tr("الغلاف غلط؟", "Wrong cover?")));
                 if (tabs.Count > 0) l.Add((LeftRight, tabWord));
                 break;
             case LibraryView.FocusTabs:

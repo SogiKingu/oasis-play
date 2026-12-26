@@ -289,6 +289,7 @@ public static class Program
         if (args.FirstOrDefault() == "sdl2-probe") return WinPad.Probe(args.Skip(1).FirstOrDefault());
         // oasis-play friend-test [differ]: a game with a friend over the real relay, both sides made up in this program (Online.cs)
         if (args.FirstOrDefault() == "friend-test") return FriendTest.Run(args);
+        if (args.FirstOrDefault() == "friends-test") return Friends.Test(args);   // (the friends list's QR code and key: Friends.cs)
         // Linux: the program opened in its own folder with nothing after it (<root>/Tools/oasis-play, double-clicked on the SD card or drive):
         // the games; on a reset or new system that does not know this copy (no root.txt for it), the setup's "Oasis Play is already here",
         // whose "Check and fix" puts back what was in the home folder (FoundWindow.Work). Before, it opened a test window (menu-demo)

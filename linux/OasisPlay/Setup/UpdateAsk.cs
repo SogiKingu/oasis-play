@@ -101,7 +101,7 @@ public class UpdateAsk : Window
     {
         int i = btns.Count; var b = Dlg.Choice(text + R, note + R);
         b.PointerPressed += (_, _) => { Show(i); Choose(i); };
-        b.PointerEntered += (_, _) => Show(i);
+        MouseMoved.Over(b, () => Show(i));
         btns.Add(b); sp.Children.Add(b);
     }
     void Show(int i)
