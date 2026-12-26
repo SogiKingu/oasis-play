@@ -68,6 +68,20 @@ public class Pad
 
 public record Battery(string Kind, int Player, int Pct, int State);
 
+/// Windows: the Xbox 360 controllers the made-up controllers' driver (ViGEmBus) shows now, by their numbers; null: no such driver
+public static class MadeUp
+{
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_ID_List_SizeW(out int len, string? filter, uint flags);
+    [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_ID_ListW(string? filter, [Out] char[] buffer, int len, uint flags);
+    static string[] Ids(string filter, uint flags) { if (CM_Get_Device_ID_List_SizeW(out int n, filter, flags) != 0 || n < 2) return Array.Empty<string>(); var b = new char[n]; return CM_Get_Device_ID_ListW(filter, b, n, flags) != 0 ? Array.Empty<string>() : new string(b).Split('\0', StringSplitOptions.RemoveEmptyEntries); }
+    public static string[]? Now()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try { var bus = Ids("ViGEmBus", 0x102); return bus.Length == 0 ? null : bus.SelectMany(b => Ids(b, 0x120)).Where(d => d.Contains("VID_045E&PID_028E", StringComparison.OrdinalIgnoreCase)).ToArray(); }   // (by service / what hangs on it; the ones there now)
+        catch (Exception e) { Ui.Log("made-up controllers: " + e.Message); return null; }
+    }
+}
+
 public static class Pads
 {
     public const int South = 0, East = 1, West = 2, North = 3, Back = 4, Guide = 5, Start = 6, L3 = 7, R3 = 8, L1 = 9, R1 = 10, Up = 11, Down = 12, Left = 13, Right = 14, Misc1 = 15, Touchpad = 20;
@@ -77,14 +91,30 @@ public static class Pads
     public static uint Leader;   // player 1 (0 = the first pad)
     /// a friend's controller, while they see this PC's screen and play on it (ScreenPlay): a player in the game only. It never moves our menus,
     /// opens the game's menu or is player 1. Known by its name on Linux (Sunshine gives it); on Windows it is an Xbox 360 one like any
-    /// other: the one that came while the friend was coming (FarFrom: the pads here before)
-    public static HashSet<uint>? FarFrom; static readonly HashSet<uint> farIds = new();
-    public static void FarWatch(bool on) { if (on) { FarFrom = List.Select(p => p.Id).ToHashSet(); farIds.Clear(); } else { FarFrom = null; farIds.Clear(); foreach (var p in List) p.Far = false; } }
-    static bool IsFar(Pad p)
+    /// other: the one that came while the friend was coming (FarFrom: the pads here before), and never more of them than the driver made
+    /// meanwhile, so a pad of this PC that slept, or was turned on late, stays this PC's
+    public static HashSet<uint>? FarFrom; static readonly HashSet<uint> farIds = new(); static HashSet<string> farPaths = new(), herePaths = new();
+    /// the made-up controllers there were before the friend came (this PC's own, as DS4Windows makes; null: not known)
+    public static string[]? FarBase;
+    public static void FarWatch(bool on)
     {
-        if (OperatingSystem.IsLinux()) try { return (Marshal.PtrToStringUTF8(Sdl.SDL_GetJoystickNameForID(p.Id)) ?? "").StartsWith("Sunshine "); } catch { return false; }
-        if (FarFrom != null && !FarFrom.Contains(p.Id) && p.Vendor == 0x045E && p.Product == 0x028E) farIds.Add(p.Id);
-        return farIds.Contains(p.Id);
+        farIds.Clear(); farPaths = new(); herePaths = new(); FarFrom = null; foreach (var p in List) p.Far = false; if (!on) return;
+        FarBase = MadeUp.Now(); FarFrom = List.Select(p => p.Id).ToHashSet(); herePaths = List.Select(PathOf).Where(x => x != "").ToHashSet(); MarkFar();
+    }
+    static string PathOf(Pad p) { try { return Marshal.PtrToStringUTF8(Sdl.SDL_GetGamepadPathForID(p.Id)) ?? ""; } catch { return ""; } }
+    static void MarkFar()
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            // (the kernel's own name for it: SDL says "Xbox 360 Controller" for one with that number, whatever it is called)
+            foreach (var p in List) try { var f = $"/sys/class/input/{Path.GetFileName(PathOf(p))}/device/name"; p.Far = (File.Exists(f) ? File.ReadAllText(f) : Marshal.PtrToStringUTF8(Sdl.SDL_GetJoystickNameForID(p.Id)) ?? "").StartsWith("Sunshine "); } catch { p.Far = false; }
+            return;
+        }
+        foreach (var p in List) p.Far = false; if (FarFrom == null) return;
+        int most = FarBase == null || MadeUp.Now() is not { } now ? 99 : now.Except(FarBase, StringComparer.OrdinalIgnoreCase).Count();
+        int Rank(Pad p) { var at = PathOf(p); return farIds.Contains(p.Id) ? 0 : FarFrom.Contains(p.Id) ? 9 : farPaths.Contains(at) ? 1 : !herePaths.Contains(at) ? 2 : most == 99 ? 9 : 3; }
+        foreach (var p in List.Where(p => p.Vendor == 0x045E && p.Product == 0x028E && Rank(p) < 9).OrderBy(Rank).Take(most).ToList()) { p.Far = true; farIds.Add(p.Id); }
+        if (List.Any(p => p.Far)) farPaths = List.Where(p => p.Far).Select(PathOf).ToHashSet();
     }
     public static bool Ok;       // SDL3 is there and started
 
@@ -165,13 +195,14 @@ public static class Pads
             catch (Exception e) { Ui.Log("pad ids: " + e.Message); }
             if (p.Handle == IntPtr.Zero) { p.OpenError = Sdl.Error(); Ui.Log($"pad not opened: {p.Name} {p.Vendor:X4}:{p.Product:X4} type {p.SdlType}: {p.OpenError}"); }
             if (p.Handle != IntPtr.Zero) { p.HasTouchpad = Sdl.SDL_GamepadHasButton(p.Handle, Touchpad) || Sdl.SDL_GetNumGamepadTouchpads(p.Handle) > 0; p.HasShare = Sdl.SDL_GamepadHasButton(p.Handle, Misc1); p.HasStickClicks = Sdl.SDL_GamepadHasButton(p.Handle, L3) && Sdl.SDL_GamepadHasButton(p.Handle, R3); p.HasGuide = Sdl.SDL_GamepadHasButton(p.Handle, Guide); p.BuiltIn = p.HasStickClicks && !p.HasTouchpad && (p.Vendor == 0x0B05 || (p.Vendor == 0x045E && p.Product == 0x028E)) && Handheld.Find() is { Home: false }; }   // (a handheld's own controller with no Home button: L3+R3, as on Windows)
-            p.Far = IsFar(p); List.Add(p);
+            List.Add(p);
         }
         if (arr != IntPtr.Zero) Sdl.SDL_free(arr);
+        MarkFar();
         prev = List.Select(_ => new bool[ButtonCount]).ToArray();
         Poll();
     }
-    public static void Shutdown() { if (!Ok) return; foreach (var p in List) if (p.Handle != IntPtr.Zero) Sdl.SDL_CloseGamepad(p.Handle); List.Clear(); Sdl.SDL_Quit(); }
+    public static void Shutdown() { if (!Ok) return; foreach (var p in List) if (p.Handle != IntPtr.Zero) Sdl.SDL_CloseGamepad(p.Handle); List.Clear(); Sdl.SDL_Quit(); farIds.Clear(); FarFrom?.Clear(); }   // (every id is new after it: the friend's is known by its place again)
 
     /// the open pads for the log: "Nacon Revolution 5 Pro touch #1 lead; Xbox Controller combo #2"
     public static string Describe() => string.Join("; ", List.Select((p, i) =>
@@ -388,7 +419,7 @@ public static class Pads
     /// how long L3+R3 are held before the menu opens (a quick press of both, as in sprint + melee, stays the game's), as on Windows
     public const int SticksHoldMs = 400;
     public static string PromptSet(Pad? p) { if (p == null) return "ps5"; var k = Kind(p); return k is "ps4" or "ps5" ? k : "xbox"; }
-    public static Pad? LeaderPad() => List.FirstOrDefault(q => Leader != 0 && q.Id == Leader) ?? List.FirstOrDefault(q => !q.Far) ?? List.FirstOrDefault() ?? fakeLead.Value;
+    public static Pad? LeaderPad() => List.FirstOrDefault(q => Leader != 0 && q.Id == Leader && !q.Far) ?? List.FirstOrDefault(q => !q.Far) ?? fakeLead.Value;   // (never a friend's from their own PC)
     /// a made-up pad, never read, for a picture or the words with no controller here: OASIS_FAKE_LEAD=xboxseries | ps5 (a real one connected wins)
     static readonly Lazy<Pad?> fakeLead = new(() => Environment.GetEnvironmentVariable("OASIS_FAKE_LEAD") switch
     {

@@ -19,6 +19,8 @@ public static class Players
     static readonly System.Text.Json.JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     /// Settings' password ("<salt>:<sha256>", "" = none) and the weekend days ("frisat" / "satsun"): read by Load, written by Save
     public static string Pass = "", Weekend = "frisat";
+    /// Settings turned friends on or off, or let children in or out: the games window goes by it at once
+    public static Action? FriendsSwitched;
     public static (bool own, string current, List<Player> list) Load()
     {
         bool own = false; string cur = "main"; var list = new List<Player>(); Pass = ""; Weekend = "frisat"; ShareOnline = FriendsOn = true; FriendsKids = false;

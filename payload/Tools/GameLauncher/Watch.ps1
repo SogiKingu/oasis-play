@@ -45,6 +45,12 @@ $pads = @([GameLauncher.Pads]::List)
 $players = @(foreach ($pl in @($plan.players)) { $same = @($pads | Where-Object { $_.Guid -eq [string]$pl.guid }); if ([int]$pl.nth -ge 0 -and [int]$pl.nth -lt $same.Count) { $same[[int]$pl.nth] } })
 [GameLauncher.Prompts]::Set = [GameLauncher.Pads]::PromptSet($(if ($players.Count) { $players[0] } elseif ($pads.Count) { $pads[0] } else { $null }))
 if ($players.Count) { [GameLauncher.Pads]::Order = [uint32[]]@($players | ForEach-Object { $_.Id }) }
+# a friend plays over the screen: their controllers play the game, and never open the menu or close the game
+if ($plan.friend) {
+  $far = @(foreach ($pl in @($plan.far)) { if ($pl) { $same = @($pads | Where-Object { $_.Guid -eq [string]$pl.guid }); if ([int]$pl.nth -ge 0 -and [int]$pl.nth -lt $same.Count) { $same[[int]$pl.nth].Id } } })
+  [GameLauncher.Pads]::SetFar([uint32[]]$far, [string[]]@($plan.farBase | Where-Object { $_ }), [bool]$plan.farKnown)
+  $lead = [GameLauncher.Pads]::LeaderPad(); if ($lead) { [GameLauncher.Prompts]::Set = [GameLauncher.Pads]::PromptSet($lead) }
+}
 $stateKeys = @($plan.stateKeys | ForEach-Object { [int]$_ }); if ($stateKeys.Count -lt 3) { $stateKeys = @(0, 0, 0) }
 $result = 0
 . (Join-Path $here 'cheats\CheatLib.ps1')
@@ -215,12 +221,12 @@ if ($gsMine['fps']) { [GameLauncher.FpsOverlay]::Force = $(if ($gsMine['fps'] -e
 $fpsErr = [GameLauncher.FpsOverlay]::Start($proc, (Join-Path $here 'presentmon\PresentMon.exe'))
 if ($fpsErr) { Log "fps counter: $fpsErr" } else { $spec.Fps = '@overlay'; $spec.Hints.Remove('Fps') | Out-Null }
 # player 1 only: the menu (touchpad / Share / L3+R3 / Select tap) and Select combos; player 2+ are plain controllers
-if ($players.Count -ge 2) { [GameLauncher.Pads]::SetLeader($players[0].Id); Log "menu and Select combos: player 1 only ($($players[0].Name))" }
+if ($players.Count -ge 2 -and -not $players[0].Far) { [GameLauncher.Pads]::SetLeader($players[0].Id); Log "menu and Select combos: player 1 only ($($players[0].Name))" }
 # the first 3 games with each kind of pad (touchpad / Share / L3+R3 / not supported): once the game is up, which button opens our menu
 # (runtime\menu-hint.json: { "touch": 2, ... }; not after a restart for cheats or a new controller)
 if ($plan.hint) {   # (no controller: the keyboard's Ctrl+Shift+M, Menu.cs MenuHintText)
   try {
-    $hf = Join-Path $here 'runtime\menu-hint.json'; $hm = [string]$(if (-not $pads.Count) { 'keyboard' } elseif ($spec.TriggerSelectTap -and [GameLauncher.Pads]::MenuMode([GameLauncher.Pads]::LeaderPad()) -eq 'touch') { 'select' } else { [GameLauncher.Pads]::MenuMode([GameLauncher.Pads]::LeaderPad()) })
+    $hf = Join-Path $here 'runtime\menu-hint.json'; $hm = [string]$(if (-not @($pads | Where-Object { -not $_.Far }).Count) { 'keyboard' } elseif ($spec.TriggerSelectTap -and [GameLauncher.Pads]::MenuMode([GameLauncher.Pads]::LeaderPad()) -eq 'touch') { 'select' } else { [GameLauncher.Pads]::MenuMode([GameLauncher.Pads]::LeaderPad()) })
     $hc = @{}; if (Test-Path $hf) { (Get-Content $hf -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $hc[$_.Name] = [int]$_.Value } }
     if ([int]$hc[$hm] -lt 3) { [GameLauncher.Notice]::MenuHint($spec, 7000, 9000); $hc[$hm] = [int]$hc[$hm] + 1; $hc | ConvertTo-Json | Set-Content $hf -Encoding UTF8; Log "menu hint ($hm, $($hc[$hm]) of 3)" }
   } catch { Log "menu hint: $_" }

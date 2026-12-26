@@ -58,7 +58,7 @@ public sealed partial class LibraryWindow
 
     void FriendsInit()
     {
-        ScreenInit(); layers.Children.Add(friendsLayer); v.CanFriend = (s, g) => Real(s, g) != null;
+        ScreenInit(); layers.Children.Add(friendsLayer); Players.FriendsSwitched = FriendsSync; v.CanFriend = (s, g) => Real(s, g) != null;
         AddHandler(PointerMovedEvent, (_, _) => lastMouse = DateTime.Now, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         foreach (var t in new[] { frName, frPass, frRec }) t.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty && FriendsOpen && frPage == "form") FieldText(); };
         Friends.Changed += () => { FriendsPaint(); if (FriendsOpen && frPage is "list" or "friend" or "with" && frSure == null) { if (Friends.State == "out" && frPage != "with") frPage = "signin"; BuildFriends(); } else if (FriendsOpen && frPage == "me") BuildFriends(); };
@@ -71,7 +71,7 @@ public sealed partial class LibraryWindow
     /// the account of the one who plays now (after another player, Settings, a visitor)
     void FriendsSync()
     {
-        try { bool may = FriendsMay; if (!FriendsTest) Friends.For(Players.Guest != null ? "guest" : Players.Active().id, may); }
+        try { if (Players.Guest != null && !Players.FriendsOn) { GuestOut(); return; } bool may = FriendsMay; if (!may && FriendsOpen) HideFriends(); if (!FriendsTest) Friends.For(Players.Guest != null ? "guest" : Players.Active().id, may); }
         catch (Exception e) { Ui.Log("library: friends: " + e); }
         FriendsPaint();
     }

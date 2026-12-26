@@ -30,6 +30,7 @@ namespace GameLauncher
         public bool BuiltIn;             // a handheld's own controller with no Home button on it (Pads.NoHomeHandheld): both sticks clicked in open our menu
         public string Guid2;      // SDL2 GUID of the same pad (Cemu 2.x is built on SDL2; its bus byte can differ from SDL3)
         public IntPtr Handle;
+        public bool Far;          // a friend's, played from their own PC (ScreenPlay.cs): a player in the game only, never our menu or the shortcuts
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -190,10 +191,41 @@ namespace GameLauncher
             int next = used2.Length;
             foreach (var p in List) if (p.Sdl2Index < 0) p.Sdl2Index = next++;
 
+            MarkFar();
             prev = new bool[List.Count][];
             for (int i = 0; i < List.Count; i++) prev[i] = new bool[ButtonCount];
             Poll(); // prime: buttons already held now do not count as a new press
             return null;
+        }
+
+        // ---------- a friend's controllers (the same rules as linux/OasisPlay/Pads.cs MarkFar, which says why)
+        static bool farOn; static string[] farBase; static HashSet<string> farPaths = new HashSet<string>(), herePaths = new HashSet<string>();
+        /// ids: the friend's now; made: the made-up controllers there were before the friend came (known: false when that is not known)
+        public static void SetFar(uint[] ids, string[] made, bool known)
+        {
+            farOn = true; farBase = known ? made : null; farPaths.Clear(); herePaths.Clear();
+            foreach (var p in List) { p.Far = Array.IndexOf(ids, p.Id) >= 0; if (!string.IsNullOrEmpty(p.Path)) (p.Far ? farPaths : herePaths).Add(p.Path); }
+            InGameMenu.Log("a friend plays: " + Describe());
+        }
+        static int FarRank(PadInfo p, int most) { string at = p.Path ?? ""; return farPaths.Contains(at) ? 1 : !herePaths.Contains(at) ? 2 : most == 99 ? 9 : 3; }
+        static void MarkFar()
+        {
+            if (!farOn) return;
+            var now = MadeUp(); int most = 99, n = 0; if (farBase != null && now != null) { most = 0; foreach (var d in now) if (Array.FindIndex(farBase, x => string.Equals(x, d, StringComparison.OrdinalIgnoreCase)) < 0) most++; }
+            for (int rank = 1; rank <= 3; rank++) foreach (var p in List) if (n < most && !p.Far && p.Vendor == 0x045E && p.Product == 0x028E && FarRank(p, most) == rank) { p.Far = true; n++; }
+            if (n > 0) { farPaths.Clear(); foreach (var p in List) if (p.Far && !string.IsNullOrEmpty(p.Path)) farPaths.Add(p.Path); }
+        }
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_ID_List_SizeW(out int len, string filter, uint flags);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_ID_ListW(string filter, [Out] char[] buffer, int len, uint flags);
+        static string[] DevIds(string filter, uint flags)
+        {
+            int n; if (CM_Get_Device_ID_List_SizeW(out n, filter, flags) != 0 || n < 2) return new string[0];
+            var b = new char[n]; return CM_Get_Device_ID_ListW(filter, b, n, flags) != 0 ? new string[0] : new string(b).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+        static List<string> MadeUp()
+        {
+            try { var bus = DevIds("ViGEmBus", 0x102); if (bus.Length == 0) return null; var r = new List<string>(); foreach (var b in bus) foreach (var d in DevIds(b, 0x120)) if (d.ToUpperInvariant().Contains("VID_045E&PID_028E")) r.Add(d); return r; }
+            catch { return null; }
         }
 
         static void Pump() { Sdl3.SDL_PumpEvents(); Sdl3.SDL_UpdateGamepads(); }
@@ -205,7 +237,7 @@ namespace GameLauncher
             int hit = -1;
             for (int i = 0; i < List.Count; i++)
             {
-                if (List[i].Handle == IntPtr.Zero) continue;
+                if (List[i].Handle == IntPtr.Zero || List[i].Far) continue;
                 for (int b = 0; b < ButtonCount; b++)
                 {
                     bool d = Sdl3.SDL_GetGamepadButton(List[i].Handle, b);
@@ -228,7 +260,7 @@ namespace GameLauncher
             Pump();
             foreach (var p in List)
             {
-                if (p.Handle == IntPtr.Zero) continue;
+                if (p.Handle == IntPtr.Zero || p.Far) continue;
                 for (int b = 0; b < ButtonCount; b++) if (Sdl3.SDL_GetGamepadButton(p.Handle, b)) return true;
                 for (int a = 0; a < 4; a++) if (Math.Abs((int)Sdl3.SDL_GetGamepadAxis(p.Handle, a)) > 20000) return true;
                 if (Sdl3.SDL_GetGamepadAxis(p.Handle, 4) > 8000 || Sdl3.SDL_GetGamepadAxis(p.Handle, 5) > 8000) return true;
@@ -299,9 +331,10 @@ namespace GameLauncher
         /// player 1's pad (the first pad when one plays)
         public static PadInfo LeaderPad()
         {
-            foreach (var q in List) if (Leader != 0 && q.Id == Leader) return q;
-            if (Leader != 0 && leaderGuid != null) foreach (var q in List) if (q.Guid == leaderGuid) return q;
-            return List.Count > 0 ? List[0] : null;
+            foreach (var q in List) if (Leader != 0 && q.Id == Leader && !q.Far) return q;
+            if (Leader != 0 && leaderGuid != null) foreach (var q in List) if (q.Guid == leaderGuid && !q.Far) return q;
+            foreach (var q in List) if (!q.Far) return q;
+            return null;
         }
         // ---------- controller batteries (in the in-game menu, and a notice when one runs low) ----------
         public class BattInfo { public string Kind; public int Player; public int Pct; public int State; }   // State: 1 battery, 3 charging, 4 full
@@ -404,9 +437,10 @@ namespace GameLauncher
         }
         static bool IsLeader(PadInfo p)
         {
+            if (p.Far) return false;
             if (Leader == 0) return true;
             bool present = false;
-            foreach (var q in List) if (q.Id == Leader) present = true;
+            foreach (var q in List) if (q.Id == Leader && !q.Far) present = true;
             if (!present)
             {
                 return true;   // player 1's pad is gone: any pad may open the menu until it is back (Reopen finds it)
@@ -441,7 +475,7 @@ namespace GameLauncher
         public static int AxisMax(int axis)
         {
             Pump(); int m = 0;
-            foreach (var p in List) if (p.Handle != IntPtr.Zero) m = Math.Max(m, (int)Sdl3.SDL_GetGamepadAxis(p.Handle, axis));
+            foreach (var p in List) if (p.Handle != IntPtr.Zero && !p.Far) m = Math.Max(m, (int)Sdl3.SDL_GetGamepadAxis(p.Handle, axis));
             return m;
         }
 
@@ -449,14 +483,14 @@ namespace GameLauncher
         public static int AxisMin(int axis)
         {
             Pump(); int m = 0;
-            foreach (var p in List) if (p.Handle != IntPtr.Zero) m = Math.Min(m, (int)Sdl3.SDL_GetGamepadAxis(p.Handle, axis));
+            foreach (var p in List) if (p.Handle != IntPtr.Zero && !p.Far) m = Math.Min(m, (int)Sdl3.SDL_GetGamepadAxis(p.Handle, axis));
             return m;
         }
 
         public static bool AnyHeld(int button)
         {
             Pump();
-            foreach (var p in List) if (p.Handle != IntPtr.Zero && Sdl3.SDL_GetGamepadButton(p.Handle, button)) return true;
+            foreach (var p in List) if (p.Handle != IntPtr.Zero && !p.Far && Sdl3.SDL_GetGamepadButton(p.Handle, button)) return true;
             return false;
         }
 
@@ -717,7 +751,7 @@ namespace GameLauncher
         public static string Describe()
         {
             var s = new List<string>(); int n = 0;
-            foreach (var p in List) { n++; s.Add(p.Name + " " + MenuMode(p) + " #" + (PlayerNo(p, n) > 0 ? PlayerNo(p, n).ToString() : "") + (Leader != 0 && p.Id == Leader ? " lead" : "")); }
+            foreach (var p in List) { n++; s.Add(p.Name + " " + MenuMode(p) + " #" + (PlayerNo(p, n) > 0 ? PlayerNo(p, n).ToString() : "") + (Leader != 0 && p.Id == Leader ? " lead" : "") + (p.Far ? " friend" : "")); }
             return string.Join("; ", s.ToArray());
         }
 

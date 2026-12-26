@@ -63,6 +63,13 @@ public static class OnlineKit
     /// fetches what is missing (on a thread of its own); say: percent. Throws with the reason when something fails
     public static void Get(Action<int> say, bool joinOnly = false)
     {
+        // (Settings and a game's card can both ask: the second waits for the first and shows how far it is)
+        while (!one.Wait(200)) say(at);
+        try { at = 0; Fetch(x => { at = x; say(x); }, joinOnly); } finally { one.Release(); }
+    }
+    static readonly SemaphoreSlim one = new(1); static volatile int at;
+    static void Fetch(Action<int> say, bool joinOnly)
+    {
         var parts = joinOnly ? new[] { Parts[1] } : Parts; Directory.CreateDirectory(Dir); long all = Math.Max(1, parts.Where(p => !Has(p)).Sum(p => p.Size)), before = 0;
         foreach (var p in parts)
         {
@@ -81,7 +88,8 @@ public static class OnlineKit
         say(100);
     }
     /// the controller's part, with the administrator's yes (Windows: its maker's own signed setup; Linux: a rule for /dev/uinput). false: they said no, or it failed
-    public static bool GetPadDriver()
+    public static bool GetPadDriver() { one.Wait(); try { return AskPadDriver(); } finally { one.Release(); } }
+    static bool AskPadDriver()
     {
         if (PadDriver) return true;
         try
@@ -103,7 +111,14 @@ public static class OnlineKit
         return PadDriver;
     }
     /// takes the two programs away again (the driver stays: other programs may use it; Windows' own Apps list removes it)
-    public static void Remove() { foreach (var p in Parts) try { if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } }
+    public static void Remove()
+    {
+        if (!one.Wait(0)) return;
+        try { foreach (var p in Parts) try { if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
+        finally { one.Release(); }
+    }
+    /// Linux, KDE: the file that lets Sunshine take the screen (ScreenPlay.Sunshine)
+    public static string KdeFile => Path.Combine(Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } x ? x : Path.Combine(Paths.Home, ".local/share"), "applications", "oasis-play-screen.desktop");
     public static long OnDisk { get { try { return Directory.Exists(Dir) ? new DirectoryInfo(Dir).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0; } catch { return 0; } } }
 
     // ---- the picture's size, chosen in Settings > Online: light 720p 5 Mbit, normal 1080p 10, high 1080p 20
@@ -208,7 +223,7 @@ public sealed class ScreenPlay : IDisposable
     {
         try
         {
-            dir = Path.Combine(GameSetting.TestStore ?? Paths.UserState, "online-now"); if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            dir = Folder; if (Directory.Exists(dir)) Directory.Delete(dir, true);
             if (OperatingSystem.IsWindows()) Directory.CreateDirectory(dir); else Directory.CreateDirectory(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             if (Host) Sunshine();
         }
@@ -239,23 +254,22 @@ public sealed class ScreenPlay : IDisposable
             if (OnlineKit.Capture == "kwin")
             {
                 // KDE lets a program take the screen when a .desktop file of the player's names it; and without X there it does not ask to hold the keyboard and mouse
-                psi.Environment.Remove("DISPLAY"); var ap = Path.Combine(Environment.GetEnvironmentVariable("XDG_DATA_HOME") is { Length: > 0 } x ? x : Path.Combine(Paths.Home, ".local/share"), "applications"); Directory.CreateDirectory(ap);
-                var f = Path.Combine(ap, "oasis-play-screen.desktop"); var t = $"[Desktop Entry]\nType=Application\nName=Oasis Play screen\nNoDisplay=true\nExec={exe}\nX-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1\n";
+                psi.Environment.Remove("DISPLAY"); var f = OnlineKit.KdeFile; Directory.CreateDirectory(Path.GetDirectoryName(f)!); var t = $"[Desktop Entry]\nType=Application\nName=Oasis Play screen\nNoDisplay=true\nExec={exe}\nX-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1\n";
                 if (!File.Exists(f) || File.ReadAllText(f) != t) { File.WriteAllText(f, t); try { using var k = Process.Start(new ProcessStartInfo("kbuildsycoca6") { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true }); k?.WaitForExit(8000); } catch { } }
             }
         }
-        Start(psi); var sw = Stopwatch.StartNew(); bool up = false;
+        if (!Start(psi)) return; var sw = Stopwatch.StartNew(); bool up = false;
         void Answers()
         {
             up = false; while (!over && sw.Elapsed.TotalSeconds < 60)
             {
-                if (prog!.HasExited) throw new Exception("Sunshine closed: " + prog.ExitCode + LastWords());
+                if (prog is not { } p) return; if (p.HasExited) throw new Exception("Sunshine closed: " + p.ExitCode + LastWords());
                 try { using var c = new TcpClient(); c.Connect("127.0.0.1", FriendTunnel.Base); up = true; break; } catch { Thread.Sleep(200); }
             }
         }
         Answers();
         // Windows, the games on another screen than the main one: Sunshine names the screens its own way, and says the names when it starts
-        if (up && !over && OperatingSystem.IsWindows() && screen is { Main: false } && ScreenId(P("sunshine.log")) is { } sid) { Log("the games are on another screen: once more, on that one"); l.Add("output_name = " + sid); Stop(); File.WriteAllLines(P("sunshine.conf"), l, utf); Start(psi); Answers(); }
+        if (up && !over && OperatingSystem.IsWindows() && screen is { Main: false } && ScreenId(P("sunshine.log")) is { } sid) { Log("the games are on another screen: once more, on that one"); l.Add("output_name = " + sid); Stop(); File.WriteAllLines(P("sunshine.conf"), l, utf); if (!Start(psi)) return; Answers(); }
         if (over) return; if (!up) throw new Exception("Sunshine does not answer" + LastWords());
         Log($"sunshine is up, {sw.ElapsedMilliseconds} ms");
         // "ready" until the friend's program asks for the picture
@@ -294,19 +308,22 @@ public sealed class ScreenPlay : IDisposable
                     "--resolution", $"{w}x{h}", "--fps", "60", "--bitrate", $"{kbps}", "--packet-size", "1024", "--display-mode", "borderless", "--audio-on-host", "--no-game-optimization", "--no-quit-after", "--keep-awake", "--background-gamepad", "--multi-controller", "--capture-system-keys", "never" }) psi.ArgumentList.Add(a);
                 if (Environment.GetEnvironmentVariable("OASIS_MOON_ARGS") is { Length: > 0 } more) foreach (var a in more.Split(' ')) psi.ArgumentList.Add(a);   // (a test machine with no graphics card)
                 if (OperatingSystem.IsLinux()) { psi.Environment.Remove("LD_PRELOAD"); psi.Environment.Remove("LD_LIBRARY_PATH"); }
-                Start(psi); var sw = Stopwatch.StartNew(); while (!over && !prog!.HasExited && way.In < 200_000 && sw.Elapsed.TotalSeconds < 60) Thread.Sleep(100);
-                if (over) return; if (prog!.HasExited) throw new Exception("Moonlight closed: " + prog.ExitCode); Log($"the picture is here, {sw.ElapsedMilliseconds} ms"); Ui_(() => To("on"));
+                if (!Start(psi) || prog is not { } p) return; var sw = Stopwatch.StartNew(); while (!over && !p.HasExited && way.In < 200_000 && sw.Elapsed.TotalSeconds < 60) Thread.Sleep(100);
+                if (over) return; if (p.HasExited) throw new Exception("Moonlight closed: " + p.ExitCode); Log($"the picture is here, {sw.ElapsedMilliseconds} ms"); Ui_(() => To("on"));
                 // Windows: the picture over this window, and with the keys: Moonlight reads the controller only while it is the one in front
-                if (OperatingSystem.IsWindows()) for (int i = 0; i < 8 && !over; i++) { Thread.Sleep(250); prog!.Refresh(); if (!prog.HasExited && prog.MainWindowHandle is var pic && pic != 0 && WinFront.Take(pic)) break; }
+                if (OperatingSystem.IsWindows()) for (int i = 0; i < 8 && !over; i++) { Thread.Sleep(250); p.Refresh(); if (!p.HasExited && p.MainWindowHandle is var pic && pic != 0 && WinFront.Take(pic)) break; }
                 Guard();
             }
             catch (Exception e) { Log(e.Message); Ui_(() => End("program")); }
         });
     }
-    void Start(ProcessStartInfo psi)
+    readonly object gate = new();
+    /// false: it was called off meanwhile, and nothing is running
+    bool Start(ProcessStartInfo psi)
     {
-        Stop(); var p = prog = Process.Start(psi)!; Log($"{Path.GetFileName(psi.FileName)} started ({p.Id})"); try { File.WriteAllText(PidFile, $"{p.Id} {p.ProcessName}"); } catch { }
+        Stop(); Process p; lock (gate) { if (over) return false; p = prog = Process.Start(psi)!; } Log($"{Path.GetFileName(psi.FileName)} started ({p.Id})"); try { File.WriteAllText(PidFile, $"{p.Id} {p.ProcessName}"); } catch { }
         foreach (var s in new[] { p.StandardOutput, p.StandardError }) new Thread(() => { try { while (s.ReadLine() is { } line) if (!line.Contains("RegQuery") && (step == "on" ? line.Contains("Error") : line.Contains("Fatal"))) Log("  " + (line.Length > 200 ? line[..200] : line)); } catch { } }) { IsBackground = true }.Start();
+        return true;
     }
     /// waits for the program to close (the friend pressed its own way out, or it stopped)
     void Guard() { var p = prog; try { p?.WaitForExit(); } catch { } if (!over && p == prog) Ui_(() => End(Host ? "program" : "")); }
@@ -314,11 +331,14 @@ public sealed class ScreenPlay : IDisposable
     /// one left from an Oasis Play that was stopped in the middle of a game: only that one, known by its number and its name
     public static void Leftover()
     {
-        try { if (!File.Exists(PidFile)) return; var t = File.ReadAllText(PidFile).Split(' ', 2); File.Delete(PidFile); using var p = Process.GetProcessById(int.Parse(t[0])); if (p.ProcessName == t[1]) { p.Kill(true); Log("one left from before, stopped"); } } catch { }
+        try { Old(); } catch { } Clean(Folder);
+        static void Old()
+        {
+            if (!File.Exists(PidFile)) return; var t = File.ReadAllText(PidFile).Split(' ', 2); File.Delete(PidFile); using var p = Process.GetProcessById(int.Parse(t[0])); if (p.ProcessName == t[1]) { p.Kill(true); Log("one left from before, stopped"); } }
     }
     void Stop()
     {
-        var p = prog; prog = null; if (p == null) return;
+        Process? p; lock (gate) { p = prog; prog = null; } if (p == null) return;
         try { if (!p.HasExited) { p.Kill(true); p.WaitForExit(3000); } } catch (Exception e) { Log("stop: " + e.Message); }
         try { File.Delete(PidFile); } catch { }
     }
@@ -327,9 +347,12 @@ public sealed class ScreenPlay : IDisposable
     public void Dispose()
     {
         if (over) return; over = true; if (Now == this) Now = null; Log("end" + (Why != "" ? ": " + Why : ""));
-        way.Dispose(); Task.Run(() => { Stop(); key.Dispose(); for (int i = 0; i < 10; i++) try { if (dir != "" && Directory.Exists(dir)) { if (Environment.GetEnvironmentVariable("OASIS_ONLINE_KEEP") != "1") Directory.Delete(dir, true); } break; } catch { Thread.Sleep(300); } });
+        way.Dispose(); Task.Run(() => { Stop(); key.Dispose(); if (Now == null) Clean(dir); });
         Step = "end"; try { Changed?.Invoke(); } catch (Exception e) { Log(e.Message); }
     }
     /// Oasis Play closes: nothing is left running
-    public static void Close() { if (Now is { } n) { n.Dispose(); n.Stop(); } }
+    public static void Close() { if (Now is { } n) { n.Dispose(); n.Stop(); Clean(n.dir); } }
+    /// this game's one-time keys and settings
+    static void Clean(string d) { if (d == "" || Environment.GetEnvironmentVariable("OASIS_ONLINE_KEEP") == "1") return; for (int i = 0; i < 10; i++) try { if (Directory.Exists(d)) Directory.Delete(d, true); return; } catch { Thread.Sleep(200); } }
+    static string Folder => Path.Combine(GameSetting.TestStore ?? Paths.UserState, "online-now");
 }

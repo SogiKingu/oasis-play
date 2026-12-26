@@ -56,8 +56,8 @@ public static class OnlinePage
         var far = new CheckBox { IsChecked = Players.FriendsOn }; var kids = new CheckBox { IsChecked = Players.FriendsKids, IsVisible = Players.FriendsOn, Margin = new Thickness(0, 10, 0, 0), Content = Tr("الأطفال يقدرون بعد", "Children can too") };
         var fb = SettingsView.KSwitchBox(p, Tr("الأصدقاء واللعب برا البيت", "Friends and play outside the home"), Tr("شغّال: يطلع لك زر الأصدقاء فوق في شاشة الألعاب، وزر «العب مع صاحبك» في صفحة اللعبة. طافي: ما يطلع منها شي، وما يتصل Oasis Play بخدمة الأصدقاء.", "On: a friends button on top of the games screen, and \"Play with a friend\" on a game's page. Off: none of it shows, and Oasis Play never connects to the friends service."), far);
         fb.Children.Add(kids);
-        far.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.FriendsOn = far.IsChecked == true; Players.Save(o, c, l); kids.IsVisible = Players.FriendsOn; Show(); };
-        kids.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.FriendsKids = kids.IsChecked == true; Players.Save(o, c, l); };
+        far.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.FriendsOn = far.IsChecked == true; Players.Save(o, c, l); kids.IsVisible = Players.FriendsOn; Players.FriendsSwitched?.Invoke(); Show(); };
+        kids.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.FriendsKids = kids.IsChecked == true; Players.Save(o, c, l); Players.FriendsSwitched?.Invoke(); };
 
         // how each system does it, in three lines
         var hb = SettingsView.KBox(p, Tr("كيف تشتغل كل لعبة", "How each game plays online"));

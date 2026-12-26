@@ -34,8 +34,10 @@ public sealed partial class LibraryWindow
         Closed += (_, _) => { ScreenPlay.Close(); };
     }
     /// their answer to an invite of this screen's. true: it was one over the screen
+    readonly HashSet<string> called = new();
     bool ScreenAnswered(string from, string id, bool yes)
     {
+        if (yes && called.Remove(id)) { _ = Friends.Link(from, id, "bye"); return true; }   // (called off here just before their yes came)
         if (scr is not { Host: true } m || m.Id != id || m.Name != from) return false;
         if (!yes) ScreenOver(m, "no"); else { m.St = "yes"; m.At = DateTime.Now; ScreenGo(m); }
         return true;
@@ -62,7 +64,7 @@ public sealed partial class LibraryWindow
         if (!OnlineKit.Ready) { KitFirst(false, () => HostScreen(s, g, f)); return; }
         var m = scr = new Shared { Host = true, Name = f.Name, Shown = f.Shown, Game = g.Name, S = s, G = g }; if (!FriendsOpen) ShowFriends("screen"); else Go("screen");
         var (why, id) = await Friends.Invite(f.Name, g.Name, s.Name, KeyOf(g), Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(10)), true);
-        if (scr != m) { if (why == null) _ = Friends.Uninvite(f.Name, id); return; }
+        if (scr != m) { if (why == null) { called.Add(id); _ = Friends.Uninvite(f.Name, id); } return; }
         if (why != null) { ScreenOver(m, why is "busy" or "off" ? why : "net"); return; }
         m.Id = id; m.At = DateTime.Now;
     }
@@ -110,7 +112,7 @@ public sealed partial class LibraryWindow
     void ScreenOver(Shared m, string why)
     {
         if (scr != m) return; scr = null; bool started = m.Started; m.St = "over"; m.Why = why; var p = m.Play; m.Play = null; p?.Dispose();
-        if (m.Host && p == null && m.Id != "" && why != "no") _ = Friends.Uninvite(m.Name, m.Id);
+        if (m.Host && p == null && m.Id != "" && why != "no") { called.Add(m.Id); _ = Friends.Uninvite(m.Name, m.Id); }
         if (m.Host) Pads.FarWatch(false);
         if (!m.Host && started)
         {

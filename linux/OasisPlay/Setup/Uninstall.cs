@@ -75,10 +75,10 @@ public static class Uninstall
         // the icons in the app menu and on the desktop this install made (they start this folder's program)
         say(Tr("الأيقونات…", "The icons…"));
         foreach (var dir in new[] { Path.Combine(Paths.DataHome, "applications"), DesktopDir() })
-            foreach (var n in new[] { "oasis-play.desktop", "oasis-play-settings.desktop" })
+            foreach (var n in new[] { "oasis-play.desktop", "oasis-play-settings.desktop", "oasis-play-screen.desktop" })
             {
                 if (dir == null) continue; var f = Path.Combine(dir, n);
-                try { if (File.Exists(f) && File.ReadAllText(f).Contains(Exe)) { File.Delete(f); Note("icon: " + f); } } catch (Exception e) { Note("icon: " + e.Message); }
+                try { if (File.Exists(f) && (File.ReadAllText(f).Contains(Exe) || n == "oasis-play-screen.desktop" && File.ReadAllText(f).Contains(Tools))) { File.Delete(f); Note("icon: " + f); } } catch (Exception e) { Note("icon: " + e.Message); }
             }
         // RetroArch and Dolphin from Flathub (the setup put them in for this account; their saves and settings in ~/.var/app stay with "keep")
         var emus = new List<string>(); try { emus = (JsonNode.Parse(File.ReadAllText(Path.Combine(Tools, "installed.json")))!["emulators"] as JsonArray)!.Select(e => (string)e!).ToList(); } catch { }

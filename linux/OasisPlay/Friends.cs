@@ -122,7 +122,7 @@ public static class Friends
                     if (s == "pong") continue; var j = JsonNode.Parse(s); var kind = (string?)j?["t"];
                     if (kind == "code") Ui_(() => { if (!stop.IsCancellationRequested) code((string?)j!["code"] ?? ""); });
                     else if (kind == "old") { how = "old"; break; }
-                    else if (kind == "in") { how = "in"; var n = (string?)j!["name"] ?? ""; var tok = (string?)j["token"] ?? ""; await Dispatcher.UIThread.InvokeAsync(() => { if (!stop.IsCancellationRequested) Entered(n, tok, guest); }); break; }
+                    else if (kind == "in") { var n = (string?)j!["name"] ?? ""; var tok = (string?)j["token"] ?? ""; await Dispatcher.UIThread.InvokeAsync(() => { if (!stop.IsCancellationRequested) { how = "in"; Entered(n, tok, guest); } }); if (how != "in") _ = Post("/v1/logout", new JsonObject { ["name"] = n, ["token"] = tok }); break; }   // (the card was closed at that moment: signed out again)
                 }
             }
             catch (Exception e) { if (!stop.IsCancellationRequested) Ui.Log("friends: from the phone: " + e.Message); }
@@ -142,9 +142,11 @@ public static class Friends
     static Task SignOutQuiet() => Post("/v1/logout", new JsonObject { ["name"] = Name, ["token"] = token });
     public static async Task<string?> Delete(string pass)
     {
-        var n = Name; var key = await Task.Run(() => Key(n, pass)); var j = await Post("/v1/delete", new JsonObject { ["name"] = n, ["key"] = key });
-        if ((bool?)j?["ok"] != true) return (string?)j?["why"] ?? "net";
-        await Dispatcher.UIThread.InvokeAsync(() => { Drop(); Forget(); Told(); }); return null;
+        // (the service signs every device out before it answers, this one too: that is no news here, and what is kept is this account's only)
+        var (n, t) = (Name, token); var key = await Task.Run(() => Key(n, pass)); leaving = t; leftNow = false;
+        var j = await Post("/v1/delete", new JsonObject { ["name"] = n, ["key"] = key }); bool ok = (bool?)j?["ok"] == true;
+        await Dispatcher.UIThread.InvokeAsync(() => { leaving = ""; if (token != t) return; if (ok) { Drop(); Forget(); Told(); } else if (leftNow) Out_(); });
+        return ok ? null : (string?)j?["why"] ?? "net";
     }
     /// this account's devices (id, name, a guest's, this one)
     public static async Task<List<(string id, string name, bool guest, bool here)>?> Devices()
@@ -197,7 +199,8 @@ public static class Friends
             }
         });
     }
-    static void Out_() { Ui.Log("friends: this device was signed out"); Drop(); Forget(); Told(); try { SignedOut?.Invoke(); } catch { } }
+    static string leaving = ""; static bool leftNow;
+    static void Out_() { if (leaving != "" && leaving == token) { leftNow = true; return; } Ui.Log("friends: this device was signed out"); Drop(); Forget(); Told(); try { SignedOut?.Invoke(); } catch { } }
     static async Task Raw(ClientWebSocket w, string s) { await sending.WaitAsync(); try { await w.SendAsync(Encoding.UTF8.GetBytes(s), WebSocketMessageType.Text, true, CancellationToken.None); } finally { sending.Release(); } }
 
     static (string, string) Who(JsonNode j) => ((string?)j["name"] ?? "", (string?)j["shown"] is { Length: > 0 } s ? s : (string?)j["name"] ?? "");

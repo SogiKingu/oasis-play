@@ -73,7 +73,7 @@ export class User extends DurableObject {
   // ---------- its devices
   async device(name, guest) {
     const t = secret(), now = Date.now();
-    this.sql.exec("DELETE FROM devices WHERE guest=1 AND made<?", now - GuestFor);
+    for (const d of this.sql.exec("SELECT id FROM devices WHERE guest=1 AND made<?", now - GuestFor).toArray()) this.out(d.id);
     const old = this.sql.exec("SELECT id FROM devices ORDER BY seen DESC LIMIT -1 OFFSET ?", MaxDevices - 1).toArray();
     for (const d of old) this.out(d.id);
     this.sql.exec("INSERT INTO devices VALUES(?,?,?,?,?)", await sha(t), words(name, 40) || "PC", guest ? 1 : 0, now, now);
@@ -214,6 +214,9 @@ export class User extends DurableObject {
     if (++p.n > 30) return ws.close(1008, "too fast");
     let m; try { m = JSON.parse(data); } catch { return; }
     if (!m || typeof m !== "object" || !this.live()) return;
+    // (a visitor's day ends with the line open too)
+    const d = this.sql.exec("SELECT id, guest, made FROM devices WHERE id=?", ws.deserializeAttachment()?.id ?? "").toArray()[0];
+    if (!d) return ws.close(4001, "signed out"); if (d.guest && Date.now() - d.made > GuestFor) { this.out(d.id); return this.tell(); }
     let why; try { why = await this.act(ws, m); } catch (e) { why = "error"; }
     if (m.r !== undefined) try { ws.send(JSON.stringify({ t: "done", r: m.r, ...(typeof why === "string" ? { why } : why ?? {}) })); } catch { }
   }
