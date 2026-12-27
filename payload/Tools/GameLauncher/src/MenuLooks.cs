@@ -812,7 +812,7 @@ namespace GameLauncher
             bool latin = !System.Text.RegularExpressions.Regex.IsMatch(gName, @"[؀-ۿ]");
             var nr = R(PX + cw + cg, 66, sx - PX - cw - cg - 40, 62);
             if (Rtl && latin) TxtEn(g, gName, Shrink(g, gName, 46, nr.Width, true), true, White, nr, StringAlignment.Far); else Txt(g, gName, Shrink(g, gName, 46, nr.Width, !Rtl), true, White, nr, 0);
-            Txt(g, gSys + "  ·  " + (InGameMenu.Wireless ? Rtl ? "اللعبة شغّالة. اختر Wireless Play داخلها" : "Still running. Choose Wireless Play in the game" : InGameMenu.GoesOn ? Rtl ? "اللعبة شغّالة، صاحبك يلعب" : "Still running, your friend is playing" : Rtl ? "اللعب متوقف" : "Paused"), 22, false, Dim, R(PX + cw + cg, 132, sx - PX - cw - cg - 40, 36), 0);
+            Txt(g, gSys + "  ·  " + (InGameMenu.Wireless ? Rtl ? "اللعبة شغّالة. تلتقون من اللعب اللاسلكي داخلها" : "Still running. Meet in the game's local wireless play" : InGameMenu.GoesOn ? Rtl ? "اللعبة شغّالة، صاحبك يلعب" : "Still running, your friend is playing" : Rtl ? "اللعب متوقف" : "Paused"), 22, false, Dim, R(PX + cw + cg, 132, sx - PX - cw - cg - 40, 36), 0);
             Batteries(g, sx, 92, sw, 52);
             // the list
             var items = Enumerable.Range(0, MainRows.Count).Where(i => Id(i) != "Slot").ToList();

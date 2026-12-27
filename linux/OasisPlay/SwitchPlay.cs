@@ -5,7 +5,8 @@
 // room for the player before the game opens.
 //   Unlike the other consoles, these are two consoles side by side: each keeps their own save, and in the game one makes a room and the other
 // chooses it. So the friend leaving does not close the game here.
-//   Only games tried this way are played so (Games); the others go over the screen as before.
+//   Which games: every one of Switch and Switch 2 with local wireless play, by Nintendo's own game pages (data/online/switch-wireless.json,
+// made by data/tools/switch-wireless.py): no list of ours of single games. The others go over the screen as before.
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -70,16 +71,31 @@ public sealed record LichiiRoom(bool Host, int Port, int Buffer, string Out, str
 /// one Switch game with a friend, either side
 public sealed class SwitchPlay : RoomPlay
 {
-    /// the games that were tried this way, by their title ID, and by their name for a file that does not say it (.xci)
-    static readonly Dictionary<string, string> Games = new() { ["0100152000022000"] = "mariokart8deluxe" };
+    /// the games with local wireless play: their name (Plain) by their title ID, and the ID by the name for a file that does not say it (.xci)
+    /// or says another region's
+    static readonly Lazy<(Dictionary<string, string> ids, Dictionary<string, string> names)> Games = new(() =>
+    {
+        var ids = new Dictionary<string, string>(); var names = new Dictionary<string, string>();
+        try
+        {
+            using var r = new StreamReader(typeof(SwitchPlay).Assembly.GetManifestResourceStream("online/switch-wireless.json")!); var j = JsonNode.Parse(r.ReadToEnd())!;
+            foreach (var part in new[] { "games", "more" }) foreach (var (id, n) in j[part]!.AsObject()) { var p = Plain((string)n!); ids[id] = p; names.TryAdd(p, id); }
+        }
+        catch (Exception e) { Ui.Log("switch online: the list of games: " + e.Message); }
+        return (ids, names);
+    });
+    /// letters and numbers only, no accents, no "for Nintendo Switch" (as data/tools/switch-wireless.py)
+    static string Plain(string n) => Regex.Replace(new string(n.Normalize(NormalizationForm.FormD).ToLowerInvariant().Where(char.IsAsciiLetterOrDigit).ToArray()), "(for)?nintendoswitch2?(edition)?$", "");
     /// file "": is there anything to play so on this system at all
-    public static bool Can(string emu, string sys, string file = "") => emu == "lichii" && sys == "switch" && RuntimeInformation.ProcessArchitecture == Architecture.X64 && (file == "" || Id(file) != "");
+    public static bool Can(string emu, string sys, string file = "") => emu == "lichii" && sys is "switch" or "switch2" && RuntimeInformation.ProcessArchitecture == Architecture.X64 && (file == "" || Id(file) != "");
     /// the game's title ID when it is one of them, else ""
-    static string Id(string file)
+    static string Id(string file) => found.GetOrAdd(file, Find);
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> found = new();   // (asked for every game of the list: the file is read once)
+    static string Find(string file)
     {
         var name = Path.GetFileName(file); var id = Regex.Match(name, @"\[([0-9A-Fa-f]{16})\]") is { Success: true } m ? m.Groups[1].Value.ToUpperInvariant() : Path.GetExtension(file).ToLowerInvariant() is ".nsp" or ".nsz" && File.Exists(file) ? Setup.GameScan.NspTitleId(file) ?? "" : "";
-        if (id != "") return Games.ContainsKey(id) ? id : "";
-        var plain = new string(Path.GetFileNameWithoutExtension(file).ToLowerInvariant().Where(char.IsAsciiLetterOrDigit).ToArray()); return Games.FirstOrDefault(g => plain.StartsWith(g.Value)).Key ?? "";
+        if (Games.Value.ids.ContainsKey(id)) return id; if (id != "" && !id.EndsWith("000")) return "";   // (an update or an add-on, not a game)
+        return Games.Value.names.GetValueOrDefault(Plain(Regex.Replace(Path.GetFileNameWithoutExtension(file), @"\[[^\]]*\]|\([^)]*\)", "")), "");
     }
     readonly int port; readonly string pass; string game = ""; SwitchRoom? room; volatile bool both; volatile string other = "";
     public SwitchPlay(bool host, string id, string friend, string rom) : this(host, id, friend, rom, FreePort()) { }
@@ -91,7 +107,7 @@ public sealed class SwitchPlay : RoomPlay
     public override bool GoesOnAlone => true;
     protected override void Look() => game = Id(rom);
     protected override void About(JsonObject j) => j["title"] = game;
-    protected override string Differs(JsonNode j) => (string?)j["title"] is { Length: > 0 } t && t != game ? "game" : "";
+    protected override string Differs(JsonNode j) => (string?)j["title"] is { Length: > 0 } t && t != game && Games.Value.ids.GetValueOrDefault(t) != Games.Value.ids.GetValueOrDefault(game) ? "game" : "";
     protected override FriendRoom Make() { Unpack(); if (host) room = new SwitchRoom(port, pass); return new LichiiRoom(host, port, 0, Path.Combine(Folder, "switch.txt"), pass); }
     protected override void Watch()
     {
@@ -112,6 +128,7 @@ public sealed class SwitchPlay : RoomPlay
             // both games are up when both have told the room which one they run, with its update
             if (room is { Count: >= 2 } r && r.Games is { Length: >= 2 } g)
             {
+                if (g[0].Split(' ')[0] != g[1].Split(' ')[0]) { Log("another game there: " + string.Join(", ", g)); for (int i = 0; i < 3; i++) way.Tell("game"); gone = "game"; Ui_(() => End("game")); return; }   // (the same name, another region's)
                 if (g[0] != g[1]) { Mine = Ver(g[0]); Theirs = Ver(g[1]); for (int i = 0; i < 3; i++) way.Tell($"update {Theirs} {Mine}"); started = true; Ui_(() => End("update")); return; }
                 if (told < 160 && told++ % 8 == 0) way.Tell("both"); both = true;   // (again and again for a while: one word can be lost on the way)
             }

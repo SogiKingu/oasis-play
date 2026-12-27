@@ -132,7 +132,7 @@ public sealed partial class LibraryWindow
                 if (running != null || m.S == null || m.G == null) { ScreenOver(m, "program"); return; }   // (a game started here meanwhile)
                 m.On = DateTime.Now; m.Started = true; HideFriends(); Play(m.S, m.G, new FriendWant { Kind = m.Host ? "host" : "join", Friend = m.Shown, Room = ((RoomPlay)p).Room }); return;
             }
-            if (p.Step == "game" && m.Way == "lichii") OverGame(m.Host ? $"{m.Shown} is with you. In the game choose Wireless Play, then Create Room." : $"You are with {m.Shown}. In the game choose Wireless Play, then {m.Shown}'s room.", m.Host ? $"{m.Shown} معك الحين. اختر داخل اللعبة Wireless Play ثم Create Room." : $"أنت مع {m.Shown} الحين. اختر داخل اللعبة Wireless Play ثم غرفة {m.Shown}.", 15000);
+            if (p.Step == "game" && m.Way == "lichii") OverGame(m.Host ? $"{m.Shown} is with you. In the game choose Local Wireless or Wireless Play, and make a room." : $"You are with {m.Shown}. In the game choose Local Wireless or Wireless Play, and join {m.Shown}'s room.", m.Host ? $"{m.Shown} معك الحين. اختر داخل اللعبة Local Wireless أو Wireless Play وسوّ غرفة." : $"أنت مع {m.Shown} الحين. اختر داخل اللعبة Local Wireless أو Wireless Play وادخل غرفة {m.Shown}.", 15000);
             else if (p.Step == "game") OverGame(m.Host ? $"You are playing with {m.Shown}. What you save is kept on your PC." : $"You are playing with {m.Shown}. What you save is kept on their PC.", m.Host ? $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عندك." : $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عنده.", 6000);
             else if (FriendsOpen && frPage == "screen") BuildFriends();
             return;

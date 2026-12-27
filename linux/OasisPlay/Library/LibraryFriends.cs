@@ -129,11 +129,13 @@ public sealed partial class LibraryWindow
     (LibSystem s, LibGame g)? Real(LibSystem s, LibGame g)
     {
         var own = g.From ?? s; if (g.Name.StartsWith("━━") || !CanSys(own) && !ShareSys(own)) return null;
-        // (a game for one player only: nothing to do in it for a friend. Not known for how many: it is offered)
-        if (g.Players.Any(char.IsDigit) && !LibData.Multi(g)) return null;
-        if (realOf.g != g) { bool net = false; string? way = null; try { var (e, c) = GameInfo.EmuOf(own, g); way = RoomPlay.Way(e, c, own.Name, g.File); net = way != null || FriendPlay.Can(e, c); } catch { } realOf = (own, g, net || ShareSys(own), net, way); }
+        // (a game for one player only: nothing to do in it for a friend, but for one that plays between two Switches)
+        if (!Couch(g) && own.Name is not ("switch" or "switch2")) return null;
+        if (realOf.g != g) { bool net = false; string? way = null; try { var (e, c) = GameInfo.EmuOf(own, g); way = RoomPlay.Way(e, c, own.Name, g.File); net = way != null || FriendPlay.Can(e, c); } catch { } realOf = (own, g, Couch(g) ? net || ShareSys(own) : way == "lichii", net, way); }
         return realOf.can ? (own, g) : null;
     }
+    /// a game for two on one screen: a friend can join over the host's. Not known for how many: it is offered
+    static bool Couch(LibGame g) => LibData.Multi(g) || !g.Players.Any(char.IsDigit);
     /// two PCs can run this one in step, each with its own copy (else only over the screen of the one that has it, LibraryScreen.cs)
     bool InStep((LibSystem s, LibGame g) x) => Real(x.s, x.g) != null && realOf.net;
     /// the same, by the emulator's own way (RoomPlay.cs; "": not so): by invite only, a code has nowhere to go
@@ -153,7 +155,7 @@ public sealed partial class LibraryWindow
     {
         var l = new List<(LibSystem s, LibGame g)>();
         if (v.CurSystem is { } cs && v.CurGame is { } cg && Real(cs, cg) is { } r) l.Add(r);
-        l.AddRange(v.Systems.Where(s => (CanSys(s) || ShareSys(s)) && s.Name is not ("bench" or "multiplayer")).SelectMany(s => s.Games.Where(g => !g.Name.StartsWith("━━") && (LibData.Multi(g) || !g.Players.Any(char.IsDigit)) && (g.From == null || g.From == s)).Select(g => (s, g)))
+        l.AddRange(v.Systems.Where(s => (CanSys(s) || ShareSys(s)) && s.Name is not ("bench" or "multiplayer")).SelectMany(s => s.Games.Where(g => !g.Name.StartsWith("━━") && (g.From == null || g.From == s) && (Couch(g) || s.Name is "switch" or "switch2" && Real(s, g) != null)).Select(g => (s, g)))
             .Where(x => l.Count == 0 || x.g != l[0].g).OrderByDescending(x => x.g.LastPlayed).ThenBy(x => x.g.Name, StringComparer.OrdinalIgnoreCase));
         return l;
     }
@@ -162,7 +164,7 @@ public sealed partial class LibraryWindow
     // ---------------- the way to a game
     void OpenFor(LibSystem s, LibGame g, Friend? f)
     {
-        if (f != null && (frShare || !InStep((s, g)))) { HostScreen(s, g, f); return; }
+        if (f != null && (frShare && Couch(g) || !InStep((s, g)))) { HostScreen(s, g, f); return; }
         if (f != null && InRoom((s, g)) is { Length: > 0 } way) { HostRoom(s, g, f, way); return; }
         var w = new FriendWant { Kind = "host", Friend = f?.Shown ?? "" }; string who = f?.Name ?? "", shown = f?.Shown ?? "";
         if (f != null) w.Ready = code => Dispatcher.UIThread.Post(async () =>
@@ -204,7 +206,7 @@ public sealed partial class LibraryWindow
     }
     void ShowInvite(FriendInvite i) { frInvite = i; ShowFriends("invite"); }
     /// «العب مع صاحبك» on the game's page
-    void WithFriend() { if (v.CurSystem is { } s && v.CurGame is { } g && Real(s, g) is { } r) { frGame = r; frShare = !InStep(r) || OnlineKit.ScreenWay; ShowFriends("with"); } }
+    void WithFriend() { if (v.CurSystem is { } s && v.CurGame is { } g && Real(s, g) is { } r) { frGame = r; frShare = !InStep(r) || OnlineKit.ScreenWay && Couch(g); ShowFriends("with"); } }
     void HideFriends()
     {
         PairStop(); frPass.Text = frRec.Text = ""; frRecovery = ""; frSure = null; if (!FriendsOpen) return;
@@ -419,7 +421,7 @@ public sealed partial class LibraryWindow
                 var f = Friends.List.Find(x => x.Name == frWho); if (f == null) { frPage = "list"; frR = frC = 0; BuildFriends(); return; }
                 var all = FriendGames(); L.Head(sp, Lang.Tr($"وش تلعب مع {f.Shown}؟", $"What to play with {f.Shown}?"), all.Count > 0 ? Lang.Tr("كل ألعابك اللي للاعبين أو أكثر.", "All your games for two players or more.") : "");
                 if (all.Count == 0) Text(Lang.Tr("ما عندك ألعاب للاعبين أو أكثر.", "You have no games for two players or more."), false);
-                else { var box = Scroll(400); foreach (var (s, g) in all.Take(60)) box.Children.Add(Line("g:" + g.File, "0xf11b", "", g.Name, s.FullName, CanSys(s) ? Lang.Tr("يحتاج نفس اللعبة", "Needs the same game") : "", () => OpenFor(s, g, f))); }
+                else { var box = Scroll(400); foreach (var (s, g) in all.Take(60)) box.Children.Add(Line("g:" + g.File, "0xf11b", "", g.Name, s.FullName, InStep((s, g)) && !(frShare && Couch(g)) ? Lang.Tr("يحتاج نفس اللعبة", "Needs the same game") : "", () => OpenFor(s, g, f))); }
                 Pills((Lang.Tr("رجوع", "Back"), all.Count == 0, FrBack)); break;
             }
             case "with":
@@ -429,9 +431,9 @@ public sealed partial class LibraryWindow
                 if (fl.Count > 0) { var box = Scroll(470); foreach (var f in fl) { var d = Doing(f); box.Children.Add(Line("f:" + f.Name, f.Shown[..1].ToUpperInvariant(), d.color, f.Shown, d.word, Lang.Tr("ادعه", "Invite"), () => OpenFor(gm.s, gm.g, f))); } }
                 else Text(Friends.State == "out" ? !code ? Lang.Tr("سجّل دخولك في الأصدقاء، وادع صاحبك من هنا بضغطة.", "Sign in to Friends, then invite your friend from here with one press.") : Lang.Tr("سجّل دخولك في الأصدقاء وتوصل الدعوة لصاحبك لحالها. أو العبوا برمز، بدون حساب.", "Sign in to Friends and the invite reaches your friend by itself. Or play with a code, with no account.")
                     : Friends.State != "in" ? Lang.Tr("ما قدرت أوصل لخدمة الأصدقاء الحين.", "Couldn't reach the friends service now.") + (code ? " " + Lang.Tr("الرمز يشتغل بدونها.", "A code works without it.") : "") : Lang.Tr("ما فيه أحد من أصحابك متصل الحين.", "None of your friends is online now.") + (code ? " " + Lang.Tr("تقدر ترسل له رمز.", "You can send them a code.") : ""), false);
-                if (net && fl.Count > 0) sp.Children.Add(Line("how", frShare ? "0xf108" : "0xf0c0", "", frShare ? Lang.Tr("على شاشتي", "On my screen") : Lang.Tr("كل واحد من جهازه", "Each on their own PC"),
+                if (net && Couch(gm.g) && fl.Count > 0) sp.Children.Add(Line("how", frShare ? "0xf108" : "0xf0c0", "", frShare ? Lang.Tr("على شاشتي", "On my screen") : Lang.Tr("كل واحد من جهازه", "Each on their own PC"),
                     frShare ? Lang.Tr("اللعبة عندك بس، وهو يشوف شاشتك", "Only you need the game; they see your screen") : Lang.Tr("لازم نفس اللعبة عند الاثنين", "You both need the same game"), Lang.Tr("غيّر", "Change"), () => { frShare = OnlineKit.ScreenWay = !frShare; BuildFriends(); }));
-                if (own && !frShare) Text(InRoom(gm) == "lichii" ? Lang.Tr("تفتح اللعبة عند الاثنين لحالها أول ما يقبل، وكل واحد يلعب على شاشته وعلى حفظه. بعدها تلتقون داخل اللعبة من Wireless Play. الجهازين يتصلون ببعض مباشرة، فكل جهاز يعرف عنوان الثاني على الإنترنت.", "The game opens on both PCs by itself when they accept, and each of you plays on your own screen with your own save. Then you meet inside the game, in Wireless Play. The two PCs connect to each other directly, so each knows the other's internet address.") : Lang.Tr("تفتح اللعبة عند الاثنين لحالها أول ما يقبل، وكل واحد يلعب على شاشته. التقدم ينحفظ عندك. الجهازين يتصلون ببعض مباشرة، فكل جهاز يعرف عنوان الثاني على الإنترنت.", "The game opens on both PCs by itself when they accept, and each of you plays on your own screen. The progress is saved on your PC. The two PCs connect to each other directly, so each knows the other's internet address."));
+                if (own && !frShare) Text(InRoom(gm) == "lichii" ? Lang.Tr("تفتح اللعبة عند الاثنين لحالها أول ما يقبل، وكل واحد يلعب على شاشته وعلى حفظه. بعدها تلتقون داخل اللعبة من اللعب المحلي اللاسلكي. الجهازين يتصلون ببعض مباشرة، فكل جهاز يعرف عنوان الثاني على الإنترنت.", "The game opens on both PCs by itself when they accept, and each of you plays on your own screen with your own save. Then you meet inside the game, in its local wireless play. The two PCs connect to each other directly, so each knows the other's internet address.") : Lang.Tr("تفتح اللعبة عند الاثنين لحالها أول ما يقبل، وكل واحد يلعب على شاشته. التقدم ينحفظ عندك. الجهازين يتصلون ببعض مباشرة، فكل جهاز يعرف عنوان الثاني على الإنترنت.", "The game opens on both PCs by itself when they accept, and each of you plays on your own screen. The progress is saved on your PC. The two PCs connect to each other directly, so each knows the other's internet address."));
                 else if (net && !frShare) Text(Lang.Tr("الرمز 20 خانة ترسله لصاحبك بأي طريقة، ويكتبه عنده في نفس الزر.", "The code is 20 letters and numbers. Send it to your friend any way you like; they type it with this same button."));
                 else Text(Lang.Tr("اللعبة تشتغل عندك، وصاحبك يشوف شاشتك ويلعب بيده. ما يحتاج اللعبة، ويوقف كل شي لما تقفلها.", "The game runs on your PC; your friend sees your screen and plays with their controller. They don't need the game, and it all stops when you close it."));
                 var ps = new List<(string, bool, Action)>(); if (Friends.State == "out") ps.Add((Lang.Tr("سجّل دخولك", "Sign in"), true, () => { frBack = "list"; Go("signin"); }));
@@ -460,7 +462,7 @@ public sealed partial class LibraryWindow
             {
                 if (scr is not { } sc) { HideFriends(); return; }
                 L.Head(sp, Lang.Tr($"تلعب مع {sc.Shown}", $"Playing with {sc.Shown}"), sc.Game); Text(ScreenWord(sc), false);
-                Text(sc.Way == "lichii" ? sc.Host ? Lang.Tr("تفتح اللعبة لحالها عند الاثنين. بعدها اختر داخل اللعبة Wireless Play ثم Create Room.", "The game opens by itself on both PCs. Then choose Wireless Play in the game, and Create Room.") : Lang.Tr($"تفتح اللعبة لحالها عند الاثنين. بعدها اختر داخل اللعبة Wireless Play ثم غرفة {sc.Shown}.", $"The game opens by itself on both PCs. Then choose Wireless Play in the game, and {sc.Shown}'s room.") : sc.Room ? sc.Host ? sc.St != "ask" ? Lang.Tr("تفتح اللعبة لحالها عند الاثنين. التقدم ينحفظ عندك.", "The game opens by itself on both PCs. The progress is saved on yours.") : Lang.Tr("تفتح اللعبة لحالها عند الاثنين أول ما يقبل. التقدم ينحفظ عندك.", "The game opens by itself on both PCs when they accept. The progress is saved on yours.") : Lang.Tr($"تفتح اللعبة لحالها عند الاثنين. التقدم ينحفظ عند {sc.Shown}، وملفات حفظك أنت ما تنلمس.", $"The game opens by itself on both PCs. The progress is saved on {sc.Shown}'s; your own saves are not touched.")
+                Text(sc.Way == "lichii" ? sc.Host ? Lang.Tr("تفتح اللعبة لحالها عند الاثنين. بعدها اختر داخل اللعبة اللعب المحلي اللاسلكي وسوّ غرفة. اسمه عادة Local\u00a0Wireless أو Wireless\u00a0Play.", "The game opens by itself on both PCs. Then choose local wireless play in the game and make a room. It is often called Local Wireless or Wireless Play.") : Lang.Tr($"تفتح اللعبة لحالها عند الاثنين. بعدها اختر داخل اللعبة اللعب المحلي اللاسلكي وادخل غرفة {sc.Shown}. اسمه عادة Local\u00a0Wireless أو Wireless\u00a0Play.", $"The game opens by itself on both PCs. Then choose local wireless play in the game and join {sc.Shown}'s room. It is often called Local Wireless or Wireless Play.") : sc.Room ? sc.Host ? sc.St != "ask" ? Lang.Tr("تفتح اللعبة لحالها عند الاثنين. التقدم ينحفظ عندك.", "The game opens by itself on both PCs. The progress is saved on yours.") : Lang.Tr("تفتح اللعبة لحالها عند الاثنين أول ما يقبل. التقدم ينحفظ عندك.", "The game opens by itself on both PCs when they accept. The progress is saved on yours.") : Lang.Tr($"تفتح اللعبة لحالها عند الاثنين. التقدم ينحفظ عند {sc.Shown}، وملفات حفظك أنت ما تنلمس.", $"The game opens by itself on both PCs. The progress is saved on {sc.Shown}'s; your own saves are not touched.")
                     : sc.Host ? Lang.Tr("تبدأ اللعبة لحالها أول ما يدخل. شاشتك تنقفل عنه لما تقفل اللعبة.", "The game starts by itself when they are in. Your screen closes to them when you close the game.") : Lang.Tr("عشان تطلع وأنت تلعب: اضغط Select و Start مع بعض ثانية.", "To leave while playing: hold Select and Start together for a second."));
                 if (sc.St == "nopad") Pills((Lang.Tr("إلغاء", "Cancel"), true, ScreenCancel), (Lang.Tr("ابدأ بدون يده", "Start without it"), false, () => ScreenStart(sc))); else Pills((Lang.Tr("إلغاء", "Cancel"), true, ScreenCancel));
                 keys = Lang.Tr("○ إلغاء", "○ Cancel"); break;

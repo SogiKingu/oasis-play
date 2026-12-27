@@ -69,6 +69,7 @@
     <EmbeddedResource Include="..\..\data\descriptions\launchbox\*.json" LogicalName="descriptions-lb/%(Filename).json" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <EmbeddedResource Include="..\..\data\names\*.json" LogicalName="names/%(Filename).json" />
     <!-- the Arabic fan translations (Setup/ArabicPatch.cs, the patching in Setup/RomPatch.cs): their list -->
+    <EmbeddedResource Include="..\..\data\online\*.json" LogicalName="online/%(Filename).json" />
     <EmbeddedResource Include="..\..\data\patches\*.json" LogicalName="patches/%(Filename).json" />
     <!-- the handhelds (name, screen, strength): the same list as Windows (Handheld.cs, Hardware.cs) -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\handhelds.json" LogicalName="handhelds.json" />
