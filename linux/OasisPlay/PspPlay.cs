@@ -15,13 +15,11 @@ using System.Text.RegularExpressions;
 namespace OasisPlay;
 
 /// what RetroArch is started with for it; the room's two ports are always the same (PspRoom)
-public sealed record AdhocRoom(bool Host, int Port, int Buffer, string Out) : FriendRoom(Host, Port, Buffer, Out)
+public sealed record AdhocRoom(bool Host, int Port, int Buffer, string Out) : RaRoom(Host, Port, Buffer, Out)
 {
-    public override string Emu => "retroarch";
     protected override string More => "psp";
+    protected override string Core => "PPSSPP";
     public override string Dir => Path.Combine(RoomPlay.Folder, "psp");
-    public override List<string> Args(string rom, string nick) => new();
-    public override Dictionary<string, string> Env(string rom) => new();
     string Sys => Path.Combine(Dir, "system");
     void Clear() { try { if (Directory.Exists(Sys)) Directory.Delete(Sys, true); } catch (Exception e) { Log(e.Message); } }
     static void Copy(string from, string to)   // (17 MB: fonts and pictures)
@@ -30,30 +28,26 @@ public sealed record AdhocRoom(bool Host, int Port, int Buffer, string Out) : Fr
         foreach (var f in Directory.EnumerateFiles(from)) if (Path.GetFileName(f) != "adhoc-servers.json") { var t = Path.Combine(to, Path.GetFileName(f)); File.Copy(f, t, true); File.SetAttributes(t, FileAttributes.Normal); }
         foreach (var d in Directory.EnumerateDirectories(from)) Copy(d, Path.Combine(to, Path.GetFileName(d)));
     }
-    public override void Done(string rom) { Clear(); try { File.WriteAllText(Out + ".gone", ""); } catch (Exception e) { Log(e.Message); } }
-    static readonly Dictionary<string, string> Core = new()
+    public override void Done(string rom) { Clear(); base.Done(rom); }
+    protected override Dictionary<string, string> Set
     {
-        ["ppsspp_enable_wlan"] = "enabled", ["ppsspp_change_pro_ad_hoc_server_address"] = "localhost", ["ppsspp_enable_builtin_pro_ad_hoc_server"] = "disabled", ["ppsspp_enable_upnp"] = "disabled", ["ppsspp_port_offset"] = "0",
-        ["ppsspp_wlan_channel"] = "Auto", ["ppsspp_cheats"] = "disabled",
-    };
-    /// the files for this start, and RetroArch's lines after all the others
-    public override List<string> Lines(string rom, string nick)
+        get
+        {
+            var o = new Dictionary<string, string>
+            {
+                ["ppsspp_enable_wlan"] = "enabled", ["ppsspp_change_pro_ad_hoc_server_address"] = "localhost", ["ppsspp_enable_builtin_pro_ad_hoc_server"] = "disabled", ["ppsspp_enable_upnp"] = "disabled", ["ppsspp_port_offset"] = "0",
+                ["ppsspp_wlan_channel"] = "Auto", ["ppsspp_cheats"] = "disabled",
+            };
+            for (int i = 1; i <= 12; i++) o[$"ppsspp_change_mac_address{i:00}"] = "0";   // (none: the core makes one up at each start, so two PCs never have the same)
+            return o;
+        }
+    }
+    protected override List<string> Own(string rom, string nick)
     {
-        Clear(); Directory.CreateDirectory(Dir); var files = Path.Combine(Sys, "PPSSPP"); Directory.CreateDirectory(files);
+        Clear(); var files = Path.Combine(Sys, "PPSSPP"); Directory.CreateDirectory(files);
         try { Copy(Path.Combine(Setup.EmuDirs.RaSystem, "PPSSPP"), files); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log("PPSSPP's system files: " + e.Message); }
         File.WriteAllText(Path.Combine(files, "adhoc-servers.json"), "{ \"servers\": [ { \"name\": \"Oasis Play\", \"host\": \"localhost\", \"data_mode\": \"AemuPostoffice\" } ] }\n");
-        var own = Path.Combine(Setup.EmuDirs.Ra, "config", "PPSSPP"); var opt = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        // (as RetroArch chooses: the game's own options, else the core's)
-        foreach (var f in new[] { Path.GetFileNameWithoutExtension(rom), "PPSSPP" }.Select(n => Path.Combine(own, n + ".opt")))
-            if (File.Exists(f)) { foreach (Match m in Regex.Matches(File.ReadAllText(f), @"(?m)^\s*(\w+)\s*=\s*""([^""\r\n]*)""")) opt[m.Groups[1].Value] = m.Groups[2].Value; break; }
-        foreach (var (k, x) in Core) opt[k] = x;
-        for (int i = 1; i <= 12; i++) opt[$"ppsspp_change_mac_address{i:00}"] = "0";   // (none: the core makes one up at each start, so two PCs never have the same)
-        var o = Path.Combine(Dir, "options.opt"); File.WriteAllText(o, string.Concat(opt.Select(x => $"{x.Key} = \"{x.Value}\"\n")));
-        return new()
-        {
-            "global_core_options = \"true\"", "game_specific_options = \"false\"", $"core_options_path = \"{o}\"", $"system_directory = \"{Sys}\"", "systemfiles_in_content_dir = \"false\"", "config_save_on_exit = \"false\"", "savestate_auto_save = \"false\"", "savestate_auto_load = \"false\"",
-            "apply_cheats_after_load = \"false\"", "rewind_enable = \"false\"", "pause_nonactive = \"false\"", $"netplay_nickname = \"{nick.Replace("\"", "").Replace("\\", "")}\"",
-        };
+        return new() { $"system_directory = \"{Sys}\"", "systemfiles_in_content_dir = \"false\"" };
     }
 }
 
@@ -95,14 +89,8 @@ public sealed class PspPlay : RoomPlay
         game = Game(rom); way.Word += w => { if (w == "here") other = true; };
     }
     public override bool GoesOnAlone => true;
-    protected override void Look() => can = Knows(Path.Combine(Setup.EmuDirs.Ra, "cores", OperatingSystem.IsWindows() ? "ppsspp_libretro.dll" : "ppsspp_libretro.so"));
     /// this core can play through a server alone (PPSSPP since 1.20)
-    static bool Knows(string core)
-    {
-        using var f = File.OpenRead(core); var want = "AdhocDataMode::AemuPostoffice"u8; var b = new byte[1 << 20]; int keep = 0;
-        for (int n; (n = f.Read(b, keep, b.Length - keep)) > 0;) { var s = b.AsSpan(0, keep + n); if (s.IndexOf(want) >= 0) return true; keep = Math.Min(want.Length, s.Length); s[^keep..].CopyTo(b); }
-        Ui.Log("psp online: this PPSSPP is too old"); return false;
-    }
+    protected override void Look() { can = RaRoom.Has("ppsspp", "AdhocDataMode::AemuPostoffice"u8); if (!can) Log("this PPSSPP is too old"); }
     protected override void About(JsonObject j) { j["title"] = game; j["new"] = can; }
     protected override string Differs(JsonNode j)
     {

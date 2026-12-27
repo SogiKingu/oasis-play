@@ -134,7 +134,13 @@ public sealed partial class LibraryWindow
                 m.On = DateTime.Now; m.Started = true; HideFriends(); Play(m.S, m.G, new FriendWant { Kind = m.Host ? "host" : "join", Friend = m.Shown, Room = ((RoomPlay)p).Room }); return;
             }
             var (n1, n2) = RoomPlay.Menus(m.Way);
-            if (p.Step == "game" && RoomPlay.Beside(m.Way)) OverGame(m.Host ? $"{m.Shown} is with you. In the game choose {n1} or {n2}, and make a room." : $"You are with {m.Shown}. In the game choose {n1} or {n2}, and join {m.Shown}'s room.", m.Host ? $"{m.Shown} معك الحين. اختر داخل اللعبة {n1} أو {n2} وسوّ غرفة." : $"أنت مع {m.Shown} الحين. اختر داخل اللعبة {n1} أو {n2} وادخل غرفة {m.Shown}.", 15000);
+            if (p.Step == "game" && m.Way == "ds")
+            {
+                bool slow = p is RoomPlay { Slow: true };
+                OverGame((m.Host ? $"{m.Shown} is with you. In the game go into {n1} or {n2} first, and they come in after you." : $"You are with {m.Shown}. Give them a few seconds to go in first, then choose {n1} or {n2} in the game.") + (slow ? " It runs a little slower there, as you are a bit far from each other." : ""),
+                    (m.Host ? $"{m.Shown} معك الحين. ادخل أنت أول داخل اللعبة على {n1} أو {n2}، وصاحبك يدخل بعدك." : $"أنت مع {m.Shown} الحين. عطه ثواني يدخل أول، وبعدها اختر داخل اللعبة {n1} أو {n2}.") + (slow ? " بتصير اللعبة أبطأ شوي وقتها، لأن المسافة بينكم بعيدة." : ""), 15000);
+            }
+            else if (p.Step == "game" && RoomPlay.Beside(m.Way)) OverGame(m.Host ? $"{m.Shown} is with you. In the game choose {n1} or {n2}, and make a room." : $"You are with {m.Shown}. In the game choose {n1} or {n2}, and join {m.Shown}'s room.", m.Host ? $"{m.Shown} معك الحين. اختر داخل اللعبة {n1} أو {n2} وسوّ غرفة." : $"أنت مع {m.Shown} الحين. اختر داخل اللعبة {n1} أو {n2} وادخل غرفة {m.Shown}.", 15000);
             else if (p.Step == "game") OverGame(m.Host ? $"You are playing with {m.Shown}. What you save is kept on your PC." : $"You are playing with {m.Shown}. What you save is kept on their PC.", m.Host ? $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عندك." : $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عنده.", 6000);
             else if (FriendsOpen && frPage == "screen") BuildFriends();
             return;
@@ -199,6 +205,8 @@ public sealed partial class LibraryWindow
             "quiet" => Lang.Tr($"انقطع الاتصال مع {m.Shown}.", $"The connection to {m.Shown} was lost."),
             "shell" => Lang.Tr($"قفلنا شاشتك عن {m.Shown}، لأن نافذة من ويندوز بقيت فوق اللعبة.", $"Your screen was closed to {m.Shown}, because a window of Windows stayed over the game."),
             "nopath" => Lang.Tr($"ما قدر جهازك وجهاز {m.Shown} يوصلون لبعض. شبكة واحد منكم تمنع الاتصال المباشر، مثل بعض شبكات الجوال. جرّبوا من شبكة ثانية.", $"Your PC and {m.Shown}'s couldn't reach each other. One of your networks blocks direct connections, as some mobile ones do. Try another network."),
+            "far" => Lang.Tr($"المسافة بين جهازك وجهاز {m.Shown} بعيدة على ألعاب DS. هالألعاب تشتغل وأنتم في نفس البيت، أو قريبين جداً من بعض.", $"Your PC and {m.Shown}'s are too far from each other for DS games. These work when you are in the same home, or very close to each other."),
+            "version" when m.Way == "ds" => (p is RoomPlay { Mine: "old" } ? Lang.Tr("محاكي DS عندك قديم، وما يعرف اللعب مع صاحبك.", "Your DS emulator is too old to play with a friend.") : Lang.Tr($"محاكي DS عند {m.Shown} قديم، وما يعرف اللعب مع صاحب.", $"{m.Shown}'s DS emulator is too old to play with a friend.")) + " " + Lang.Tr("حدّثوا المحاكيات من الإعدادات وجرّبوا مرة ثانية.", "Update the emulators in Settings and try again."),
             "version" when m.Way is "gopher64" or "azahar" => Lang.Tr($"نسخة Oasis Play عندك غير اللي عند {m.Shown}. حدّثوا Oasis Play عند الاثنين وجرّبوا مرة ثانية.", $"Your Oasis Play is not the same version as {m.Shown}'s. Update it on both PCs and try again."),
             "version" when m.Way == "psp" => (p is RoomPlay { Mine: "old" } ? Lang.Tr("محاكي PSP عندك قديم، وما يعرف اللعب مع صاحبك.", "Your PSP emulator is too old to play with a friend.") : Lang.Tr($"محاكي PSP عند {m.Shown} قديم، وما يعرف اللعب مع صاحب.", $"{m.Shown}'s PSP emulator is too old to play with a friend.")) + " " + Lang.Tr("حدّثوا المحاكيات من الإعدادات وجرّبوا مرة ثانية.", "Update the emulators in Settings and try again."),
             "version" => Lang.Tr($"نسخة دولفين عندك {Vers(p, true)} وعند {m.Shown} {Vers(p, false)}، ولازم تكون نفسها. حدّثوا المحاكيات من الإعدادات، أو ادعه تلعبون على شاشتك.", $"Your Dolphin is {Vers(p, true)} and {m.Shown}'s is {Vers(p, false)}; they must be the same. Update the emulators in Settings, or play over the screen instead."),
@@ -209,7 +217,7 @@ public sealed partial class LibraryWindow
             _ => Lang.Tr("برنامج اللعب على الشاشة ما اشتغل. جرّب مرة ثانية، ولو تكررت افتح الإعدادات ثم الأونلاين واضغط «افحص الاتصال».", "The program for playing over the screen did not start. Try again; if it happens again open Settings, then Online, and press \"Check the connection\"."),
         };
         Ui.Log($"library: {(m.Room ? "room" : "screen")} over ({(m.Host ? "host" : "friend")}, {(why == "" ? "closed here" : why)})");
-        bool bad = why is "nopath" or "program" or "net" or "quiet" or "version" or "game"; int ms = why is "nopath" or "program" or "version" or "game" ? 14000 : 6000;
+        bool bad = why is "nopath" or "far" or "program" or "net" or "quiet" or "version" or "game"; int ms = why is "nopath" or "far" or "program" or "version" or "game" ? 14000 : 6000;
         if (alone) { if (say != "") OverGame(EnOf(why, m, p), say, why == "update" ? 14000 : 8000); return; }
         if (m.Room && started && running != null) { if (say != "") roomSay = (say, bad, ms); RoomClose((p as RoomPlay)?.ClosesItself ?? false); return; }   // (said when the game is gone)
         if (m.Host && running != null) { if (say != "") OverGame(EnOf(why, m), say, 8000); return; }

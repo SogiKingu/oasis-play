@@ -3,7 +3,7 @@
 //   The two PCs find each other as for a game over the screen (FriendTunnel): the emulator talks to this PC only (127.0.0.1), and the tunnel
 //   carries it to the friend's, encrypted. No router settings, and nothing of ours in the middle.
 //   Both need the same emulator and the same game: asked before anything opens, so the player reads why instead of an emulator's error.
-//   The host's save is the one played on, and gets what is saved; the friend's own is not touched. (Switch, SwitchPlay.cs, 3DS, ThreeDsPlay.cs, and PSP, PspPlay.cs: two consoles side by
+//   The host's save is the one played on, and gets what is saved; the friend's own is not touched. (Switch, SwitchPlay.cs, 3DS, ThreeDsPlay.cs, PSP, PspPlay.cs, and DS, DsPlay.cs: two consoles side by
 // side, each with its own save, and one can go on without the other.)
 // LibraryScreen.cs has the invite and the words.
 using System.Net;
@@ -26,7 +26,7 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
     public static FriendRoom? From(string s)
     {
         var p = s.Split('|', 5); if (p.Length != 5 || !int.TryParse(p[2], out var port) || !int.TryParse(p[3], out var b)) return null;
-        var e = p[0].Split(':', 2); return e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], e[^1] == "dolphin" ? "" : e[^1]), "gopher64" => new N64Room(p[1] == "host", port, b, p[4]), "lichii" => new LichiiRoom(p[1] == "host", port, b, p[4], e[^1]), "azahar" => new AzaharRoom(p[1] == "host", port, b, p[4], e[^1]), "retroarch" when e[^1] == "psp" => new AdhocRoom(p[1] == "host", port, b, p[4]), _ => null };
+        var e = p[0].Split(':', 2); return e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], e[^1] == "dolphin" ? "" : e[^1]), "gopher64" => new N64Room(p[1] == "host", port, b, p[4]), "lichii" => new LichiiRoom(p[1] == "host", port, b, p[4], e[^1]), "azahar" => new AzaharRoom(p[1] == "host", port, b, p[4], e[^1]), "retroarch" when e[^1] == "psp" => new AdhocRoom(p[1] == "host", port, b, p[4]), "retroarch" when e[^1] is "ds" or "ds2" => new DsRoom(p[1] == "host", port, b, p[4], e[^1] == "ds2"), _ => null };
     }
     protected static void Log(string m) => Ui.Log("room: " + m);
     public string Stop => Out + ".stop"; public string Up => Out + ".up";
@@ -40,7 +40,7 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
     /// the emulator's arguments and environment, for this start only
     public abstract List<string> Args(string rom, string nick);
     public abstract Dictionary<string, string> Env(string rom);
-    /// RetroArch (PspPlay.cs): started with its own arguments as for every game, with this as the folder of our files, and with these lines after all the others
+    /// RetroArch (RaRoom.cs): started with its own arguments as for every game after Args, with this as the folder of our files, and with these lines after all the others
     public virtual string Dir => "";
     public virtual List<string> Lines(string rom, string nick) => new();
     /// the emulator is gone
@@ -52,12 +52,12 @@ public abstract class RoomPlay : FriendWay
 {
     public static RoomPlay? Now;
     /// which game goes which way; null: this one does not go like this
-    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : PspPlay.Can(emu, core, sys, file) ? "psp" : ThreeDsPlay.Can(emu, core, sys, file) ? "azahar" : null;
+    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : PspPlay.Can(emu, core, sys, file) ? "psp" : ThreeDsPlay.Can(emu, core, sys, file) ? "azahar" : DsPlay.Can(emu, core, sys, file) ? "ds" : null;
     /// two consoles side by side, each with its own save: the players find each other inside the game
-    public static bool Beside(string? way) => way is "lichii" or "psp" or "azahar";
+    public static bool Beside(string? way) => way is "lichii" or "psp" or "azahar" or "ds";
     /// what the games of it mostly call that in their menus
-    public static (string, string) Menus(string way) => way == "psp" ? ("Ad\u00a0Hoc", "Multiplayer") : way == "azahar" ? ("Local\u00a0Play", "Local\u00a0Multiplayer") : ("Local\u00a0Wireless", "Wireless\u00a0Play");
-    public static RoomPlay Make(string way, bool host, string id, string friend, string rom) => way == "gopher64" ? new N64Play(host, id, friend, rom) : way == "lichii" ? new SwitchPlay(host, id, friend, rom) : way == "psp" ? new PspPlay(host, id, friend, rom) : way == "azahar" ? new ThreeDsPlay(host, id, friend, rom) : new DolphinPlay(host, id, friend, rom);
+    public static (string, string) Menus(string way) => way == "psp" ? ("Ad\u00a0Hoc", "Multiplayer") : way == "azahar" ? ("Local\u00a0Play", "Local\u00a0Multiplayer") : way == "ds" ? ("Wireless\u00a0Play", "Multi-Card\u00a0Play") : ("Local\u00a0Wireless", "Wireless\u00a0Play");
+    public static RoomPlay Make(string way, bool host, string id, string friend, string rom) => way == "gopher64" ? new N64Play(host, id, friend, rom) : way == "lichii" ? new SwitchPlay(host, id, friend, rom) : way == "psp" ? new PspPlay(host, id, friend, rom) : way == "azahar" ? new ThreeDsPlay(host, id, friend, rom) : way == "ds" ? new DsPlay(host, id, friend, rom) : new DolphinPlay(host, id, friend, rom);
     protected void Log(string m) => Ui.Log(tag + ": " + m);
     protected void Ui_(Action a) => Dispatcher.UIThread.Post(() => { try { a(); } catch (Exception e) { Log(e.ToString()); } });
 
@@ -75,6 +75,10 @@ public abstract class RoomPlay : FriendWay
     public virtual bool ClosesItself => false;
     /// the friend gone: the game here is not closed, it goes on for one (Switch)
     public virtual bool GoesOnAlone => false;
+    /// the way there and back is longer than this, ms: it is not opened ("far"). 0: any
+    protected virtual int Farthest => 0;
+    /// so far from each other that the game is slower than alone
+    public virtual bool Slow => false;
     /// the game was really up on both
     public bool Began => started;
 
@@ -82,7 +86,7 @@ public abstract class RoomPlay : FriendWay
     {
         Now?.Dispose(); Now = this; this.tag = tag; this.host = host; this.id = id; this.friend = friend; this.rom = rom; this.way = way;
         // (closed on this PC: what the friend's side does then is no news, the game here is on its way out by itself)
-        way.Open += () => Ui_(Opened); way.Lost += w => Ui_(() => { if (gone is not ("here" or "game")) End(w); }); way.Word += w => { if (w is "bye" or "game") Ui_(() => { if (gone is not ("here" or "game")) End(w); }); };
+        way.Open += () => Ui_(Opened); way.Lost += w => Ui_(() => { if (gone is not ("here" or "game")) End(w); }); way.Word += w => { if (w is "bye" or "game" or "far") Ui_(() => { if (gone is not ("here" or "game")) End(w); }); };
         Task.Run(async () =>
         {
             try { Look(); } catch (Exception e) { Log(e.ToString()); Ui_(() => { No("program"); End("program"); }); return; }
@@ -120,6 +124,16 @@ public abstract class RoomPlay : FriendWay
     void Opened()
     {
         if (over) return; To("open");
+        // (a few more answers first: the first one alone can be slow)
+        if (Farthest > 0) DispatcherTimer.RunOnce(() =>
+        {
+            if (over) return; if (way.Least <= Farthest) { Go(); return; }
+            Log($"too far for this one: {way.Least:0} ms"); for (int i = 0; i < 3; i++) way.Tell("far"); End("far");
+        }, TimeSpan.FromSeconds(2.5));
+        else Go();
+    }
+    void Go()
+    {
         try
         {
             Room = Make(); foreach (var x in new[] { "", ".stop", ".up", ".pause", ".gone" }) File.Delete(Room.Out + x); Log($"room: {(host ? "host" : "friend")}, {Room.Buffer} ahead");

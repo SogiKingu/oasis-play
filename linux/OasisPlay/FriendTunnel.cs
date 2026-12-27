@@ -8,7 +8,7 @@
 //   Inside: Sunshine's and Moonlight's own ports, on this PC only (127.0.0.1): the picture, the sound and the controller as they are
 //   (UDP), and the few web requests before them (TCP) on a small "sent again until it arrives" of ours.
 //   A game both PCs run in step (RoomPlay.cs): Dolphin, one UDP port of its own and nothing else; Nintendo 64, one port the emulator talks to
-//   on each side, and one web port on the host's; PSP, the two ports of its room, as they are lines that lose nothing.
+//   on each side, and one web port on the host's; PSP, the two ports of its room, and DS, the one of its relay, as they are lines that lose nothing.
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -34,12 +34,14 @@ public sealed class FriendTunnel : IDisposable
     public bool IsOpen => best != null;
     /// the way there and back, ms
     public int Ping => best is { } b && paths.TryGetValue(b, out var p) ? (int)p.Rtt : 0;
+    /// the quickest it has been so far, ms (Ping also has this PC's own hiccups in it)
+    public double Least => best is { } b && paths.TryGetValue(b, out var p) ? p.Least : 0;
     public long In, Out;
     /// the friend's picture is asked for (host: Moonlight on the other side is up)
     public DateTime Streaming = DateTime.MinValue;
     static void Log(string m) => Ui.Log("friend way: " + m);
 
-    sealed class Path_ { public double Rtt = 9999; public DateTime Heard = DateTime.MinValue; }
+    sealed class Path_ { public double Rtt = 9999, Least = 9999; public DateTime Heard = DateTime.MinValue; }
     readonly Dictionary<IPEndPoint, Path_> paths = new(); readonly object gate = new(); volatile IPEndPoint? best;
     AesGcm? seal, open; readonly object sealGate = new(); long sent; long seenTop = -1; readonly ulong[] seenBits = new ulong[32];
     volatile bool closed; bool told, lost; DateTime started;
@@ -48,7 +50,7 @@ public sealed class FriendTunnel : IDisposable
     /// udp: this one port and no other. host: the one the emulator listens on here; friend: the one their emulator calls, on their own PC
     /// web: a web port of this PC's (host: something listens on it; friend: it is opened for theirs), and one UDP port on each side that both
     /// emulators talk to (Peer, made here): what is sent to it on one PC comes out of it on the other
-    /// tcp: these ports and nothing else, all of them lines that lose nothing (PSP, PspPlay.cs)
+    /// tcp: these ports and nothing else, all of them lines that lose nothing (PSP, PspPlay.cs; DS, DsPlay.cs)
     public FriendTunnel(bool host, int shift = 0, int udp = 0, int web = 0, int[]? tcp = null)
     {
         if (tcp != null) { Udp = Array.Empty<int>(); Tcp = tcp; }
@@ -190,6 +192,24 @@ public sealed class FriendTunnel : IDisposable
     void Gone(string why) { if (lost || closed) return; lost = true; Log("lost: " + why); Lost?.Invoke(why); }
 
     // ---------------- packets: [8 the number][sealed: 1 kind, the rest][16 the seal]
+    /// (a test: a friend this many ms away)
+    static readonly int Lag = int.TryParse(Environment.GetEnvironmentVariable("OASIS_FRIEND_LAG"), out var l) ? l : 0;
+    System.Collections.Concurrent.BlockingCollection<(long at, byte[] pk, IPEndPoint to)>? later;
+    void Later(byte[] pk, IPEndPoint to)
+    {
+        lock (sealGate) if (later == null)
+        {
+            var q = later = new(); new Thread(() =>
+            {
+                foreach (var x in q.GetConsumingEnumerable())
+                {
+                    while (System.Diagnostics.Stopwatch.GetTimestamp() < x.at) { if (x.at - System.Diagnostics.Stopwatch.GetTimestamp() > System.Diagnostics.Stopwatch.Frequency / 400) Thread.Sleep(1); else Thread.Yield(); }
+                    try { sock.SendTo(x.pk, SocketFlags.None, x.to); } catch { }
+                }
+            }) { IsBackground = true }.Start();
+        }
+        later.Add((System.Diagnostics.Stopwatch.GetTimestamp() + Lag * System.Diagnostics.Stopwatch.Frequency / 1000, pk, to));
+    }
     void Send(byte[] m, int n, IPEndPoint? to = null)
     {
         to ??= best; if (to == null || seal == null || closed) return;
@@ -199,6 +219,7 @@ public sealed class FriendTunnel : IDisposable
             if (closed) return; BinaryPrimitives.WriteInt64LittleEndian(no[4..], ++sent); no[4..].CopyTo(pk);
             seal.Encrypt(no, m.AsSpan(0, n), pk.Slice(8, n), pk.Slice(8 + n, 16));
         }
+        if (Lag > 0) { Later(pk.ToArray(), to); return; }
         try { sock.SendTo(pk, SocketFlags.None, to); Out += pk.Length; } catch (SocketException) { } catch (ObjectDisposedException) { }
     }
     bool Fresh(long no)
@@ -224,7 +245,7 @@ public sealed class FriendTunnel : IDisposable
                 case 2 when len == 9:
                 {
                     double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - BinaryPrimitives.ReadInt64LittleEndian(m.AsSpan(1))) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-                    if (ms is < 0 or > 5000) break; lock (gate) p.Rtt = p.Rtt > 5000 ? ms : p.Rtt * 0.8 + ms * 0.2;
+                    if (ms is < 0 or > 5000) break; lock (gate) p.Rtt = p.Rtt > 5000 ? ms : p.Rtt * 0.8 + ms * 0.2; p.Least = Math.Min(p.Least, ms);
                     if (!told) { told = true; best = e; Log($"open, {ms:0} ms, {(Near(e.Address) ? "the same network" : "over the internet")}"); Open?.Invoke(); }
                     break;
                 }

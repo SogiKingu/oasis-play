@@ -53,7 +53,7 @@ public class GameSession
         else if (room is N64Room) this.emu = new Gopher64 { Name = room.Emu, Rom = this.rom, Room = room };
         else if (room is AzaharRoom) this.emu = new AzaharOwn { Name = room.Emu, Rom = this.rom, Room = room, Nick = want!.Me };
         else if (room is LichiiRoom && this.emu is Lichii l) { l.Room = room; l.Nick = want!.Me; }
-        else if (room is AdhocRoom && this.emu is RetroArch ra) { ra.Room = room; ra.Nick = want!.Me; }
+        else if (room is RaRoom && this.emu is RetroArch ra) { ra.Room = room; ra.Nick = want!.Me; }
     }
 
     public void Start()

@@ -1085,7 +1085,7 @@ public sealed class WinGame
         }
         // ---------- play online with someone on another PC: RetroArch's netplay, for the systems it plays in step
         var friendLines = new List<string>(); var netArgs = new List<string>();   // (netArgs: kept for a start again after the cheats or settings)
-        if (Emu == "retroarch" && Room is { Dir: not "" } own) friendLines = own.Lines(Rom, Friend!.Me);   // (each on their own PC, in RetroArch: PspPlay.cs)
+        if (Emu == "retroarch" && Room is { Dir: not "" } own) { friendLines = own.Lines(Rom, Friend!.Me); netArgs.AddRange(own.Args(Rom, Friend.Me)); }   // (each on their own PC, in RetroArch: RaRoom.cs)
         if (FriendPlay.Can(Emu, Core) && !resumed)
             try
             {
