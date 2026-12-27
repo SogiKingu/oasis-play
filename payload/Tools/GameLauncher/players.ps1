@@ -286,17 +286,16 @@ function global:Set-CemuUser($cemuDir, $p) {
   [Convert]::ToUInt32($hex, 16)
 }
 
-# ---------- online accounts per player: RPCS3's RPCN, Lichii's Nextendo, Cemu's Pretendo
+# ---------- online accounts per player: RPCS3's RPCN, Cemu's Pretendo
 # "shareOnline" in players.json (Settings > Players; on when missing): every player plays online with the first player's (main's) sign-ins.
 # Off: each player signs in with their own (Settings > Players > Online accounts); until they do, they play without online.
 #   RPCS3 has one sign-in for all its users (config\rpcn.yml): each player's is kept in Players\<id>\Online\rpcn.yml, put in place before their game
-#   Lichii has one per Switch user (user\config\nextendo\<user>.json): sharing puts a copy of main's in the player's user
 #   Cemu has one per user (its account.dat): sharing copies main's sign-in lines into the player's
-# Players\online-accounts.json: whose RPCN sign-in RPCS3 has now ("rpcs3"), the players whose Nextendo file is a copy of main's ("nxCopies")
+# Players\online-accounts.json: whose RPCN sign-in RPCS3 has now ("rpcs3")
 function global:Get-OnlineState($root) {
   $f = Join-Path $root 'Players\online-accounts.json'
   try { if (Test-Path -LiteralPath $f) { $s = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json; if ($s) { return $s } } } catch {}
-  [pscustomobject]@{ rpcs3 = 'main'; nxCopies = @() }
+  [pscustomobject]@{ rpcs3 = 'main' }
 }
 function global:Save-OnlineState($root, $s) {
   $f = Join-Path $root 'Players\online-accounts.json'; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
@@ -330,37 +329,6 @@ function global:Use-Rpcs3Online($root, $user) {
   $in
 }
 
-# Lichii: a Switch user's Nextendo file is named by the user's id; the ways an id can be written (as kept in profiles.dat, as Lichii writes it, ...)
-function global:Get-UuidForms($hex) {
-  $b = for ($i = 0; $i -lt 32; $i += 2) { $hex.Substring($i, 2) }
-  $swap = (-join $b[15..8]) + (-join $b[7..0]); $rev = -join $b[15..0]
-  $dash = { param($h) '{0}-{1}-{2}-{3}-{4}' -f $h.Substring(0, 8), $h.Substring(8, 4), $h.Substring(12, 4), $h.Substring(16, 4), $h.Substring(20) }
-  @($hex, $swap, $rev, (& $dash $hex), (& $dash $swap), (& $dash $rev))
-}
-function global:Find-NextendoFile($dir, $hex) {   # @(file, which form, upper case) or $null
-  if (-not $hex -or -not (Test-Path -LiteralPath $dir)) { return $null }
-  $forms = Get-UuidForms $hex
-  foreach ($f in Get-ChildItem -LiteralPath $dir -Filter *.json -File -ErrorAction SilentlyContinue) {
-    for ($i = 0; $i -lt $forms.Count; $i++) { if ($f.BaseName -ieq $forms[$i]) { return , @($f, $i, ($f.BaseName -cmatch '[A-F]')) } } }
-  $null
-}
-# sharing on: the player's Switch user gets a copy of main's (the first user's) Nextendo sign-in; off: that copy goes (their own stays)
-function global:Use-LichiiOnline($root, $p, $user) {
-  if (-not $p -or $p.id -eq 'main' -or -not $p.yuzu) { return }
-  $li = Join-Path $root 'Emulators\Lichii\user'; $nx = Join-Path $li 'config\nextendo'
-  $first = @(Get-YuzuUsers $li)[0]; if (-not $first) { return }
-  $st = Get-OnlineState $root; $copies = @($st.nxCopies | Where-Object { $_ }); $mine = Find-NextendoFile $nx ([string]$p.yuzu)
-  if ($user -eq 'main') {
-    $theirs = Find-NextendoFile $nx $first.uuid; if (-not $theirs) { return }
-    if ($mine -and $p.id -notin $copies) { return }   # they signed in with their own: it stays
-    $name = (Get-UuidForms ([string]$p.yuzu))[$theirs[1]]; if ($theirs[2]) { $name = $name.ToUpper() }
-    Copy-Item -LiteralPath $theirs[0].FullName (Join-Path $nx "$name.json") -Force
-    if ($p.id -notin $copies) { $st | Add-Member nxCopies (@($copies) + $p.id) -Force; Save-OnlineState $root $st }
-  } elseif ($p.id -in $copies) {
-    if ($mine) { Remove-Item -LiteralPath $mine[0].FullName -Force }
-    $st | Add-Member nxCopies @($copies | Where-Object { $_ -ne $p.id }) -Force; Save-OnlineState $root $st
-  }
-}
 # Cemu: sharing copies main's sign-in lines (Pretendo) into the player's account.dat; off: a copy of main's is taken out again
 function global:Use-CemuOnline($root, $p, $cid, $user) {
   if (-not $p -or $p.id -eq 'main') { return }

@@ -47,6 +47,18 @@ public static class OnlinePage
         pc = new Row(top, 0xf108, Tr("جهازك", "This PC"), 0xf019, "", () => Get());
         net = new Row(top, 0xf1eb, Tr("اتصالك", "Your connection"), 0xf1eb, Tr("افحص الاتصال", "Check the connection"), () => Check());
 
+        // the PS3 games' own online: the account, made and signed in here (Ps3Account.cs)
+        Row? ps3 = null; string Who() { var (own, _, _) = Players.Load(); return own && !Players.ShareOnline ? Players.Active().id : "main"; }
+        if (Ps3Account.Here)
+        {
+            var gb = SettingsView.KBox(p, Tr("أونلاين اللعبة نفسها", "The game's own online"), Tr("ألعاب فيها أونلاين من قائمتها، تلعبه مع أي أحد في العالم.", "Games with online in their own menu, played with anyone in the world."));
+            ps3 = new Row(gb, 0xf0ac, "PlayStation 3", 0xf007, "", () =>
+            {
+                var id = Who(); if (Players.RpcnName(id) != "" && !Ps3Account.On) { Ps3Account.Turn(w, true); return; }
+                _ = Ps3Account.Open(w, id, id == "main" ? "" : Players.Active().name);
+            });
+        }
+
         // the picture a friend sees
         var qb = SettingsView.KBox(p, Tr("جودة الصورة عند صاحبك", "The picture your friend sees"), Tr("للألعاب اللي تلعبونها على شاشتك. لو الصورة تقطّع عنده، اختر أخف.", "For the games you play on your screen. If it stutters on their side, pick a lighter one."));
         SettingsView.KPills(qb, Tr("الجودة", "Quality"), new[] { ("light", Tr("خفيفة", "Light")), ("normal", Tr("متوسطة", "Medium")), ("high", Tr("عالية", "High")) }, OnlineKit.Quality, k => { OnlineKit.Quality = k; Show(); });
@@ -80,20 +92,20 @@ public static class OnlinePage
             ("3DS", Tr("الألعاب اللي فيها لعب محلي، وكل واحد يلعب على حفظه", "games with local wireless play, each on their own save")),
             ("DS", Tr("الألعاب اللي فيها لعب لاسلكي، وكل واحد يلعب على حفظه. وأنتم في نفس البيت، أو قريبين جداً من بعض", "games with wireless play, each on their own save. When you are in the same home, or very close to each other")),
             ("PSP", Tr("الألعاب اللي فيها Ad\u00a0Hoc، وكل واحد يلعب على حفظه", "games with Ad Hoc play, each on their own save")));
-        How(0xf0ac, Tr("أونلاين اللعبة نفسها: من قائمة اللعبة", "The game's own online: from the game's menu"), Tr("بعض ألعاب هالأجهزة فيها أونلاين من داخلها. لكل جهاز حساب مجاني تسجّله مرة وحدة:", "Some games on these have online inside them. Each needs a free account, signed in once:"),
-            ("PlayStation 3", Tr("حساب RPCN", "an RPCN account")), ("Switch", Tr("حساب Nextendo", "a Nextendo account")));
+        How(0xf0ac, Tr("أونلاين اللعبة نفسها: من قائمة اللعبة", "The game's own online: from the game's menu"), Tr("تلعبه مع أي أحد في العالم، بحساب مجاني تسجّله مرة وحدة:", "Played with anyone in the world, with a free account signed in once:"),
+            ("PlayStation 3", Tr("سجّل دخولك فوق، وبعدها ادخله من قائمة اللعبة", "sign in above, then enter it from the game's menu")), ("Switch", Tr("ما له الحين. خدمة Nextendo اللي كان يشتغل عليها قفلت في ديسمبر 2026، فالعب مع أصحابك بالطريقتين اللي فوق", "none now. Nextendo, the service it used, closed in December 2026, so play with friends in the two ways above")));
         How(0xf11b, Tr("ما ينفع معها للحين", "Not these yet"), Tr("شاشتها للاعب واحد، فما يطلع في ألعابها زر «العب مع صاحبك».", "Their screen is for one player, so their games have no \"Play with a friend\" button."),
             (nin, L("Game Boy", "Game Boy Color", "Game Boy Advance")), (sega, "Game Gear"));
-        var acc = SettingsView.KChip(0xf084, Tr("حسابات بلايستيشن 3 والسويتش", "PlayStation 3 and Switch accounts"), () => { var a = Players.Active(); _ = PlayersPage.OnlineAccounts(w, Players.Load().own && !Players.ShareOnline ? a.id : "main"); }); acc.HorizontalAlignment = HorizontalAlignment.Left; acc.Margin = new Thickness(0, 16, 0, 0); hb.Children.Add(acc);
 
         // what goes where, plainly; and the way out
         var sb = SettingsView.KBox(p, Tr("خصوصيتك", "Your privacy"), Tr("لما تلعبون على شاشتك، صاحبك يشوف شاشتك كلها، وجهازك وجهازه يتصلون ببعض مباشرة ومشفّر، فكل جهاز يعرف عنوان الثاني على الإنترنت. ما يقدر يستخدم ماوس ولا كيبورد، يد تحكم بس. وفي ألعاب Nintendo 64 وGameCube وWii وSwitch و3DS وDS وPSP اللي كل واحد يلعبها من جهازه، الجهازين يتصلون ببعض مباشرة بعد، بس ما أحد يشوف شاشة الثاني. لا تدعو إلا أحد تعرفه.", "When you play on your screen your friend sees all of it, and the two PCs connect straight to each other, encrypted, so each knows the other's internet address. They can't use a mouse or a keyboard, only a controller. Nintendo 64, GameCube, Wii, Switch, 3DS, DS and PSP games you each play on your own PC connect the two PCs directly too, but nobody sees the other's screen. Only invite people you know."));
         disk = SettingsView.KSmall(""); disk.Margin = new Thickness(0, 12, 0, 0); sb.Children.Add(disk);
-        del = SettingsView.KChip(0xf1f8, Tr("احذف برامج الأونلاين", "Remove the online programs"), () => { if (ScreenPlay.Now != null || busy >= 0) return; OnlineKit.Remove(); acc.Focus(Avalonia.Input.NavigationMethod.Directional); Now?.Invoke(); });   // (this button goes: the controller stays beside it)
+        del = SettingsView.KChip(0xf1f8, Tr("احذف برامج الأونلاين", "Remove the online programs"), () => { if (ScreenPlay.Now != null || busy >= 0) return; OnlineKit.Remove(); (ps3 ?? net).Chip.Focus(Avalonia.Input.NavigationMethod.Directional); Now?.Invoke(); });   // (this button goes: the controller stays beside it)
         del.HorizontalAlignment = HorizontalAlignment.Left; del.Margin = new Thickness(0, 10, 0, 0); sb.Children.Add(del);
 
         void Show()
         {
+            if (ps3 != null) { var (ok, state, chip) = Ps3Account.Now(Who()); ps3.Say(ok, state, chip); }
             bool inGames = SettingsView.OpenFriends != null, on = Players.FriendsOn;
             me.Say(on && Friends.State != "out", !on ? Tr("الأصدقاء طافي. شغّله من تحت.", "Friends is off. Turn it on below.") : Friends.State != "out" ? Tr($"مسجّل باسم {Friends.Name}.", $"Signed in as {Friends.Name}.") : inGames ? Tr("ما سجّلت دخولك. يوزر وكلمة سر بس، بدون إيميل ولا جوال.", "Not signed in. Just a username and a password, no email and no phone.") : Tr("سجّل من زر الأصدقاء فوق في شاشة الألعاب.", "Sign in from the friends button on top of the games screen."),
                 !on || !inGames ? "" : Friends.State != "out" ? Tr("الأصدقاء", "Friends") : Tr("سجّل دخولك", "Sign in"));
@@ -110,7 +122,7 @@ public static class OnlinePage
             long d = busy >= 0 ? 0 : OnlineKit.OnDisk; del!.IsVisible = disk!.IsVisible = d > 0; disk.Text = Tr($"برامج الأونلاين ماخذة {Math.Max(1, d / 1048576)} ميجا. لو حذفتها تنزل مرة ثانية أول ما تحتاجها.", $"The online programs take {Math.Max(1, d / 1048576)} MB. If you remove them, they come down again when needed.");
         }
         void Again() => Dispatcher.UIThread.Post(Show);
-        p.AttachedToVisualTree += (_, _) => { Now += Again; Friends.Changed += Again; Show(); }; p.DetachedFromVisualTree += (_, _) => { Now -= Again; Friends.Changed -= Again; };
+        p.AttachedToVisualTree += (_, _) => { Now += Again; Friends.Changed += Again; Ps3Account.Changed += Again; Show(); }; p.DetachedFromVisualTree += (_, _) => { Now -= Again; Friends.Changed -= Again; Ps3Account.Changed -= Again; };
         Show(); return p;
     }
 

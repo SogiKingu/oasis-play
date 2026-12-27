@@ -53,10 +53,13 @@ public static class PadNav
     /// what the highlight is on: the box to write in it waits on, else what has the focus
     static InputElement? Current(Window w)
     {
+        // (the keyboard on the screen just closed: its dialog takes back what had the focus before, a moment later; the box keeps the highlight)
+        if (stay != null && DateTime.Now < stayTill && !SettingsView.KeysLast && stay.IsEffectivelyVisible && TopLevel.GetTopLevel(stay) == w && Focused(w) is { } back && back != stay) Park(w, stay);
         if (field != null && field.IsEffectivelyVisible && TopLevel.GetTopLevel(field) == w && Focused(w) == null) return field;
         field = null; return Focused(w);
     }
-    static bool Go(Window w, InputElement e) { if (e is TextBox t && IsField(t)) { Park(w, t); return true; } field = null; return e.Focus(NavigationMethod.Directional); }
+    static TextBox? stay; static DateTime stayTill;
+    static bool Go(Window w, InputElement e) { stay = null; if (e is TextBox t && IsField(t)) { Park(w, t); return true; } field = null; return e.Focus(NavigationMethod.Directional); }
 
     public static bool Running => ready && test == null && Pads.Ok;
     /// Settings inside the games window: the games read the controllers while Settings are hidden (one reader at a time)
@@ -316,6 +319,12 @@ public static class PadNav
         return $"{f.GetType().Name} '{text.Replace("\n", " ")}'{at} in '{w.Title}'";
     }
 
+    /// the keyboard on the screen closed: the highlight on the box it wrote in (a real keyboard goes on writing in it)
+    public static void StayOn(Window w, TextBox t) => Dispatcher.UIThread.Post(() =>
+    {
+        if (!t.IsEffectivelyVisible || ScreenKeys.On != null || TopLevel.GetTopLevel(t) != w) return;
+        if (SettingsView.KeysLast) t.Focus(); else if (IsField(t)) { stay = t; stayTill = DateTime.Now.AddSeconds(2); Park(w, t); }
+    }, DispatcherPriority.Background);
     /// this box has to be filled before going on: the highlight on it, and with the controller its keyboard
     public static void Write(Window w, TextBox t)
     {
@@ -424,7 +433,7 @@ public static class PadNav
                     // a section in the list opens its page and the highlight stays on it in the list (up / down go on along the list; the
                     // arrow toward the page goes into it); anything else: it stays, or the page's first
                     bool section = SettingsView.Of(w) is { } s0 && Part(w, c) == s0.PadSide && s0.IsSection(c);
-                    padClick = DateTime.Now; Click(c);
+                    stay = null; padClick = DateTime.Now; Click(c);
                     if (section) AfterSection(w, true); else Settle(w);
                 }
                 return;

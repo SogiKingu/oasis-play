@@ -226,7 +226,7 @@ public partial class SettingsView : UserControl
     }
     readonly Dictionary<string, (string quality, bool? wide)> emuSet = new();       // emulator id -> picture choice
     readonly Dictionary<string, string> contentFrom = new();                        // ps3 / wiiu / switch -> folder with updates, DLC, packages
-    bool rpcnOn, nxOn, nxPicked; string raToken = "";
+    bool rpcnOn; string raToken = "";
     // Settings ("Oasis Play - Settings" on an installed PC): the same window with this PC's choices; Save changes only what changed
     readonly bool settings = App.Args.FirstOrDefault() == "settings" || InGames;
     /// opened from the games screen (inside the games window, or the old "settings --from-games"): full screen, "Save and back to games"
@@ -1825,52 +1825,20 @@ public partial class SettingsView : UserControl
             b.Click += async (_, _) => { var d = await PickFolder(); if (d != null) { found[iid] = FindFiles(it, d); Show(); Mark(); } };
         }
         if (!emuSet.ContainsKey(id)) emuSet[id] = ("auto", (bool?)e["widescreen"]);
-        // RPCS3: online through RPCN (the account is made inside RPCS3 after the install)
+        // RPCS3: the games' own online, through RPCN: the account is made and signed in here (Ps3Account.cs), the switch turns it off and on
         if (id == "RPCS3")
         {
-            p = Sec(Tr("اللعب أونلاين: RPCN", "Online play: RPCN"));
-            Text(p, Tr("RPCN شبكة RPCS3 المجانية للعب أونلاين في ألعاب PS3 (بدل شبكة بلايستيشن). تحتاج حساب RPCN مجاني.", "RPCN is RPCS3's free network for online play in PS3 games (instead of the PlayStation Network). Needs a free RPCN account."), 14, Gray);
-            var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (RPCN)", "Turn on online play (RPCN)"), Margin = T("0,6,0,4"), IsChecked = rpcnOn }; OnlineSwitch(p, on); OnCheck(on, v => rpcnOn = v);
-            var rpEx = OperatingSystem.IsWindows() ? Paths.EmuExe("RPCS3")! : Paths.Emu("RPCS3.AppImage");
-            if (settings && File.Exists(rpEx))
+            p = Sec(Tr("أونلاين ألعاب PlayStation 3", "Online in PlayStation 3 games"));
+            Text(p, Tr("بعض ألعاب PlayStation 3 فيها أونلاين من قائمتها، عن طريق RPCN، شبكة RPCS3 المجانية.", "Some PlayStation 3 games have online in their menu, through RPCN, RPCS3's free network."), 14, Gray);
+            if (settings && Ps3Account.Here)
             {
-                // the account: made or signed in inside RPCS3 (Manage > Network Services > RPCN); its name is in rpcn.yml
-                string npid = ""; try { npid = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(EmuDirs.RpCfg, "rpcn.yml")), @"(?m)^NPID:\s*(\S+)").Groups[1].Value; } catch { }
-                Text(p, npid != "" ? Tr("حسابك: ", "Your account: ") + L + npid : Tr("ما فيه حساب RPCN على هالجهاز للحين.", "No RPCN account on this PC yet."), 14, White);
-                var rb = Btn(npid != "" ? Tr("افتح حساب RPCN (تعديل أو حساب ثاني)", "Open the RPCN account (edit it or use another)") : Tr("سوّ حساب RPCN أو سجّل دخولك", "Make an RPCN account or sign in"), pad: "12,5,12,5"); rb.HorizontalAlignment = HorizontalAlignment.Left; rb.Margin = T("0,4,0,2"); p.Children.Add(settings ? AsChip(rb, 0xf007, Tr("غيّر الحساب", "Change the account")) : rb);
-                rb.Click += async (_, _) =>
-                {
-                    try { Players.Load(); Players.UseRpcs3Online("main"); } catch { }   // the first player's sign-in (a player's own: Settings > Players > Online accounts)
-                    if (OperatingSystem.IsWindows()) WinJobs.OpenOnline("rpcs3", rpEx);   // (Windows: RPCS3 opened on its RPCN window by Open-Rpcn.ps1)
-                    else try { var psi = new System.Diagnostics.ProcessStartInfo(rpEx) { UseShellExecute = false }; Paths.AppImageEnv(psi); System.Diagnostics.Process.Start(psi); } catch (Exception x) { Ui.Log("rpcs3: " + x.Message); }
-                    await Msg(Tr("انفتح RPCS3. من القائمة فوق اختار Manage، بعدها Network Services، بعدها RPCN. هناك تسوي حساب مجاني أو تسجّل دخولك.", "RPCS3 opened. From the menu at the top choose Manage, then Network Services, then RPCN. There you make a free account or sign in."), "RPCN");
-                };
+                var on = rpcnBox = new CheckBox { Content = Tr("شغّل الأونلاين", "Turn online on"), Margin = T("0,6,0,4"), IsChecked = rpcnOn }; OnlineSwitch(p, on); OnCheck(on, v => rpcnOn = v);
+                var st = Text(p, "", 14, White); var rb = Btn(""); var chip = (Border)AsChip(rb, 0xf007, ""); p.Children.Add(chip);
+                void Say() { var n = Players.RpcnName("main"); st.Text = n != "" ? Tr("حسابك: ", "Your account: ") + L + n : Tr("ما سجّلت دخولك للحين.", "Not signed in yet."); ChipText(chip).Text = n != "" ? Tr("الحساب", "Account") : Tr("سجّل دخولك", "Sign in"); }
+                void Again() => Dispatcher.UIThread.Post(Say); Say(); st.AttachedToVisualTree += (_, _) => { Ps3Account.Changed += Again; Say(); }; st.DetachedFromVisualTree += (_, _) => Ps3Account.Changed -= Again;
+                rb.Click += (_, _) => _ = Ps3Account.Open(Win, "main");   // the first player's sign-in (a player's own: Settings > Players > Online accounts)
             }
-            else Text(p, Tr("الحساب تسويه بعد التثبيت: من صفحة RPCS3 في الإعدادات.", "You make the account after the install: from the RPCS3 page in Settings."), 13, Gray);
-        }
-        // Lichii: online through Nextendo Network (a free community service in place of Nintendo's); the account is signed in inside Lichii
-        // (Settings > Multiplayer > Sign in to Nextendo, in the browser) and kept in ~/.config/lichii/nextendo/<profile>.json
-        if (id == "Lichii")
-        {
-            string NxUser() { try { var f = new DirectoryInfo(Path.Combine(EmuDirs.LiCfg, "nextendo")).GetFiles("*.json").OrderByDescending(x => x.LastWriteTime).FirstOrDefault(); if (f == null) return ""; var u = (string?)JsonNode.Parse(File.ReadAllText(f.FullName))?["username"]; return string.IsNullOrEmpty(u) ? "?" : u; } catch { return ""; } }
-            var nxu = NxUser(); if (!nxPicked) nxOn = true;   // never picked: on (the owner, 2026-12-19); with no account signed in Lichii only stays offline
-            p = Sec(Tr("اللعب أونلاين: Nextendo", "Online play: Nextendo"));
-            Text(p, Tr("Nextendo شبكة مجانية للعب أونلاين في ألعاب سويتش (بدل شبكة نينتندو)، مثل ماريو كارت 8 وسبلاتون وسماش. تحتاج حساب Nextendo مجاني مربوط بـ Discord، واللعبة لازم تكون على آخر تحديث.", "Nextendo is a free network for online play in Switch games (instead of Nintendo's), like Mario Kart 8, Splatoon and Smash. Needs a free Nextendo account linked to Discord, and the game needs its newest update."), 14, Gray);
-            var on = new CheckBox { Content = Tr("شغّل اللعب أونلاين (Nextendo)", "Turn on online play (Nextendo)"), Margin = T("0,6,0,4"), IsChecked = nxOn }; OnlineSwitch(p, on); OnCheck(on, v => nxOn = v);
-            var liEx = OperatingSystem.IsWindows() ? Paths.EmuExe("Lichii")! : Paths.Emu("Lichii.AppImage");
-            if (settings && File.Exists(liEx))
-            {
-                Text(p, nxu != "" ? Tr("حسابك: ", "Your account: ") + L + nxu : Tr("ما فيه حساب Nextendo على هالجهاز للحين.", "No Nextendo account on this PC yet."), 14, White);
-                var nb = Btn(nxu != "" ? Tr("افتح حساب Nextendo (تسجيل خروج أو حساب ثاني)", "Open the Nextendo account (sign out or use another)") : Tr("سجّل دخولك في Nextendo أو سوّ حساب", "Sign in to Nextendo or make an account"), pad: "12,5,12,5"); nb.HorizontalAlignment = HorizontalAlignment.Left; nb.Margin = T("0,4,0,2"); p.Children.Add(settings ? AsChip(nb, 0xf007, Tr("غيّر الحساب", "Change the account")) : nb);
-                nb.Click += async (_, _) =>
-                {
-                    try { Players.SetLichiiCurrentUser(0); } catch { }   // Lichii signs in its current Switch user: the first player's here
-                    if (OperatingSystem.IsWindows()) WinJobs.OpenOnline("lichii", liEx);   // (Windows: Lichii opened on its Multiplayer page by Open-Nextendo.ps1)
-                    else try { var psi = new System.Diagnostics.ProcessStartInfo(liEx) { UseShellExecute = false }; Paths.AppImageEnv(psi); psi.Environment["QT_QPA_PLATFORM"] = "xcb"; System.Diagnostics.Process.Start(psi); } catch (Exception x) { Ui.Log("lichii: " + x.Message); }
-                    await Msg(Tr("انفتح Lichii. اضغط زر الترس (Settings) فوق، بعدها Multiplayer، وشغّل Play online through Nextendo، وبعدها اضغط Sign in to Nextendo. ينفتح المتصفح على موقع Nextendo: سوّ حساب مجاني (أكّد إيميلك واربط Discord) أو سجّل دخولك ووافق. لما يكتب Lichii اسمك بدل Not signed in، اقفله.", "Lichii opened. Press the gear button (Settings) at the top, then Multiplayer, turn on Play online through Nextendo, then press Sign in to Nextendo. The browser opens on the Nextendo site: make a free account (confirm your email and link Discord) or sign in and allow it. When Lichii shows your name instead of Not signed in, close it."), "Nextendo");
-                };
-            }
-            else Text(p, Tr("تسجيل الدخول بعد التثبيت: من صفحة Lichii في الإعدادات.", "You sign in after the install: from the Lichii page in Settings."), 13, Gray);
+            else Text(p, Tr("حسابه تسويه بعد التثبيت من الإعدادات، خانة «الأونلاين».", "You make its account after the install, in Settings > Online."), 13, Gray);
         }
         // updates, DLC and PSN games: a folder picked here is installed after the emulators
         var uc = id switch
@@ -2126,7 +2094,7 @@ public partial class SettingsView : UserControl
         foreach (var e in emus)
         {
             string id = (string)e["id"]!; var (q, w) = custom && emuSet.TryGetValue(id, out var v) ? v : ("auto", (bool?)e["widescreen"]);
-            var o = new JsonObject { ["quality"] = q, ["widescreen"] = w }; if (id == "RPCS3") o["online"] = rpcnOn; if (id == "Lichii") o["online"] = nxOn; set[id] = o;
+            var o = new JsonObject { ["quality"] = q, ["widescreen"] = w }; if (id == "RPCS3") o["online"] = rpcnOn; set[id] = o;
         }
         set["_vsync"] = new JsonObject { ["on"] = vsyncBox.IsChecked == true };   // (both modes)
         var pj = new JsonObject(); foreach (var (pk, pv) in play) pj[pk] = pv; set["_play"] = pj;
@@ -2253,7 +2221,6 @@ public partial class SettingsView : UserControl
                 if (k == "_look") { curCustom = (string?)v!["mode"] == "custom"; foreach (var lk in new[] { "aspect2d", "shader2d", "shader3d" }) if (v[lk] != null) look[lk] = (string)v[lk]!; wide3d = (bool?)v["wide3d"] == true; continue; }
                 emuSet[k] = ((string?)v!["quality"] ?? "auto", (bool?)v["widescreen"]);
                 if (k == "RPCS3") rpcnOn = (bool?)v["online"] == true;
-                if (k == "Lichii" && v["online"] != null) { nxOn = (bool?)v["online"] == true; nxPicked = true; }
             }
         }
         catch { }

@@ -36,6 +36,10 @@ A game with a friend is played in one of two ways:
 
 Playing on one player's screen needs two free programs, Sunshine and Moonlight, and on Windows a small controller driver, ViGEmBus. They are downloaded once from their own pages on GitHub, when you first use it. They run only while you play this way. Nintendo 64 games each on your own PC need one more, gopher64, and 3DS games another, Azahar; each is downloaded once from its page on GitHub in the same way, the first time you play such a game with a friend. "Remove the online programs" in Settings > Online takes these programs away; the controller driver stays until you remove it from Windows' own list of apps, and on Linux a small rule for made-up controllers stays (/etc/udev/rules.d/60-oasis-uinput.rules). "Check the connection" in Settings > Online asks the same Cloudflare server and our friends service, and sends nothing about you.
 
+## PlayStation 3 games' own online (only if you sign in)
+
+Some PlayStation 3 games have online play in their own menu. It goes through [RPCN](https://github.com/RipleyTom/rpcn), the free network of the RPCS3 emulator, run by its developers, not by us. When you make an account or sign in from Settings > Online, Oasis Play sends RPCN your username, a value made from your password (never the password as you typed it) and, for a new account or a forgotten password, your email, which RPCN uses to send you a code. Oasis Play does not keep the email. The sign-in is kept in RPCS3's own file on your PC. While you play, RPCS3 talks to RPCN, and the people you play with online may see your internet address, as in most online games. "Sign out" there removes it from this PC.
+
 ## Google Drive, OneDrive and Dropbox
 
 If you choose to keep your saves in one of them, Oasis Play uses [rclone](https://rclone.org) to:

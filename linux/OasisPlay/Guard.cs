@@ -279,7 +279,7 @@ public static class Guard
             t = Regex.Replace(t, @"(?m)^(\s+Detail level:) \w+", "$1 Minimal"); t = Regex.Replace(t, @"(?m)^(\s+Position:) Top Left", "$1 Top Right");
             if (choose) t = Regex.Replace(t, @"(?m)^(\s+Resolution Scale:) \d+", "${1} " + new Dictionary<string, string> { ["high"] = "300", ["desktop"] = "200", ["handheld"] = "100" }[PQ("RPCS3")]);
             if (choose && ES["RPCS3"]?["online"] != null)
-            {   // online through RPCN (the account itself is made inside RPCS3)
+            {   // online through RPCN (the account: Setup/Ps3Account.cs)
                 var on = (bool?)ES["RPCS3"]!["online"] == true;
                 if (!Regex.IsMatch(t, @"(?m)^Net:")) t = t.TrimEnd() + "\nNet:\n";
                 foreach (var (k, v) in new[] { ("Internet enabled", on ? "Connected" : "Disconnected"), ("PSN status", on ? "RPCN" : "Disconnected") })
@@ -353,11 +353,7 @@ public static class Guard
                 else t = t.TrimEnd() + $"\n\n[UI]\n{line}\nPaths\\external_content_dirs\\size={n}\n";
             }
             if (choose) t = Qt(t, "Renderer", "resolution_setup", scale);
-            if (choose && ES["Lichii"]?["online"] != null)
-            {   // online through Nextendo (the account itself is signed in inside Lichii): Nextendo on and airplane mode off, or the other way
-                var on = (bool?)ES["Lichii"]!["online"] == true;
-                t = Qt(t, "Services", "nextendo_enabled", on ? "true" : "false"); t = Qt(t, "Services", "airplane_mode", on ? "false" : "true");
-            }
+            if (choose) { t = Qt(t, "Services", "nextendo_enabled", "false"); t = Qt(t, "Services", "airplane_mode", "true"); }   // (Nextendo closed on 2026-12-10; Lichii's own default: rooms with a friend work in it, SwitchPlay.cs)
             t = Regex.Replace(t, @"(?m)^resolution_setup=([7-9]|1[0-2])\b", "resolution_setup=6");   // 3x to 8x: too heavy for any PC with the Switch's games
             return t;
         });

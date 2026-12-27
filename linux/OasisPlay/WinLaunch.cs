@@ -521,7 +521,6 @@ public sealed class WinGame
                     {
                         var me = who!; var was = me.yuzu;
                         ix = Players.YuzuUser(me); if (me.yuzu != null && me.yuzu != was) Players.KeepYuzu(me);
-                        Players.UseLichiiOnline(me, Players.OnlineUser(me));   // online: main's Nextendo sign-in (sharing on) or their own
                     }
                     var f = Path.Combine(root, E.Ini); var t = ReadRaw(f);
                     t = Regex.Replace(t, @"(?m)^current_user\\default=.*$", @"current_user\default=false"); t = Regex.Replace(t, @"(?m)^current_user=.*$", "current_user=" + ix); WriteRaw(f, t);

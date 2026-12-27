@@ -355,13 +355,12 @@ public static class Players
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"oasis-player|{id}|{string.Join(",", presses)}"))).ToLowerInvariant();
     public static string NewId(List<Player> list) { int n = 2; while (list.Any(p => p.id == "p" + n)) n++; return "p" + n; }
 
-    // ---------- online accounts per player (like Windows, players.ps1): RPCS3's RPCN, Lichii's Nextendo, Cemu's Pretendo
+    // ---------- online accounts per player (like Windows, players.ps1): RPCS3's RPCN, Cemu's Pretendo
     // ShareOnline (players.json "shareOnline", on when missing): every player plays online with the first player's (main's) sign-ins.
     // Off: each player signs in with their own (Settings > Players > Online accounts); until they do, they play without online.
     //   RPCS3 has one sign-in for all its users (rpcn.yml): each player's is kept in <root>/Players/<id>/Online/rpcn.yml, put in place before their game
-    //   Lichii has one per Switch user (nextendo/<user>.json): sharing puts a copy of main's in the player's user
     //   Cemu has one per user (its account.dat): sharing copies main's sign-in lines into the player's
-    // <root>/Players/online-accounts.json: whose RPCN sign-in RPCS3 has now ("rpcs3"), the players whose Nextendo file is a copy of main's ("nxCopies")
+    // <root>/Players/online-accounts.json: whose RPCN sign-in RPCS3 has now ("rpcs3")
     public static bool ShareOnline = true;
     /// play with a friend outside the home and the friends list (Online.cs, Friends.cs; players.json "friends", on when missing:
     /// nothing goes out before the player opens the friends list or picks «العب مع صاحبك»), and whether a child may too
@@ -369,7 +368,7 @@ public static class Players
     public static bool FriendsOn, FriendsKids;
     public static bool FriendsFor(Player? p) => FriendsOn && (Kind(p) != "child" || FriendsKids);
     static string StateFile => Path.Combine(Paths.Root, "Players", "online-accounts.json");
-    static JsonObject OnlineState() { try { if (File.Exists(StateFile) && JsonNode.Parse(File.ReadAllText(StateFile)) is JsonObject o) return o; } catch { } return new JsonObject { ["rpcs3"] = "main", ["nxCopies"] = new JsonArray() }; }
+    static JsonObject OnlineState() { try { if (File.Exists(StateFile) && JsonNode.Parse(File.ReadAllText(StateFile)) is JsonObject o) return o; } catch { } return new JsonObject { ["rpcs3"] = "main" }; }
     static void SaveOnlineState(JsonObject o) { Directory.CreateDirectory(Path.GetDirectoryName(StateFile)!); File.WriteAllText(StateFile, o.ToJsonString()); }
     /// whose sign-ins this player plays online with: main's (the first player, or sharing on), or their own
     public static string OnlineUser(Player? p) => p == null || p.id == "main" || ShareOnline ? "main" : p.id;
@@ -405,55 +404,32 @@ public static class Players
     /// does this user have an RPCN sign-in (in RPCS3 now, or kept)
     public static bool TestRpcs3Online(string user) => RpcnSigned(((string?)OnlineState()["rpcs3"] ?? "main") == user ? Path.Combine(Setup.EmuDirs.RpCfg, "rpcn.yml") : RpcnKept(user));
 
-    // Lichii: a Switch user's Nextendo file is named by the user's id; the ways an id can be written (as kept in profiles.dat, as Lichii writes it, ...)
-    static string[] UuidForms(string hex)
+    // ---------- made and signed in from Oasis Play (Setup/Ps3Account.cs): written as RPCS3 writes it
+    static string RpcnFile(string id) => ((string?)OnlineState()["rpcs3"] ?? "main") == id ? Path.Combine(Setup.EmuDirs.RpCfg, "rpcn.yml") : RpcnKept(id);
+    static string RpcnField(string file, string key) { try { return System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file), $@"(?m)^{key}:[ \t]*""?([^""\r\n]*?)""?[ \t]*\r?$").Groups[1].Value; } catch { return ""; } }
+    /// the name this player's PS3 games play online with ("" = not signed in)
+    public static string RpcnName(string id) => RpcnField(RpcnFile(id), "NPID");
+    public static string RpcnHost(string id) => RpcnField(RpcnFile(id), "Host") is { Length: > 0 } h ? h : RpcnField(Path.Combine(Setup.EmuDirs.RpCfg, "rpcn.yml"), "Host") is { Length: > 0 } l ? l : Rpcn.Official;   // (a player without a file yet: the server RPCS3 is set to, the one RpcnWrite gives them)
+    /// signed in with this (all empty: signed out); RPCS3's other lines in the file stay
+    public static void RpcnWrite(string id, string name, string pass, string code)
     {
-        var b = Enumerable.Range(0, 16).Select(i => hex.Substring(i * 2, 2)).ToArray();
-        string swap = string.Concat(b[8..].Reverse()) + string.Concat(b[..8].Reverse()), rev = string.Concat(b.Reverse());
-        static string Dash(string h) => $"{h[..8]}-{h[8..12]}-{h[12..16]}-{h[16..20]}-{h[20..]}";
-        return new[] { hex, swap, rev, Dash(hex), Dash(swap), Dash(rev) };
-    }
-    static string NxDir => Path.Combine(Setup.EmuDirs.LiCfg, "nextendo");
-    static (string file, int form, bool upper)? FindNextendo(string? hex)
-    {
-        if (string.IsNullOrEmpty(hex) || !Directory.Exists(NxDir)) return null;
-        var forms = UuidForms(hex);
-        foreach (var f in Directory.GetFiles(NxDir, "*.json"))
+        var f = RpcnFile(id); var live = Path.Combine(Setup.EmuDirs.RpCfg, "rpcn.yml");
+        var t = File.Exists(f) ? File.ReadAllText(f) : File.Exists(live) ? File.ReadAllText(live) : $"Version: 2\nHost: {Rpcn.Official}\nNPID: \"\"\nPassword: \"\"\nToken: \"\"\n";
+        foreach (var (k, v) in new[] { ("Version", "2"), ("NPID", name), ("Password", pass), ("Token", code) })
         {
-            var bn = Path.GetFileNameWithoutExtension(f);
-            for (int i = 0; i < forms.Length; i++) if (string.Equals(bn, forms[i], StringComparison.OrdinalIgnoreCase)) return (f, i, bn.Any(c => c is >= 'A' and <= 'F'));
+            var line = k + ": " + (v == "" ? "\"\"" : k == "Version" ? v : $"\"{v}\"");
+            t = System.Text.RegularExpressions.Regex.IsMatch(t, $"(?m)^{k}:") ? System.Text.RegularExpressions.Regex.Replace(t, $@"(?m)^{k}:[^\r\n]*", line) : t.TrimEnd() + "\n" + line + "\n";
         }
-        return null;
+        Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, t); RpcnKeepNew(id, "", "");
     }
-    static string? FirstYuzu() { try { var b = File.ReadAllBytes(YuzuFile); var s = YuzuSlots(b); return s.Count == 0 ? null : Convert.ToHexString(b, 0x10 + s[0] * 0xC8, 16).ToLowerInvariant(); } catch { return null; } }
-    /// sharing on: the player's Switch user gets a copy of main's (the first user's) Nextendo sign-in; off: that copy goes (their own stays)
-    public static void UseLichiiOnline(Player p, string user)
+    /// an account made here that still waits for the code from its email (kept, so closing the window loses nothing); empty: forgotten
+    public static void RpcnKeepNew(string id, string name, string pass)
     {
-        if (p.id == "main" || p.yuzu == null) return;
-        var st = OnlineState(); var copies = (st["nxCopies"] as JsonArray)?.Select(x => (string?)x).Where(x => x != null).Cast<string>().ToList() ?? new();
-        var mine = FindNextendo(p.yuzu);
-        if (user == "main")
-        {
-            var theirs = FindNextendo(FirstYuzu()); if (theirs == null) return;
-            if (mine != null && !copies.Contains(p.id)) return;   // they signed in with their own: it stays
-            var name = UuidForms(p.yuzu)[theirs.Value.form]; if (theirs.Value.upper) name = name.ToUpperInvariant();
-            File.Copy(theirs.Value.file, Path.Combine(NxDir, name + ".json"), true);
-            if (!copies.Contains(p.id)) { copies.Add(p.id); st["nxCopies"] = new JsonArray(copies.Select(x => (JsonNode)x).ToArray()); SaveOnlineState(st); }
-        }
-        else if (copies.Contains(p.id))
-        {
-            if (mine != null) File.Delete(mine.Value.file);
-            copies.Remove(p.id); st["nxCopies"] = new JsonArray(copies.Select(x => (JsonNode)x).ToArray()); SaveOnlineState(st);
-        }
+        var f = Path.Combine(Path.GetDirectoryName(RpcnKept(id))!, "rpcn-new.yml");
+        if (name == "") { if (File.Exists(f)) File.Delete(f); return; }
+        Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, $"NPID: \"{name}\"\nPassword: \"{pass}\"\n");
     }
-    public static bool TestLichiiOnline(Player p) => FindNextendo(p.id == "main" ? FirstYuzu() : p.yuzu) != null;
-    /// Lichii opens on this Switch user next time (its place among the users; 0 = the first, main's)
-    public static void SetLichiiCurrentUser(int index)
-    {
-        var f = Path.Combine(Setup.EmuDirs.LiCfg, "qt-config.ini"); if (!File.Exists(f)) return;
-        var t = File.ReadAllText(f); var n = System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(t, @"(?m)^current_user\\default=.*$", @"current_user\default=false"), @"(?m)^current_user=.*$", "current_user=" + index);
-        if (n != t) File.WriteAllText(f, n);
-    }
+    public static (string name, string pass)? RpcnNew(string id) { var f = Path.Combine(Path.GetDirectoryName(RpcnKept(id))!, "rpcn-new.yml"); var n = RpcnField(f, "NPID"); return n == "" ? null : (n, RpcnField(f, "Password")); }
 
     /// Cemu: sharing copies main's sign-in lines (Pretendo) into the player's account.dat; off: a copy of main's is taken out again
     public static void UseCemuOnline(Player p, uint cid, string user)
@@ -557,7 +533,7 @@ public static class Players
                 case "lichii" or "fritchii":
                 {
                     int ix = 0;
-                    if (b != null) { ix = YuzuUser(p); KeepYuzu(p); UseLichiiOnline(p, OnlineUser(p)); }   // online: main's Nextendo sign-in (sharing on) or their own
+                    if (b != null) { ix = YuzuUser(p); KeepYuzu(p); }
                     EditIni(Path.Combine(Setup.EmuDirs.LiCfg, "qt-config.ini"), t => System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(t, @"(?m)^current_user\\default=.*$", @"current_user\default=false"), @"(?m)^current_user=.*$", "current_user=" + ix));
                     break;
                 }

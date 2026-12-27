@@ -479,7 +479,7 @@ function Set-AllSettings {
   foreach ($cc in Get-ChildItem "$emuRoot\RPCS3\config\custom_configs" -Filter *.yml -ErrorAction SilentlyContinue) { Edit-Text $cc.FullName $rp }
   if ($choose) { Edit-Text "$emuRoot\RPCS3\config\config.yml" { param($t) $t -replace '(?m)^(\s+Resolution Scale:) \d+', "`${1} $ps3Scale" } }
   # RPCS3 online through RPCN (setup choice on the RPCS3 page): the Net section. The account itself is RPCS3's config\rpcn.yml,
-  # made in RPCS3 (Manage > Network Services > RPCN; the setup's button opens it, Setup\Open-Rpcn.ps1)
+  # made and signed in from Oasis Play (Settings > Online)
   if ($choose -and $ES['RPCS3'] -and $null -ne $ES['RPCS3'].online) {
     $net = if ([bool]$ES['RPCS3'].online) { @('Connected', 'RPCN') } else { @('Disconnected', 'Disconnected') }
     Edit-Text "$emuRoot\RPCS3\config\config.yml" { param($t)
@@ -490,12 +490,9 @@ function Set-AllSettings {
       }
       $t }
   }
-  # Lichii online through Nextendo (setup choice on the Lichii page): Nextendo on and airplane mode off, or the other way.
-  # The account is Lichii's user\config\nextendo\<profile>.json, signed in inside Lichii (Settings > Multiplayer; the setup's button opens it, Setup\Open-Nextendo.ps1)
-  if ($choose -and $ES['Lichii'] -and $null -ne $ES['Lichii'].online) {
-    $nxOn = [bool]$ES['Lichii'].online
-    foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") { Edit-Text $q { param($t) $t = Set-QtKey $t 'Services' 'nextendo_enabled' $(if ($nxOn) { 'true' } else { 'false' }); Set-QtKey $t 'Services' 'airplane_mode' $(if ($nxOn) { 'false' } else { 'true' }) } }
-  }
+  # Lichii: Nextendo, the service its games' own online went through, closed on 2026-12-10: off. Airplane mode is
+  # Lichii's own default, and rooms with a friend work in it
+  if ($choose) { foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") { Edit-Text $q { param($t) $t = Set-QtKey $t 'Services' 'nextendo_enabled' 'false'; Set-QtKey $t 'Services' 'airplane_mode' 'true' } } }
   # Lichii: no "are you sure" when closing a game (ConfirmStop: 0 always ask, 2 never)
   foreach ($q in "$emuRoot\Lichii\user\config\qt-config.ini") { Edit-Text $q { param($t) Set-QtKey $t 'UI' 'confirmStop' '2' } }
   # Switch updates and DLC: Lichii reads them from Games\Switch Updates & DLC (its "external content" folders), no installing needed
@@ -708,7 +705,7 @@ function Set-AllSettings {
         $t = Set-QtKey $t $kv[0] $kv[1] $kv[2] }
       # its first-start questions, answered so none covers a game (a new version asks again: written for the one installed)
       if ($frVer) { foreach ($kv in @(@('fritchii_maxres_asked', $frMajor), @('fritchii_cache_cleanup_asked', $frMajor), @('fritchii_known_issues_shown', $frVer), @('fritchii_whats_new_seen', $frVer))) { $t = Set-QtKey $t 'UI' $kv[0] $kv[1] } }
-      # Lichii's choices: docked / handheld, resolution, online (Nextendo), the FPS counter
+      # Lichii's choices: docked / handheld, resolution, its network, the FPS counter
       foreach ($kv in @(@('System', 'use_docked_mode'), @('Renderer', 'resolution_setup'), @('Services', 'nextendo_enabled'), @('Services', 'airplane_mode'), @('UI', 'UIGameList\show_perf_overlay'))) {
         $m = [regex]::Match($lt, "(?m)^$([regex]::Escape($kv[1]))=([^\r\n]*)"); if ($m.Success) { $t = Set-QtKey $t $kv[0] $kv[1] $m.Groups[1].Value } }
       # mods turned off in Lichii are off in Fritchii too (Game files turns one on / off in both; Fritchii's own built-in add-ons stay as it has them)

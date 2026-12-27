@@ -66,10 +66,8 @@ public static class WinJobs
     /// a text file another program is writing: "" while it is not there or half written
     public static string Read(string f) { try { using var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); using var r = new StreamReader(s); return r.ReadToEnd(); } catch { return ""; } }
 
-    /// an emulator opened on its online sign-in (Windows: Tools\Setup\Open-Rpcn.ps1 / Open-Nextendo.ps1 open RPCS3's RPCN window or Lichii's
-    /// Multiplayer page for the person, as the PowerShell Settings does); kind: rpcs3 or lichii
-    public static void OpenOnline(string kind, string exe) =>
-        Ps(Path.Combine(Tools, "Setup", kind == "rpcs3" ? "Open-Rpcn.ps1" : "Open-Nextendo.ps1"), "-Exe", exe);
+    /// RPCS3 opened on its RPCN window (Windows: Tools\Setup\Open-Rpcn.ps1), when Oasis Play can't sign in by itself (Ps3Account)
+    public static void OpenRpcn(string exe) => Ps(Path.Combine(Tools, "Setup", "Open-Rpcn.ps1"), "-Exe", exe);
 
     /// a folder in Explorer (made first), a web page or a file in its own program; Linux: xdg-open
     public static void Open(string what)

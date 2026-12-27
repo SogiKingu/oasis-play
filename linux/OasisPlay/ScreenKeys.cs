@@ -98,7 +98,14 @@ public sealed class ScreenKeys : Border
             d.Opened += (_, _) => Place(); d.SizeChanged += (_, _) => Place();
             d.AddHandler(KeyDownEvent, (_, e) => k.KeyIn(e), RoutingStrategies.Tunnel); d.AddHandler(TextInputEvent, (_, e) => k.TextIn(e), RoutingStrategies.Tunnel);
             On = k; bool shut = false; k.close = () => { if (!shut) { shut = true; d.Close(); } };
-            d.Closed += (_, _) => { shut = true; k.Shut(); };
+            d.Closed += (_, _) =>
+            {
+                shut = true; k.Shut(); if (box == null) return;
+                // (the dialog comes to the front again and takes back what had the focus before the keys: the highlight stays on this box)
+                var at = DateTime.Now; Setup.PadNav.StayOn(w, box);
+                void Front(object? s, EventArgs e) { w.Activated -= Front; if ((DateTime.Now - at).TotalSeconds < 2) Setup.PadNav.StayOn(w, box); }
+                if (!w.IsActive) w.Activated += Front;
+            };
             _ = d.ShowDialog(w);
         }
         Ui.Log("keyboard on the screen: opened" + (box == null ? " (search)" : ""));

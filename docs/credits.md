@@ -63,7 +63,7 @@ All trademarks belong to their owners. See also [PRIVACY.md](../PRIVACY.md).
 - Arabic game descriptions: our own texts, and [LaunchBox Games Database](https://gamesdb.launchbox-app.com) descriptions we translated to Arabic. The original texts and their rights belong to LaunchBox and their authors: we only translated them. The translations are open in [data/descriptions/launchbox](../data/descriptions/launchbox) for anyone to use and share.
 - Cheats and patches: [libretro-database](https://github.com/libretro/libretro-database), [pcsx2_cheats_collection](https://github.com/xs1l3n7x/pcsx2_cheats_collection), [NX-60FPS-RES-GFX-Cheats](https://github.com/ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats), [GeckoCodes](https://codes.rc24.xyz), [Cemu graphic packs](https://github.com/cemu-project/cemu_graphic_packs), [GameHacking.org](https://gamehacking.org)
 - Mods on a game's page («المودات»): Switch mods from [Lichii's Mod Store](https://github.com/zortos293/Lichii) — thanks to [zortos293](https://github.com/zortos293) and the Lichii project for the store and its open catalog; Wii U mods are the [Cemu graphic packs](https://github.com/cemu-project/cemu_graphic_packs) by the Cemu community. Each mod belongs to its own authors on GameBanana and GitHub, and the page names them.
-- Online services run by others: [RetroAchievements](https://retroachievements.org), RPCN (PS3), Nextendo Network (Switch)
+- Online services run by others: [RetroAchievements](https://retroachievements.org), RPCN (PS3)
 
 Full license texts for the included parts: [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 The icons, the header image and the setup background were made with Google Gemini.

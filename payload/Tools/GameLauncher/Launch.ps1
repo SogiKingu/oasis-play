@@ -422,8 +422,7 @@ try {
       $ix = 0
       if ($pBase) { $o = Get-Players $root; $pp = @($o.players | Where-Object { $_.id -eq $who.id })[0]
         $r = Set-YuzuUser (Join-Path $root 'Emulators\Lichii\user') $who ([string]$pp.yuzu); $ix = $r.index
-        if ($r.uuid -and $pp.yuzu -ne $r.uuid) { $pp | Add-Member yuzu $r.uuid -Force; Save-Players $root $o }
-        Use-LichiiOnline $root $pp (Get-OnlineUser $o $pp) }   # online: main's Nextendo sign-in (sharing on) or their own
+        if ($r.uuid -and $pp.yuzu -ne $r.uuid) { $pp | Add-Member yuzu $r.uuid -Force; Save-Players $root $o } }
       $f = Join-Path $root $E.Ini; $t = Read-Raw $f
       $t = [regex]::Replace($t, '(?m)^current_user\\default=.*$', 'current_user\default=false'); $t = [regex]::Replace($t, '(?m)^current_user=.*$', "current_user=$ix"); Write-Raw $f $t }
     'cemu' { $cid = if ($pBase) { Set-CemuUser (Join-Path $root 'Emulators\Cemu') $who } else { 0x80000001 }
