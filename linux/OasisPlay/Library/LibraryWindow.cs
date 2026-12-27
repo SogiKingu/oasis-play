@@ -73,7 +73,7 @@ public sealed partial class LibraryWindow : Window
         }
         if (Offscreen) { WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-20000, -20000); MaxWidth = MaxHeight = 20000; ShowActivated = false; ShowInTaskbar = false; }
         Content = layers = new Panel { Children = { v, card } }; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
-        UpdatesInit(); WhoInit();   // (the update button's card over everything: LibraryUpdates.cs)
+        UpdatesInit(); TopCardInit(); WhoInit();   // (the update button's card over everything: LibraryUpdates.cs)
 
         v.Th = Library.Theme.Load(ThemeId()); StartingInit();   // (one look, dark or light as picked in the setup; --theme: a test. --starting: blurred with what is being done, LibraryStarting.cs; the card over the view takes the mouse meanwhile)
         var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list;
@@ -166,8 +166,8 @@ public sealed partial class LibraryWindow : Window
             if (WhoKey(e)) return;   // («مين يلعب؟» open: its keys, LibraryWho.cs)
             if (CoverKey(e)) return;   // («الغلاف غلط؟» open: its keys, LibraryCover.cs)
             if (QuickKey(e)) return;   // (Ctrl+T dark / light, Ctrl+L Arabic / English: here and in Settings, LibraryQuick.cs)
-            if (settingsShown) { SettingsKey(e); return; }   // (Settings shown: the keys are theirs, LibrarySettings.cs)
-            bool free = running == null && v.Busy == null && !v.MenuOpen && !v.InPage && v.Pick == null;
+            if (settingsShown && !TopCardOpen) { SettingsKey(e); return; }   // (Settings shown: the keys are theirs, LibrarySettings.cs)
+            bool free = running == null && v.Busy == null && !v.MenuOpen && !v.InPage && v.Pick == null && !TopCardOpen;
             // the search: letters come as text (TextInput below), Backspace takes one off, Esc ends it; the arrows and Enter still move and play
             if (v.Query != null && free)
             {
@@ -197,7 +197,7 @@ public sealed partial class LibraryWindow : Window
             if (ScreenKeys.On is { } sk) { sk.TextIn(e); return; }
             if (FilePick.On != null) return;
             if (FindType(e.Text)) { e.Handled = true; return; }   // (a name written in «الغلاف غلط؟»: LibraryCoverFind.cs)
-            if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]) || running != null || v.Busy != null || v.MenuOpen || v.InPage || settingsShown || v.Pick != null) return;
+            if (string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]) || running != null || v.Busy != null || v.MenuOpen || v.InPage || settingsShown || v.Pick != null || TopCardOpen) return;
             if (v.Query != null) { SetQuery(v.Query + e.Text); e.Handled = true; }
             else if (e.Text == "/") { KeysUsed(true); StartSearch(); e.Handled = true; }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
@@ -396,7 +396,7 @@ public sealed partial class LibraryWindow : Window
             if (k == 'J') { FakeGame(); return; }
             if (k is 'T' or 'G' or 'N') { if (k == 'T') SwitchLook(); else if (k == 'G') SwitchLanguage(); else SwitchSound(); return; }   // (a test: the quick switches, as Ctrl+T / Ctrl+L)
             if (ScreenKeys.On is { } sk) { sk.Press(k switch { 'U' => "up", 'D' => "down", 'L' => "left", 'R' => "right", 'A' => "a", 'B' => "b", 'X' => "x", 'Y' => "y", 'M' => "start", '[' => "l1", ']' => "r1", _ => "" }); return; }
-            if (settingsShown) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
+            if (settingsShown && !TopCardOpen) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
             if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
             if (k is '+' or '-' or 'Z' or 'z') { if (running == null && v.Busy == null) { KeysUsed(true); if (k is 'Z' or 'z') CtrlWheel(k == 'Z' ? 1 : -1); else CoverStep(k == '+' ? 1 : -1); } return; }   // (a test: Ctrl + / -, Ctrl + the wheel up / down)
             int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, '3' => Pads.R3, 'P' => Pads.L3, 'S' => Pads.Back, '{' => PadL2, '}' => PadR2, _ => -1 };
@@ -418,6 +418,7 @@ public sealed partial class LibraryWindow : Window
         if (SizePanel.On is { } sz) { sz.Press(b); return; }   // (bigger or smaller: SizePanel.cs)
         lastPress = DateTime.Now;   // (Settings made ahead only when nothing is pressed: LibrarySettings.cs)
         if (v.TipQuiet >= 0) { v.TipQuiet = -1; v.InvalidateVisual(); }   // (a key: the tips show again)
+        if (TopCardPress(b)) return;   // (a card of the top bar is down: LibraryTopCard.cs)
         if (settingsTop && settingsShown) { if (b == Pads.Back) OpenSize(); else SettingsTopPress(b); return; }   // (up from Settings to the window's bar: LibrarySettings.cs)
         if (GameHeld) { HoldPress(b); return; }   // (a game waiting for the start's jobs: only ○ to let it go, LibraryJobs.cs)
         if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
@@ -441,9 +442,9 @@ public sealed partial class LibraryWindow : Window
         if (b == Pads.Start) { OpenMenu(); v.InvalidateVisual(); return; }
         if (b == Pads.L3 && v.Query != null && !v.InPage) { SearchKeys(); return; }   // (the search open: its words again)
         if (b == Pads.L3 && !v.InPage) { PickGame(); return; }   // («اختر لي لعبة»: LibraryPick.cs)
-        if (b == Pads.R3 && !v.InPage) { NextLook(); return; }   // (the next view: LibraryViews.cs)
+        if (b == Pads.R3 && !v.InPage) { NextLook(); TopCardGlance(); return; }   // (the next view at once, its card for a moment: LibraryViews.cs, LibraryTopCard.cs)
         if (b is PadL2 or PadR2) { if (v.InGames && !v.InPage && v.Query == null) CoverStep(b == PadR2 ? 1 : -1); return; }   // (the grid's covers' size; nothing elsewhere)
-        if (!v.InGames) { if (!ShelvesPress(b, Side, Across)) SystemsPress(b, Side, Across); }   // (the strip and its games: Systems.cs; the shelves and the wheel: LibraryViews.cs)
+        if (!v.InGames) { if (!TopFromSystems(b) && !ShelvesPress(b, Side, Across)) SystemsPress(b, Side, Across); }   // (the strip and its games: Systems.cs; the shelves and the wheel: LibraryViews.cs)
         else if (v.InPage)
         {
             PagePress(b, Side, s);   // (GamePagePress.cs)
@@ -606,8 +607,8 @@ public sealed partial class LibraryWindow : Window
         Add(M.Size, Lang.Tr("تكبير وتصغير: ", "Bigger or smaller: ") + SizePanel.Percent(Ds.NowPercent(Ds.TopPercent(ClientSize.Width, ClientSize.Height, v.Handheld))));   // (▣ / F3: the panel, LibraryQuick.cs)
         Add(M.Covers, Lang.Tr("حجم الأغلفة: ", "Cover size: ") + LibraryView.CoverName(v.CoverSize), v.Look == "grid" && v.InGames);   // (✕: the next size, round; the grid's only)
         if (Videos.Any(v.Systems)) Add(M.Sound, Lang.Tr("صوت الفيديوهات: ", "Videos' sound: ") + (Videos.Sound ? Lang.Tr("شغّال", "on") : Lang.Tr("مطفي", "off")), Videos.On);   // (only for someone who has videos)
-        Add(M.Theme, v.Th.Id.EndsWith("-light") ? Lang.Tr("الوضع الداكن", "Dark look") : Lang.Tr("الوضع الفاتح", "Light look"));   // (as the top bar's button, Ctrl+T)
-        Add(M.Language, Lang.Tr("English", "العربية"));   // (in the other language's own words, as the top bar's button, Ctrl+L)
+        Add(M.Theme, v.Th.Id.EndsWith("-light") ? Lang.Tr("الوضع الداكن", "Dark look") : Lang.Tr("الوضع الفاتح", "Light look"));   // (as the logo's card, Ctrl+T)
+        Add(M.Language, Lang.Tr("English", "العربية"));   // (in the other language's own words; Ctrl+L)
         if (!App.FromSteam) Add(M.Window, v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window"));   // (the top bar's button with a controller; F11 on the keyboard)
     }
     /// from line i the first one that does something, going by step (round)
@@ -872,7 +873,8 @@ public sealed partial class LibraryWindow : Window
         // (the buttons' pictures: of the controller in use now, also one that was connected after the start)
         if (Arg("--prompts") is { Length: > 0 } ps) Prompts.Set = ps; else if (!NoPads && Pads.List.Count > 0) Prompts.Set = Pads.PromptSet(Pads.LeaderPad());
         var fav = v.CurGame is { Favorite: true } ? Lang.Tr("شيلها من المفضلة", "Unfavourite") : Lang.Tr("المفضلة", "Favourite");
-        v.Help = !v.MenuOpen && v.StateHelp() is { } sh ? sh   // (a state: only what works now, LibraryStates.cs)
+        v.Help = TopCardOpen ? new() { (v.TopCard == "view" ? LeftRight : "▲ ▼", Lang.Tr("تنقّل", "Move")), ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")) }
+            : !v.MenuOpen && v.StateHelp() is { } sh ? sh   // (a state: only what works now, LibraryStates.cs)
             : v.MenuOpen ? new() { ("✕", Lang.Tr("اختر", "Select")), ("○", Lang.Tr("رجوع", "Back")) }
             : !v.InGames && v.SysZone == 1 ? new() { ("✕", Lang.Tr("افتح", "Open")), ("○", Lang.Tr("رجوع", "Back")) }
             : !v.InGames ? new() { ("✕", Lang.Tr("افتح", "Open")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("☰", Lang.Tr("القائمة", "Menu")) }
@@ -884,7 +886,7 @@ public sealed partial class LibraryWindow : Window
             // the row, as the mockup: L1 on the left, R1 on the right as on the controller (an Arabic bar is laid from the right: R1 first)
             : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("إعدادات اللعبة", "Game settings")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("[F11]", v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) }
             : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("إعدادات اللعبة", "Game settings")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("☰", Lang.Tr("القائمة", "Menu")) };
-        bool rowBar = (v.InGames || v.SysZone == 0) && !v.InPage && !v.MenuOpen && v.Query == null;
+        bool rowBar = !TopCardOpen && (v.InGames || v.SysZone == 0) && !v.InPage && !v.MenuOpen && v.Query == null;
         // the grid: its covers' size after the view (L2 / R2; Ctrl - / + on the keyboard); the bar leaves it out when it has no room for it
         // (LibraryView.HelpBar: measured there. It was never shown under 1400 wide: a TV with the desktop's scale at 150% or more)
         if (rowBar && v.InGames && v.Look == "grid" && v.Area == LibraryView.Zone.Row && v.StateHelp() == null && v.Help.FindIndex(h => h.button == "R3") is >= 0 and var r3)

@@ -1,4 +1,4 @@
-// The top bar's two quick switches (LibraryTop.cs TopTheme / TopLang), Ctrl+T / Ctrl+L and the ☰ menu's rows: dark ⇄ light and
+// The two quick switches: rows of the logo's card in the top bar (LibraryTopCard.cs), Ctrl+T / Ctrl+L and the ☰ menu's rows: dark ⇄ light and
 // Arabic ⇄ English at once, in place (no new program, Settings made again on the same section). Kept in the same files Settings > Look
 // keeps them in (Theme.LookFile, Tools/language.txt), so Settings shows the same choice. A test picture (--offscreen / --shot) never
 // writes the look's file (it is this PC's own, outside the test's folder); the language goes to the test's own root.
@@ -47,7 +47,7 @@ public sealed partial class LibraryWindow
         Ui.Log($"library: language switched to {code} (quick button)");
     }
 
-    /// the videos' sound off / on: the bar's button, Ctrl+M, Select + □ (the panel of sizes is open while Select is held: SizePanel.cs), the ☰ menu
+    /// the videos' sound off / on: the button on the video, Ctrl+M, Select + □ (the panel of sizes is open while Select is held: SizePanel.cs), the ☰ menu
     void SwitchSound()
     {
         if (!Videos.Any(v.Systems)) return;
@@ -68,7 +68,8 @@ public sealed partial class LibraryWindow
     /// «تكبير وتصغير» over whatever is shown (▣, F3, the menu's row): every press shows at once, kept when the panel closes (SizePanel.cs)
     bool OpenSize()
     {
-        if (SizePanel.On != null || ScreenKeys.On != null || running != null || v.Busy != null || Starting || card.Asking || GameHeld || WhoOpen || JoinOpen || CoverOpen || v.Pick != null) return false;
+        if (SizePanel.On != null || ScreenKeys.On != null || running != null || v.Busy != null || Starting || card.Asking || GameHeld || WhoOpen || JoinOpen || CoverOpen || v.Pick != null || TopCardOpen) return false;
+        if (v.TopCard != null) HideTopCard();
         if (v.MenuOpen) CloseMenu();
         int top = Ds.TopPercent(ClientSize.Width, ClientSize.Height, v.Handheld);
         var fit = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; fit.Tick += (_, _) => { fit.Stop(); sView?.Resized(); };

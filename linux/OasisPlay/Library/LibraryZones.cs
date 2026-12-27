@@ -1,5 +1,5 @@
 // The arrows (and the d-pad) over the whole games screen, not only the row: Up from the row goes to the chips (the systems), Up
-// again to the top bar (Settings, the search, the player, refresh, the window's buttons); Down from the row goes to Play and the
+// again to the top bar (the logo, Settings, the search, the view, the player, the window's buttons); Down from the row goes to Play and the
 // round buttons under it. Left / Right along each one as it is seen on the screen, ✕ / Enter presses, ○ / Esc back to the games.
 // What is where comes from the last picture drawn (LibraryView.Spots), so the order is always the one on the screen.
 using Zone = OasisPlay.Library.LibraryView.Zone;
@@ -20,13 +20,13 @@ public sealed partial class LibraryWindow
             case Zone.Chips:
                 // (the same way the shoulders go: in Arabic the next one is on the left)
                 if (side(b) != 0) { NextSystem(side(b)); v.AreaCode = v.Sys; }
-                else if (b == Pads.Up && Along(Zone.Top) is { Count: > 0 } top) To(Zone.Top, top.Contains(LibraryView.TopSettings) ? LibraryView.TopSettings : top[Lang.En ? 0 : ^1]);   // (Settings, else the start side's first)
+                else if (b == Pads.Up && Along(Zone.Top).Count > 0) ToTop();
                 else if (b is Pads.Down or Pads.South or Pads.East) To(Zone.Row, 0);
                 return;
             case Zone.Top:
                 if (b is Pads.Left or Pads.Right) Step(Zone.Top, b == Pads.Right ? 1 : -1, LibraryView.TopSettings);
-                else if (b == Pads.Down) To(Zone.Chips, v.Sys);
-                else if (b == Pads.East) To(Zone.Row, 0);
+                else if (b == Pads.Down && v.InGames) To(Zone.Chips, v.Sys);
+                else if (b is Pads.Down or Pads.East) To(Zone.Row, 0);   // (the systems' own screens have no chips)
                 else if (b == Pads.South)
                 {
                     int code = v.AreaCode;
@@ -49,6 +49,8 @@ public sealed partial class LibraryWindow
         }
     }
 
+    /// up into the top bar: on Settings, else the start side's first
+    void ToTop() { var top = Along(Zone.Top); To(Zone.Top, top.Contains(LibraryView.TopSettings) ? LibraryView.TopSettings : top[Lang.En ? 0 : ^1]); }
     void To(Zone z, int code) { v.Area = z; v.AreaCode = code; SetHelp(); }
 
     /// the codes of a zone from left to right on the screen

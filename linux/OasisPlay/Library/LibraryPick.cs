@@ -96,7 +96,7 @@ public sealed partial class LibraryWindow
     {
         if (running != null || v.Busy != null || v.Systems.Count == 0 || v.Alert != null || settingsShown) return;
         var (games, from, all) = PickScope(); if (games.Count == 0) return;
-        if (updCard.IsVisible) HideUpdates();
+        HideTopCard(); if (updCard.IsVisible) HideUpdates();
         v.MenuOpen = false; pickAll = all; pickBag.Clear(); pickBag.AddRange(games);
         for (int i = pickBag.Count - 1; i > 0; i--) { int j = pickRnd.Next(i + 1); (pickBag[i], pickBag[j]) = (pickBag[j], pickBag[i]); }
         if (!all && v.CurGame is { } cur && pickBag.Count > 1 && pickBag[^1] == cur) (pickBag[0], pickBag[^1]) = (pickBag[^1], pickBag[0]);

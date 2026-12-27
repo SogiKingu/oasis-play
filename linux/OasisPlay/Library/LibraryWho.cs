@@ -128,7 +128,7 @@ public sealed partial class LibraryWindow
 
     void ShowWho()
     {
-        if (updCard.IsVisible) HideUpdates();
+        HideTopCard(); if (updCard.IsVisible) HideUpdates();
         whoCodeFor = null; whoCode.Clear(); whoWrong = false; whoSaid = null;
         var (_, cur, list) = Players.Load(); var here = list.Where(p => p.where != "online").ToList();
         whoSel = Math.Max(0, here.FindIndex(p => p.id == (Players.AccountsOn() ? cur : "main")));

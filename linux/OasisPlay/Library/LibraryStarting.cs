@@ -94,7 +94,7 @@ public sealed partial class LibraryWindow
             Lang.Tr($"النسخة {up.ver} جاهزة{(have != "" ? $" (عندك {have})" : "")}.", $"Version {up.ver} is ready{(have != "" ? $" (you have {have})" : "")}."),
             up.notes,
             new[] { (Lang.Tr("حدّث الحين", "Update now"), Lang.Tr("دقيقة تقريباً: يتحمّل ويتثبّت ويفتح من جديد. ألعابك وملفات الحفظ ما تتأثر.", "About a minute, then it opens again. Your games and saves stay.")),
-                    (Lang.Tr("كمّل بدون تحديث", "Go on without it"), line ? Lang.Tr("تقدر تحدّث بعدين من «تحديث جاهز» فوق.", "You can update later from \"Update ready\" at the top.") : Lang.Tr("نسألك مرة ثانية الجاية اللي تفتح فيها Oasis Play.", "We ask again the next time you open Oasis Play.")) });
+                    (Lang.Tr("كمّل بدون تحديث", "Go on without it"), line ? Lang.Tr("تقدر تحدّث بعدين من «التحديثات» لما تضغط الشعار فوق.", "You can update later: click the logo at the top, then Updates.") : Lang.Tr("نسألك مرة ثانية الجاية اللي تفتح فيها Oasis Play.", "We ask again the next time you open Oasis Play.")) });
     }
     void Answer(string a)
     {

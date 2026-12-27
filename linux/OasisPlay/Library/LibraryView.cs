@@ -197,7 +197,7 @@ public sealed partial class LibraryView : Control
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Timing.Once("library: first frame drawn");
         Images.NewFrame(); if (CardTidy) { CardTidy = false; dc.Custom(new Mem.CardTidy()); }   // (a game over the browser: LibraryWindow.Rest)
-        FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear(); MoreFrames = false; vidAsked = false;
+        FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear(); MoreFrames = false; vidAsked = false; soundOn = null;
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         Unit = H / Ds.Unit(W, H, Handheld);   // (the one unit of every screen: Design.cs)
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));
@@ -217,7 +217,7 @@ public sealed partial class LibraryView : Control
                 : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, H * 0.94), 1, true);
         }
         else Moved(dc, () => Own(dc));   // (in its move when it has just come: LibraryMotion.cs)
-        DrawOffline(dc);   // (no internet: a line under the top bar)
+        SoundMark(dc); DrawOffline(dc);   // (the sound's button on the video that plays: LibraryVideo.cs; no internet: a line under the top bar)
         if (Pick == null && Alert == null) Tips(dc); else tips.Clear();   // (the labels of the buttons the mouse or the arrows are on, over the chips)
         Cards(dc); MenuMove(dc);
         HelpBar(dc);

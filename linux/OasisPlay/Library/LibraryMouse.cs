@@ -96,7 +96,7 @@ public sealed partial class LibraryWindow
     void Click(Point p, bool twice)
     {
         var hit = v.HitAt(p); RowAgain();   // (the arrows start from the games' row again)
-        if (updCard.IsVisible && hit is not { kind: Hit.Top, i: LibraryView.TopRefresh }) HideUpdates();   // (a click outside the updates' card puts it away)
+        if (updCard.IsVisible && hit is not { kind: Hit.Top, i: LibraryView.TopBrand }) HideUpdates();   // (a click outside the updates' card puts it away)
         if (v.MenuOpen && hit is not { kind: Hit.Menu or Hit.MenuPanel or Hit.Button }) { Press(Pads.East); return; }   // (outside the menu: it closes)
         if (hit is not { } h)
         {
@@ -148,9 +148,7 @@ public sealed partial class LibraryWindow
     {
         // Settings shown: the player and the update button open their sections there (a new version waiting still goes in at once)
         if (settingsShown && code == LibraryView.TopPlayers) { sView?.GoTo("players"); return; }
-        if (code == LibraryView.TopTheme) { SwitchLook(); return; }   // (the quick switches: the same in Games and Settings, LibraryQuick.cs)
-        if (code == LibraryView.TopLang) { SwitchLanguage(); return; }
-        if (settingsShown && code is not (LibraryView.TopGames or LibraryView.TopMin or LibraryView.TopMax or LibraryView.TopClose or LibraryView.TopWindow or LibraryView.TopRefresh)) return;
+        if (settingsShown && code is not (LibraryView.TopGames or LibraryView.TopMin or LibraryView.TopMax or LibraryView.TopClose or LibraryView.TopWindow or LibraryView.TopBrand)) return;
         switch (code)
         {
             case LibraryView.TopGames: if (settingsShown) HideSettings(false); else if (v.InPage) LeavePage(); break;
@@ -160,16 +158,14 @@ public sealed partial class LibraryWindow
             case LibraryView.TopSound: SwitchSound(); break;   // (LibraryQuick.cs)
             case LibraryView.TopFriends: ShowFriends(); break;   // (LibraryFriends.cs)
             case LibraryView.TopPick: PickGame(); break;   // («اختر لي لعبة»: LibraryPick.cs)
-            case LibraryView.TopRefresh: ToggleUpdates(); break;   // (the updates' card, the same in Games and Settings: LibraryUpdates.cs)
+            case LibraryView.TopBrand: if (updCard.IsVisible) HideUpdates(); else ShowTopCard("brand"); break;   // (the logo: Oasis Play's own card, the same in Games and Settings: LibraryTopCard.cs)
+            case LibraryView.TopView: ShowTopCard("view"); break;   // (the views and the covers' size)
             case LibraryView.TopWindow: ToggleWindow(); break;
             case LibraryView.TopMin: WindowState = WindowState.Minimized; break;
             case LibraryView.TopMax: MaxWindow(); break;
             case LibraryView.TopClose: Close(); break;
             case LibraryView.TopUpdate: ShowUpdateAsk(); break;   // (a new Oasis Play: the question, LibraryJobs.cs)
             case LibraryView.TopNote: NoteClick(); break;   // (a notice: what it says, or away)
-            case >= LibraryView.TopLook and < LibraryView.TopLook + 5: if (code - LibraryView.TopLook < LibraryView.Looks.Length) SetLook(LibraryView.Looks[code - LibraryView.TopLook]); break;
-            case LibraryView.TopCoverLess: CoverStep(-1); break;   // (the grid's - / + beside the views)
-            case LibraryView.TopCoverMore: CoverStep(1); break;
             case LibraryView.TopSort: v.SortBy = (v.SortBy + 1) % LibraryView.SortNames.Length; v.ListChanged(); v.Game = 0; v.GamePos = v.GameTarget(); break;
         }
         v.InvalidateVisual();

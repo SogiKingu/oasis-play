@@ -10,7 +10,7 @@ namespace OasisPlay.Library;
 
 public sealed partial class LibraryView
 {
-    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopRefresh = 4, TopWindow = 5, TopSort = 6, TopMin = 7, TopMax = 8, TopClose = 9, TopGames = 10, TopUpdate = 11, TopNote = 12, TopTheme = 13, TopLang = 14, TopCoverLess = 15, TopCoverMore = 16;
+    public const int TopSettings = 1, TopPlayers = 2, TopSearch = 3, TopWindow = 5, TopSort = 6, TopMin = 7, TopMax = 8, TopClose = 9, TopGames = 10, TopUpdate = 11, TopNote = 12, TopBrand = 13, TopView = 14;
     public bool Maximized;
     public string PlayerName = "";
     public bool Windowed, UpdateWaiting;
@@ -44,7 +44,7 @@ public sealed partial class LibraryView
     /// the mouse over a spot: the same ring, lighter
     void FocusRing(DrawingContext dc)
     {
-        if (moving) return;   // (LibraryMotion.cs: it stands still, drawn after)
+        if (moving || TopCard != null && !CardGlance) return;   // (LibraryMotion.cs: it stands still, drawn after; a card of the bar down: the ring is in it)
         foreach (var (box, zone, code, corner) in Spots)
             if (Hover == 10000 + code && zone == Zone.Top && !(Area == zone && AreaCode == code)) Ring(dc, box, corner, Ds.RingHover);
         if (Area == Zone.Row) { ringTo = default; return; }
@@ -95,16 +95,17 @@ public sealed partial class LibraryView
     public static readonly string[] Looks = { "row", "grid", "stage", "shelves", "wheel" };
     public static readonly string[] Hidden = { };
     public static string LookName(string k) => k switch { "grid" => Lang.Tr("شبكة", "Grid"), "stage" => Lang.Tr("منصة", "Stage"), "shelves" => Lang.Tr("رفوف", "Shelves"), "wheel" => Lang.Tr("عجلة", "Wheel"), _ => Lang.Tr("صف", "Row") };
-    public const int TopLook = 20;   // (TopLook + the view's place in Looks)
     public string Look = "row";
     /// the systems come first in this view (their own screen, a system's games open from it)
     public bool SystemsLook => Look is "stage" or "shelves" or "wheel";
-    /// the update button's dot: something to put in (Oasis Play or an emulator); UpdOpen: its card is down
+    /// the logo's dot: something to put in (Oasis Play or an emulator); UpdOpen: the updates' card is down (LibraryUpdates.cs)
     public bool UpdateDot => UpdateWaiting || NewVersion != null || EmuWaiting.Count > 0;
     public string? NewVersion; public List<string> EmuWaiting = new(); public bool UpdOpen;
-    /// where the update button is (as drawn last): its card drops under it
-    public Rect UpdButton;
 
+    // the bar: every button with what it belongs to (0.33; before, 16 round buttons in a row). The logo: Oasis Play itself (the updates,
+    // what is new, the look, the language, a problem, exit); Games / Settings: where you are; the search with the dice in it, and the view
+    // beside it: the games; the friends and the player: you; then the window's own marks. The order is in the bar at the bottom, the
+    // videos' sound on the video itself (LibraryVideo.cs). The logo's and the view's cards: LibraryTopCard.cs.
     void TopBar(DrawingContext dc)
     {
         if (moving) return;
@@ -112,21 +113,30 @@ public sealed partial class LibraryView
         var bar = new Rect(0, 0, W, bh * U);
         dc.DrawRectangle(Br(A(Th.Background, 0.55)), null, bar);
         dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, new Rect(0, bar.Bottom - Math.Max(1, U), W, Math.Max(1, U)));
-        // the brand: the app's icon (a night sky on the dark look, a day sky on the light one), our wordmark beside it (light letters on
-        // the dark look, ink on the light one: Ds.Wordmark, drawn from its big bitmap with high quality: sharp on 4K), the version under it
+        // a round button: its mark, a dot (somebody asks), its name under it when the mouse or the arrows are on it
+        void Round(Rect b, int code, string glyph, string tip, bool dot = false)
+        {
+            bool on = TopOn(code);
+            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), b.Center, rr, rr);
+            IconAt(dc, glyph, Ds.IconM * U, Th.Text, b.Center); if (dot) RedDot(dc, new Point(b.Right - 7 * U, b.Y + 7 * U));
+            Hit(b, HitKind.Top, code); Spot(b, Zone.Top, code, rr); if (on) Tip(dc, tip, b, false);
+        }
+        // the logo: the app's icon (a night sky on the dark look, a day sky on the light one), our wordmark beside it (light letters on
+        // the dark look, ink on the light one: Ds.Wordmark, drawn from its big bitmap with high quality: sharp on 4K), and a small arrow:
+        // one button, its card drops under it; a dot: something to put in (a new Oasis Play, an emulator's new version)
         var bf = Day ? "brand-day" : "brand-night";
         if (brandOf != bf) { brandOf = bf; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{bf}.webp"))); } catch { brand = null; } }
-        double icS = 52, icY = (bh - icS) / 2; var ic = S(30, icY, icS, icS);
+        double icS = 52, icY = (bh - icS) / 2, mx = 30 + icS + 14, mh = 24; var wm = Ds.Wordmark(Day);
+        double mw = wm != null ? mh * wm.Size.Width / wm.Size.Height : 120, brandEnd = mx + Math.Max(mw, 120) + 36;
+        BrandBox = S(22, (bh - 60) / 2, brandEnd - 22, 60); bool bon = TopOn(TopBrand) || TopCard is "brand" or "report" || UpdOpen;
+        if (bon) dc.DrawRectangle(Br(A(Th.Text, 0.07)), Ds.Pen(Br(Th.Selected), Math.Max(1, 1.5 * U)), BrandBox, 18 * U, 18 * U);
+        var ic = S(30, icY, icS, icS);
         if (brand != null) using (dc.PushClip(new RoundedRect(ic, 12 * U))) dc.DrawImage(brand, new Rect(brand.Size), ic);
-        double mx = 30 + icS + 14, mh = 24, brandEnd = mx + 150;
-        if (Ds.Wordmark(Day) is { } wm)
-        {
-            double mw = mh * wm.Size.Width / wm.Size.Height; brandEnd = mx + Math.Max(mw, 120);
-            dc.DrawImage(wm, new Rect(wm.Size), S(mx, icY + 1, mw, mh));
-        }
-        else Line(dc, "Oasis Play", 22 * UT, Th.Text, S(mx, icY - 2, 200, 30), Bold);
-        Line(dc, Version + "  ·  " + (OperatingSystem.IsWindows() ? Lang.Tr("ويندوز", "Windows") : Lang.Tr("لينكس", "Linux")), Ds.Caption * UT, Th.Text2, S(mx, icY + mh + 6, Math.Max(brandEnd - mx, 160), 22), Medium);
-        double startEnd = brandEnd + 28;
+        if (wm != null) dc.DrawImage(wm, new Rect(wm.Size), S(mx, (bh - mh) / 2, mw, mh)); else Line(dc, "Oasis Play", 22 * UT, Th.Text, S(mx, (bh - 30) / 2, 200, 30), Bold);
+        Chevron(dc, S(brandEnd - 28, (bh - 20) / 2, 20, 20).Center);
+        if (UpdateDot) RedDot(dc, new Point(Rtl ? ic.X + 3 * U : ic.Right - 3 * U, ic.Y + 4 * U));
+        Hit(BrandBox, HitKind.Top, TopBrand); Spot(BrandBox, Zone.Top, TopBrand, 18 * U);
+        double startEnd = brandEnd + (Compact ? 12 : 18);
 
         // Games (here) and Settings: the chosen one in the sand gradient (Ds.AccGrad), as every chosen button
         if (!LibData.KidsOnly)
@@ -141,140 +151,53 @@ public sealed partial class LibraryView
             Labelled(dc, "\uf013", Lang.Tr("الإعدادات", "Settings"), sets, SettingsOn ? Ds.AccInkColor : Th.Text2, SettingsOn ? Bold : Medium);
             if (SettingsOn) { Hit(games, HitKind.Top, TopGames); Spot(games, Zone.Top, TopGames, ih / 2 * U); }   // (the arrows reach it from Settings too: up at their top, LibrarySettings.cs)
             else { Hit(sets, HitKind.Top, TopSettings); Spot(sets, Zone.Top, TopSettings, ih / 2 * U); if (InPage) Hit(games, HitKind.Top, TopGames); }   // (a game's page: a click on Games goes back to them)
-            startEnd += gw + sw2 + 12 + 24;
+            startEnd += gw + sw2 + 12;
         }
 
-        // the end side: the window's buttons, full screen / window, the updates, the player
-        double x = 30;
-        // a window: its own small buttons at the far end, as Lichii draws them: 34-unit rounded squares (corner 8) 4 apart, no
-        // background until the mouse is over one (a faint fill; close: red with a white mark); thin line marks (minus, square,
-        // two squares when maximized, an x). The bar's empty places move the window.
-        if (Windowed)
+        // the end side: the window's marks, as Lichii draws them: 34-unit rounded squares (corner 8) 4 apart, no background until the
+        // mouse is over one (a faint fill; close: red with a white mark); thin line marks (an x, a square, two squares when maximized, a
+        // minus), and full screen beside them (F11, the menu's row and Settings > Look do the same; remembered, LibraryWindow.SaveFull).
+        // Full screen: only its own mark, bigger (a finger). The bar's empty places move the window.
+        double x = Windowed ? 30 : 24;
+        foreach (var code in Windowed ? new[] { TopClose, TopMax, TopMin, TopWindow } : new[] { TopWindow })
         {
-            double wy = (bh - 34) / 2;
-            foreach (var code in new[] { TopClose, TopMax, TopMin })
-            {
-                var b = E(x, wy, 34, 34); bool hov = TopOn(code); x += 38;
-                if (hov) dc.DrawRectangle(Br(code == TopClose ? Color.Parse(Day ? "#A62C35" : "#E5484D") : A(Th.Text, 0.08)), null, b, 8 * U, 8 * U);
-                var ink = hov ? (code == TopClose ? Colors.White : Th.Text) : A(Th.Text, 0.72);
-                var pen = Ds.Pen(Br(ink), Math.Max(1, 1.5 * U), lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round); var c = b.Center; double h = 6 * U;
-                if (code == TopMin) dc.DrawLine(pen, new Point(c.X - h, c.Y), new Point(c.X + h, c.Y));
-                else if (code == TopClose) { dc.DrawLine(pen, new Point(c.X - h, c.Y - h), new Point(c.X + h, c.Y + h)); dc.DrawLine(pen, new Point(c.X + h, c.Y - h), new Point(c.X - h, c.Y + h)); }
-                else if (!Maximized) dc.DrawRectangle(null, pen, new Rect(c.X - 5.5 * U, c.Y - 5.5 * U, 11 * U, 11 * U), 1.5 * U, 1.5 * U);
-                else
-                {
-                    dc.DrawRectangle(null, pen, new Rect(c.X - 6 * U, c.Y - 3.5 * U, 9.5 * U, 9.5 * U), 1.5 * U, 1.5 * U);
-                    dc.DrawLine(pen, new Point(c.X - 3 * U, c.Y - 6.5 * U), new Point(c.X + 6.5 * U, c.Y - 6.5 * U));
-                    dc.DrawLine(pen, new Point(c.X + 6.5 * U, c.Y - 6.5 * U), new Point(c.X + 6.5 * U, c.Y + 3 * U));
-                }
-                Hit(b, HitKind.Top, code); Spot(b, Zone.Top, code, 8 * U);
-                if (hov) Tip(dc, code == TopClose ? Lang.Tr("اقفل", "Close") : code == TopMin ? Lang.Tr("صغّر النافذة", "Minimise") : Maximized ? Lang.Tr("رجّع حجم النافذة", "Restore") : Lang.Tr("كبّر النافذة", "Maximise"), b, false);
-            }
-            var sep = E(x + 4, (bh - 32) / 2, 1.5, 32); dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, sep); x += 22;
-        }
-        // full screen / a window: the mockups' sand outline pill (F11, the menu's row and Settings > Look do the same; remembered,
-        // LibraryWindow.SaveFull); a handheld or a narrow window: a round button with the same mark
-        {
-            bool won = TopOn(TopWindow); var ink = AccText; var glyph = Windowed ? "\uf065" : "\uf066";
-            var word = Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window");
-            if (Compact)
-            {
-                var wb = E(x, py, ph, ph); x += ph + 12;
-                dc.DrawEllipse(won ? Br(A(ink, 0.14)) : null, Ds.Pen(Br(A(ink, 0.75)), Math.Max(1, 1.5 * U)), wb.Center, rr, rr);
-                IconAt(dc, glyph, Ds.IconM * U, ink, wb.Center);
-                Hit(wb, HitKind.Top, TopWindow); Spot(wb, Zone.Top, TopWindow, rr);
-                if (won) Tip(dc, word, wb, false);
-            }
+            double s = Windowed ? 34 : ph; var b = E(x, (bh - s) / 2, s, s); bool hov = TopOn(code); x += s + 4;
+            if (hov) dc.DrawRectangle(Br(code == TopClose ? Color.Parse(Day ? "#A62C35" : "#E5484D") : A(Th.Text, 0.08)), null, b, 8 * U, 8 * U);
+            var ink = hov ? (code == TopClose ? Colors.White : Th.Text) : A(Th.Text, 0.72);
+            var pen = Ds.Pen(Br(ink), Math.Max(1, 1.5 * U), lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round); var c = b.Center; double h = 6 * U;
+            if (code == TopMin) dc.DrawLine(pen, new Point(c.X - h, c.Y), new Point(c.X + h, c.Y));
+            else if (code == TopClose) { dc.DrawLine(pen, new Point(c.X - h, c.Y - h), new Point(c.X + h, c.Y + h)); dc.DrawLine(pen, new Point(c.X + h, c.Y - h), new Point(c.X - h, c.Y + h)); }
+            else if (code == TopWindow) IconAt(dc, Windowed ? "\uf065" : "\uf066", (Windowed ? 14 : Ds.IconM) * U, ink, c);
+            else if (!Maximized) dc.DrawRectangle(null, pen, new Rect(c.X - 5.5 * U, c.Y - 5.5 * U, 11 * U, 11 * U), 1.5 * U, 1.5 * U);
             else
             {
-                var wt = T(word, Ds.TopText * UT, ink, 0, 1, Medium); var wi = Icon(glyph, Ds.IconM * U, ink);
-                double ww = (wt.Width + wi.Width) / U + 56; var wb = E(x, py, ww, ph); x += ww + 14;
-                dc.DrawRectangle(won ? Br(A(ink, 0.14)) : null, Ds.Pen(Br(A(ink, 0.75)), Math.Max(1, 1.5 * U)), wb, rr, rr);
-                // (the mark first, then the word: on the right of it in Arabic, as the mockup draws it)
-                double ix = Rtl ? wb.Right - 20 * U - wi.Width : wb.X + 20 * U, tx = Rtl ? ix - 10 * U - wt.Width : ix + wi.Width + 10 * U;
-                dc.DrawText(wi, new Point(ix, wb.Center.Y - wi.Height / 2)); dc.DrawText(wt, new Point(tx, wb.Center.Y - wt.Height / 2));
-                Hit(wb, HitKind.Top, TopWindow); Spot(wb, Zone.Top, TopWindow, rr);
+                dc.DrawRectangle(null, pen, new Rect(c.X - 6 * U, c.Y - 3.5 * U, 9.5 * U, 9.5 * U), 1.5 * U, 1.5 * U);
+                dc.DrawLine(pen, new Point(c.X - 3 * U, c.Y - 6.5 * U), new Point(c.X + 6.5 * U, c.Y - 6.5 * U));
+                dc.DrawLine(pen, new Point(c.X + 6.5 * U, c.Y - 6.5 * U), new Point(c.X + 6.5 * U, c.Y + 3 * U));
             }
+            Hit(b, HitKind.Top, code); Spot(b, Zone.Top, code, 8 * U);
+            if (hov) Tip(dc, code switch
+            {
+                TopClose => Lang.Tr("اقفل", "Close"), TopMin => Lang.Tr("صغّر النافذة", "Minimise"),
+                TopMax => Maximized ? Lang.Tr("رجّع حجم النافذة", "Restore") : Lang.Tr("كبّر النافذة", "Maximise"),
+                _ => (Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) + (KeyMode ? " · F11" : "")
+            }, b, false);
         }
-        // the updates: one round button, the same in Games and in Settings: its card drops under it (LibraryWindow.UpdatesCard);
-        // its dot: something to put in (a new Oasis Play, an emulator's new version)
-        {
-            var rb = E(x, py, ph, ph); x += ph + 14; UpdButton = rb; bool on = TopOn(TopRefresh) || UpdOpen;
-            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), rb.Center, rr, rr);
-            IconAt(dc, "\uf2f1", Ds.IconM * U, Th.Text, rb.Center);
-            if (UpdateDot) { var dot = new Point(rb.Right - 7 * U, rb.Y + 7 * U); dc.DrawEllipse(Br(Color.Parse("#E5484D")), Ds.Pen(Br(Th.Background), 2 * U), dot, 7 * U, 7 * U); }
-            Hit(rb, HitKind.Top, TopRefresh); Spot(rb, Zone.Top, TopRefresh, rr);
-            if (TopOn(TopRefresh) && !UpdOpen) Tip(dc, UpdateDot ? Lang.Tr("التحديثات: فيه شي جديد", "Updates: something new") : Lang.Tr("التحديثات", "Updates"), rb, false);
-        }
+        dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, E(x + 4, (bh - 32) / 2, 1.5, 32)); x += Compact ? 18 : 22;
 
-        // the quick switches: dark ⇄ light (the mark of the look it goes to) and Arabic ⇄ English (the other language's letter), round
-        // buttons as the updates' one, the same in Games and Settings (Ctrl+T, Ctrl+L; the ☰ menu; LibraryQuick.cs)
-        foreach (var code in new[] { TopTheme, TopLang })
-        {
-            var qb = E(x, py, ph, ph); x += ph + 10; bool on = TopOn(code);
-            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), qb.Center, rr, rr);
-            if (code == TopTheme) IconAt(dc, Day ? "\uf186" : "\uf185", Ds.IconM * U, Th.Text, qb.Center);
-            else { var lt = T(Lang.En ? "ع" : "EN", (Lang.En ? Ds.TopTab : Ds.TopText) * UT, Th.Text, 0, 1, Bold); dc.DrawText(lt, new Point(qb.Center.X - lt.Width / 2, qb.Center.Y - lt.Height / 2)); }
-            Hit(qb, HitKind.Top, code); Spot(qb, Zone.Top, code, rr);
-            if (on) Tip(dc, code == TopTheme ? (Day ? Lang.Tr("الوضع الداكن", "Dark look") : Lang.Tr("الوضع الفاتح", "Light look")) + (KeyMode ? " · Ctrl+T" : "")
-                : Lang.Tr("English", "العربية") + (KeyMode ? " · Ctrl+L" : ""), qb, false);
-        }
-
-        // the videos' sound off / on, only for someone who has videos (Ctrl+M, Select + □; LibraryQuick.cs)
-        if (!SettingsOn && Videos.On && Videos.Any(Systems))
-        {
-            var mb = E(x, py, ph, ph); x += ph + 10; bool on = TopOn(TopSound), quiet = !Videos.Sound;
-            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), mb.Center, rr, rr);
-            IconAt(dc, quiet ? "\uf6a9" : "\uf028", Ds.IconM * U, quiet ? AccText : Th.Text, mb.Center);
-            Hit(mb, HitKind.Top, TopSound); Spot(mb, Zone.Top, TopSound, rr);
-            if (on) Tip(dc, (quiet ? Lang.Tr("شغّل صوت الفيديوهات", "Videos' sound on") : Lang.Tr("اكتم صوت الفيديوهات", "Mute the videos")) + " · " + (KeyMode ? "Ctrl+M" : "\u2066" + PadWord("Select") + " + " + PadWord("□") + "\u2069"), mb, false);
-        }
-
-        // the friends: two people; a dot when somebody asks or invites (the ☰ menu; LibraryFriends.cs)
-        if (!SettingsOn && FriendsBtn)
-        {
-            var fb = E(x + 4, py, ph, ph); x += ph + 14; bool on = TopOn(TopFriends);
-            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), fb.Center, rr, rr);
-            IconAt(dc, "\uf500", Ds.IconM * U, Th.Text, fb.Center);
-            if (FriendsDot) { var dot = new Point(fb.Right - 7 * U, fb.Y + 7 * U); dc.DrawEllipse(Br(Color.Parse("#E5484D")), Ds.Pen(Br(Th.Background), 2 * U), dot, 7 * U, 7 * U); }
-            Hit(fb, HitKind.Top, TopFriends); Spot(fb, Zone.Top, TopFriends, rr);
-            if (on) Tip(dc, FriendsTip, fb, false);
-        }
-
-        // «اختر لي لعبة»: a dice, round as the others (L3, R on the keyboard, the ☰ menu's first row; LibraryPick.cs)
-        if (!SettingsOn && Systems.Count > 0 && !NoGames)
-        {
-            var db = E(x + 4, py, ph, ph); x += ph + 14; bool on = TopOn(TopPick);
-            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.06)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.12)), Math.Max(1, on ? 1.5 * U : 1)), db.Center, rr, rr);
-            IconAt(dc, "\uf522", Ds.IconM * U, Th.Text, db.Center);
-            Hit(db, HitKind.Top, TopPick); Spot(db, Zone.Top, TopPick, rr);
-            if (on) Tip(dc, Lang.Tr("اختر لي لعبة", "Pick a game for me") + " · " + (KeyMode ? "R" : PadWord("L3")), db, false);
-        }
-
+        // the player: the picture and the name; a handheld or a narrow window: just the picture
         if (PlayerName != "" && Compact)
         {
-            // just the player's picture, round
-            var pb = E(x, py, ph, ph); x += ph + 14;
+            var pb = E(x, py, ph, ph); x += ph + 12;
             dc.DrawEllipse(Ds.AccGrad, null, pb.Center, rr, rr);
             IconAt(dc, "\uf007", Ds.IconM * U, Ds.AccInkColor, pb.Center);
             Hit(pb, HitKind.Top, TopPlayers); Spot(pb, Zone.Top, TopPlayers, rr);
             if (TopOn(TopPlayers)) Tip(dc, PlayerName, pb, false);
         }
-        if (SettingsOn && Compact) return;
-        if (Query == null && Compact)
-        {
-            // the search: a round button (the box opens in its place when typing)
-            var qb = E(x, py, ph, ph); x += ph + 14;
-            dc.DrawEllipse(Br(A(Th.Text, 0.06)), Ds.Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, rr, rr);
-            IconAt(dc, "\uf002", Ds.IconM * U, Th.Text, qb.Center);
-            Hit(qb, HitKind.Top, TopSearch); Spot(qb, Zone.Top, TopSearch, rr);
-            if (TopOn(TopSearch)) Tip(dc, Lang.Tr("ابحث عن لعبة أو جهاز", "Search a game or a system"), qb, false);
-            return;
-        }
-        if (PlayerName != "" && !Compact)
+        else if (PlayerName != "")
         {
             var nt = T(PlayerName, Ds.TopText * UT, Th.Text, 220 * U, 1, Medium); double pw = nt.Width / U + 70;
-            var chip = E(x, py, pw, ph); x += pw + 14;
+            var chip = E(x, py, pw, ph); x += pw + 12;
             dc.DrawRectangle(Br(A(Th.Text, 0.06)), Ds.Pen(Br(A(Th.Text, 0.12)), 1), chip, rr, rr);
             double avS = ph - 14; var av = new Rect(Rtl ? chip.Right - (7 + avS) * U : chip.X + 7 * U, chip.Y + 7 * U, avS * U, avS * U);
             dc.DrawEllipse(Ds.AccGrad, null, av.Center, av.Width / 2, av.Width / 2);
@@ -282,83 +205,50 @@ public sealed partial class LibraryView
             dc.DrawText(nt, new Point(Rtl ? av.X - 10 * U - nt.Width : av.Right + 10 * U, chip.Center.Y - nt.Height / 2));
             Hit(chip, HitKind.Top, TopPlayers); Spot(chip, Zone.Top, TopPlayers, rr);
         }
-        if (SettingsOn) return;
+        if (SettingsOn) { ViewBox = default; return; }
+        // the friends: two people; a dot when somebody asks or invites (the ☰ menu; LibraryFriends.cs)
+        if (FriendsBtn) { Round(E(x, py, ph, ph), TopFriends, "\uf500", FriendsTip, FriendsDot); x += ph + 12; }
 
-        // the views (R3 goes through them): a segmented pill at the end of the room, the chosen one in the sand gradient
-        double endUsed = x + 10, room0 = W / U - startEnd - endUsed;
-        if (room0 > 760 && Systems.Count > 0)
+        // the middle: the search (the dice in its end: a game by its name, or one picked for you) and the view beside it. The box gets
+        // narrower with the window; under its smallest width all three are round buttons, on the end side
+        bool dice = Systems.Count > 0 && !NoGames, view = Systems.Count > 0 && !NoGames, qon = Query != null;
+        string diceTip = Lang.Tr("اختر لي لعبة", "Pick a game for me") + " · " + (KeyMode ? "R" : PadWord("L3")), findTip = Lang.Tr("ابحث عن لعبة أو جهاز", "Search a game or a system");
+        double room = W / U - startEnd - x - 40, word = Looks.Max(k => T(LookName(k), Ds.TopText * UT, Th.Text, 0, 1, Medium).Width) / U;
+        double small = 16 + 36 + 34, big = small + word + 12, vw = !view ? 0 : room - big - 12 >= 380 ? big : small, sw0 = Math.Min(520, room - (vw > 0 ? vw + 12 : 0));
+        if (sw0 < (qon ? 120 : 220))
         {
-            var words = Looks.Select(k => T(LookName(k), Ds.TopText * UT, Th.Text2, 0, 1, Medium)).ToList();
-            var key = KeyMode ? T("V", Ds.Caption * UT, A(Th.Text, 0.6), 0, 1, Bold) : null;
-            double segH = ph - 8, keyW = 34, vw = 8 + keyW + words.Sum(t => t.Width / U + 30);
-            var vb = E(endUsed, py, vw, ph); endUsed += vw + 18;
-            dc.DrawRectangle(Br(A(Th.Text, 0.05)), Ds.Pen(Br(A(Th.Text, 0.09)), 1), vb, rr, rr);
-            // the button that switches them: R3's picture (the controller) or the V key (the keyboard), at the start of the pill
-            double kx = Rtl ? vb.Right - (6 + keyW) * U : vb.X + 6 * U; var kr = new Rect(kx, vb.Y, keyW * U, vb.Height);
-            if (key != null) { var cap = kr.Deflate(new Thickness(5 * U, 12 * U)); dc.DrawRectangle(null, Ds.Pen(Br(A(Th.Text, 0.3)), Math.Max(1, U)), cap, 5 * U, 5 * U); dc.DrawText(key, new Point(cap.Center.X - key.Width / 2, cap.Center.Y - key.Height / 2)); }
-            else if (Prompts.Get("r3") is { } r3) { var bm = Ds.Tint(r3, A(Th.Text, 0.7)) ?? r3; double s = Ds.KeyCap * 0.85 * U; dc.DrawImage(bm, new Rect(bm.Size), new Rect(kr.Center.X - s / 2, kr.Center.Y - s / 2, s, s)); }
-            double sx0 = 6 + keyW;
-            for (int i = 0; i < Looks.Length; i++)
-            {
-                double sw = words[i].Width / U + 30; var sb = Rtl ? new Rect(vb.Right - (sx0 + sw) * U, vb.Y + 4 * U, sw * U, segH * U) : new Rect(vb.X + sx0 * U, vb.Y + 4 * U, sw * U, segH * U); sx0 += sw;
-                bool sel = Looks[i] == Look, hov = TopOn(TopLook + i);
-                if (sel) dc.DrawRectangle(Ds.AccGrad, null, sb, segH / 2 * U, segH / 2 * U);
-                else if (hov) dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, sb, segH / 2 * U, segH / 2 * U);
-                var wt = sel ? T(LookName(Looks[i]), Ds.TopText * UT, Ds.AccInkColor, 0, 1, Bold) : hov ? T(LookName(Looks[i]), Ds.TopText * UT, Th.Text, 0, 1, Medium) : words[i];
-                dc.DrawText(wt, new Point(sb.Center.X - wt.Width / 2, sb.Center.Y - wt.Height / 2));
-                Hit(sb, HitKind.Top, TopLook + i); Spot(sb, Zone.Top, TopLook + i, segH / 2 * U);
-            }
-        }
-
-        // the grid's covers' size, beside the views: [-] its name [+], - on the left and + on the right in both languages (as L2 / R2 on
-        // the controller); the end one dim at the smallest / the biggest (Ctrl + the wheel, Ctrl + / -, the menu, Settings > Look the same)
-        if (InGames && !InPage && Look == "grid" && Systems.Count > 0)
-        {
-            double bs = ph - 8, nw = Enumerable.Range(0, CoverWidths.Length).Max(i => T(CoverName(i), Ds.Caption * UT, Th.Text2, 0, 1, Medium).Width) / U + 16;
-            double zw = 8 + bs + nw + bs;
-            // (when the search box still has its smallest width beside it, measured: a fixed number left it out on Linux, whose letters are wider)
-            if (W / U - startEnd - endUsed - zw - 18 >= 220) {
-            var zb = E(endUsed, py, zw, ph); endUsed += zw + 18;
-            dc.DrawRectangle(Br(A(Th.Text, 0.05)), Ds.Pen(Br(A(Th.Text, 0.09)), 1), zb, rr, rr);
-            var less = new Rect(zb.X + 4 * U, zb.Y + 4 * U, bs * U, bs * U); var more = new Rect(zb.Right - (4 + bs) * U, zb.Y + 4 * U, bs * U, bs * U);
-            foreach (var (b, code, glyph, can) in new[] { (less, TopCoverLess, "", CoverSize > 0), (more, TopCoverMore, "", CoverSize < CoverWidths.Length - 1) })
-            {
-                bool on = TopOn(code) && can;
-                if (on) dc.DrawEllipse(Br(A(Th.Text, 0.1)), null, b.Center, b.Width / 2, b.Height / 2);
-                IconAt(dc, glyph, Ds.IconS * U, can ? (on ? Th.Text : A(Th.Text, 0.85)) : A(Th.Text, 0.28), b.Center);
-                Hit(b, HitKind.Top, code); Spot(b, Zone.Top, code, b.Width / 2);
-                if (TopOn(code)) Tip(dc, (code == TopCoverLess ? Lang.Tr("أغلفة أصغر", "Smaller covers") : Lang.Tr("أغلفة أكبر", "Bigger covers")) + " · " + (KeyMode ? (code == TopCoverLess ? "Ctrl −" : "Ctrl +") : PadWord(code == TopCoverLess ? "L2" : "R2")), b, false);
-            }
-            var zt = T(CoverName(CoverSize), Ds.Caption * UT, Th.Text2, 0, 1, Medium);
-            dc.DrawText(zt, new Point(zb.Center.X - zt.Width / 2, zb.Center.Y - zt.Height / 2));
-            }
-        }
-
-        // the search box, in the middle
-        // (between the two sides: the middle of the screen when there is room, narrower on a narrow screen, never over them)
-        double room = W / U - startEnd - endUsed, sw0 = Math.Min(560, room - 40);
-        if (sw0 < 180)
-        {
-            // (a bigger size of the player's own, not the compact bar: no room for the box, so the search is a round button here too)
-            if (Query != null || SettingsOn || room < ph + 16) { if (Query == null || room < 120) return; sw0 = room - 20; }
+            if (qon) { vw = 0; sw0 = room; if (sw0 < 100) { ViewBox = default; return; } }   // (typing: the box, in all the room there is)
             else
             {
-                var qb = E(endUsed + 14, py, ph, ph);
-                dc.DrawEllipse(Br(A(Th.Text, 0.06)), Ds.Pen(Br(A(Th.Text, 0.12)), 1), qb.Center, rr, rr); IconAt(dc, "\uf002", Ds.IconM * U, Th.Text, qb.Center);
-                Hit(qb, HitKind.Top, TopSearch); Spot(qb, Zone.Top, TopSearch, rr);
-                if (TopOn(TopSearch)) Tip(dc, Lang.Tr("ابحث عن لعبة أو جهاز", "Search a game or a system"), qb, false);
-                return;
+                if (view && 2 * (ph + 12) + small <= room + 30) { ViewButton(dc, E(x, py, small, ph), false); x += small + 12; } else ViewBox = default;
+                if (dice) { Round(E(x, py, ph, ph), TopPick, "\uf522", diceTip); x += ph + 12; }
+                Round(E(x, py, ph, ph), TopSearch, "\uf002", findTip); return;
             }
         }
-        double sx = Math.Clamp(W / U / 2 - sw0 / 2, startEnd + 10, W / U - endUsed - 10 - sw0);
-        bool qon = Query != null; var sbx = S(sx, py, sw0, ph);
+        double all = sw0 + (vw > 0 ? vw + 12 : 0), sx = Math.Clamp(W / U / 2 - all / 2, startEnd + 20, Math.Max(startEnd + 20, W / U - x - 20 - all));
+        if (vw > 0) ViewButton(dc, S(sx + sw0 + 12, py, vw, ph), vw > small); else ViewBox = default;
+        var sbx = S(sx, py, sw0, ph); double dw = dice && !qon ? ph + 4 : 0;
         dc.DrawRectangle(Br(A(Th.Text, qon ? 0.1 : 0.06)), Ds.Pen(Br(qon ? Th.Selected : A(Th.Text, 0.12)), qon ? 2 * U : 1), sbx, rr, rr);
         IconAt(dc, "\uf002", Ds.IconM * U, Th.Text2, new Point(Rtl ? sbx.Right - 28 * U : sbx.X + 28 * U, sbx.Center.Y));
-        var q = qon && Query != "" ? T(Query! + "|", Ds.TopText * UT, Th.Text, (sw0 - 100) * U, 1, Medium)
-            : T(qon ? Lang.Tr("اكتب اسم اللعبة أو الجهاز...", "Type a game or a system...") + "|" : Lang.Tr("ابحث عن لعبة أو جهاز...", "Search a game or a system..."), Ds.TopText * UT, A(Th.Text, 0.5), (sw0 - 100) * U, 1);
+        double qw = (sw0 - 72 - dw) * U;
+        var q = qon && Query != "" ? T(Query! + "|", Ds.TopText * UT, Th.Text, qw, 1, Medium)
+            : T(qon ? Lang.Tr("اكتب اسم اللعبة أو الجهاز...", "Type a game or a system...") + "|" : Lang.Tr("ابحث عن لعبة أو جهاز...", "Search a game or a system..."), Ds.TopText * UT, A(Th.Text, 0.5), qw, 1);
         dc.DrawText(q, new Point(Rtl ? sbx.Right - 52 * U - q.Width : sbx.X + 52 * U, sbx.Center.Y - q.Height / 2));
-        if (KeyMode && !qon && sw0 > 400) { var k = T("Ctrl+F", Ds.Caption * UT, A(Th.Text, 0.45), 0, 1, Medium); dc.DrawText(k, new Point(Rtl ? sbx.X + 20 * U : sbx.Right - 20 * U - k.Width, sbx.Center.Y - k.Height / 2)); }
+        if (KeyMode && !qon) { var k = T("Ctrl+F", Ds.Caption * UT, A(Th.Text, 0.45), 0, 1, Medium); if (q.Width + k.Width + (90 + dw) * U < sbx.Width) dc.DrawText(k, new Point(Rtl ? sbx.X + (16 + dw) * U : sbx.Right - (16 + dw) * U - k.Width, sbx.Center.Y - k.Height / 2)); }
         Hit(sbx, HitKind.Top, TopSearch); Spot(sbx, Zone.Top, TopSearch, rr);
+        if (dw == 0) return;
+        var db = S(sx + sw0 - ph, py, ph, ph); bool don = TopOn(TopPick);
+        dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, new Rect(Rtl ? db.Right + 2 * U : db.X - 2 * U, db.Y + 11 * U, Math.Max(1, U), db.Height - 22 * U));
+        if (don) dc.DrawEllipse(Br(A(Th.Text, 0.1)), null, db.Center, rr - 3 * U, rr - 3 * U);
+        IconAt(dc, "\uf522", Ds.IconM * U, Th.Text, db.Center);
+        Hit(db, HitKind.Top, TopPick); Spot(db, Zone.Top, TopPick, rr); if (don) Tip(dc, diceTip, db, false);
+    }
+    void RedDot(DrawingContext dc, Point p) => dc.DrawEllipse(Br(Color.Parse("#E5484D")), Ds.Pen(Br(Th.Background), 2 * U), p, 7 * U, 7 * U);
+    /// a small arrow down: a card drops from this button
+    void Chevron(DrawingContext dc, Point c)
+    {
+        var pen = Ds.Pen(Br(Th.Text2), Math.Max(1, 1.8 * U), lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round); double s = 5 * U;
+        dc.DrawLine(pen, new Point(c.X - s, c.Y - s / 2), new Point(c.X, c.Y + s / 2)); dc.DrawLine(pen, new Point(c.X, c.Y + s / 2), new Point(c.X + s, c.Y - s / 2));
     }
 
     /// a notice from the start's jobs (LibraryJobs.cs): a pill under the chips, in the middle; a warning has its own colour, one with
@@ -417,10 +307,10 @@ public sealed partial class LibraryView
             var glyph = s.Name switch { LibData.All => "\uf11b", LibData.Fav => "\uf005", LibData.Recent => "\uf017", "multiplayer" => "\uf0c0", _ => null };
             // (the chosen one with favourites / multiplayer only: how many are shown, marked, so the filter is in sight: "★ 2 / 540")
             bool filt = sel && InGames && (FavOnly || MultiOnly);
-            var count = T(filt ? $"{(FavOnly ? "★ " : "")}{List.Count} / {s.Games.Count}" : s.Games.Count.ToString(), Ds.Caption * UT, sel ? A(Ds.AccInkColor, 0.7) : Day ? Th.Text : Th.Text2, 0, 1, Medium);   // (light: the band over the desert is mid-tone, Text2 was 3.8:1 there)
+            var count = T(filt ? $"{(FavOnly ? "★ " : "")}{List.Count} / {s.Games.Count}" : sel ? s.Games.Count.ToString() : "", Ds.Caption * UT, A(Ds.AccInkColor, 0.7), 0, 1, Medium);   // (only the open one: a number on every chip was a row of numbers nobody reads)
             var gi = glyph != null && name != null ? Icon(glyph, Ds.IconS * U, sel ? Ds.AccInkColor : Th.Text2) : null;
             if (gi != null) { chipIcons[i] = gi; chipGlyphs[i] = glyph!; } else chipIcons.Remove(i);
-            double w = pad * 2 + (name != null ? name.Width / U : logoW) + 10 + count.Width / U + (gi != null ? gi.Width / U + 10 : 0);
+            double w = pad * 2 + (name != null ? name.Width / U : logoW) + (count.Width > 0 ? 10 + count.Width / U : 0) + (gi != null ? gi.Width / U + 10 : 0);
             items.Add((i, w, count, name, logo));
         }
         double room = W / U - 72, total = items.Sum(it => it.w + gap) - gap + band * 2, selAt = 0, run = 0, before = 0;

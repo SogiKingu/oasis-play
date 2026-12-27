@@ -95,7 +95,7 @@ public sealed partial class LibraryWindow
         if (waitInvite != "" && running == null && v.Busy == null)
         {
             var i = Friends.Invites.Find(x => x.Id == waitInvite); if (i == null) { waitInvite = ""; return; }
-            bool free = !settingsShown && !settingsGate && !Starting && !card.Asking && !GameHeld && !WhoOpen && !JoinOpen && !CoverOpen && !v.MenuOpen && v.Pick == null && ScreenKeys.On == null && FilePick.On == null && SizePanel.On == null && !updCard.IsVisible && v.View != PageView.Manual && !v.ShotBig && !(FriendsOpen && frPage != "list");
+            bool free = !settingsShown && !settingsGate && !Starting && !card.Asking && !GameHeld && !WhoOpen && !JoinOpen && !CoverOpen && !v.MenuOpen && v.Pick == null && ScreenKeys.On == null && FilePick.On == null && SizePanel.On == null && !updCard.IsVisible && !TopCardOpen && v.View != PageView.Manual && !v.ShotBig && !(FriendsOpen && frPage != "list");
             // (never under a press on its way to something else: a quiet moment first)
             if (free && (now - lastPress).TotalSeconds > 1.2) { waitInvite = ""; ShowInvite(i); }
             else if (friendTalkSaid != i.Id && !free) { friendTalkSaid = i.Id; Notify(Lang.Tr($"{i.Shown} يدعوك تلعب {i.Game}", $"{i.Shown} invites you to play {i.Game}"), act: () => { if (settingsShown) HideSettings(false); }, ms: 9000); }
@@ -195,7 +195,7 @@ public sealed partial class LibraryWindow
     // ---------------- the card
     void ShowFriends(string page = "", bool guest = false)
     {
-        if (updCard.IsVisible) HideUpdates(); if (WhoOpen) HideWho();
+        HideTopCard(); if (updCard.IsVisible) HideUpdates(); if (WhoOpen) HideWho();
         frGuest = guest; frSaid = ""; frSure = null; frBusy = false; frBack = "list"; frR = frC = 0;
         frPage = guest ? "signin" : page != "" ? page : Friends.State == "out" ? "signin" : "list";
         bool was = FriendsOpen; friendsLayer.IsVisible = true; frOpened = DateTime.Now; if (frPage == "signin") PairStart(); BuildFriends(); v.InvalidateVisual();

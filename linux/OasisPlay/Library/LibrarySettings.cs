@@ -119,7 +119,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         if (!settings) { heldBtn = -1; if (!NoPads) Pads.Poll(); }   // (the press that closed Settings is not the games' first one)
     }
     /// a key while Settings show: theirs (Tab, the arrows, Enter, typing); Esc goes back as ○ does, F11 the window as on the games
-    // ---------- up from Settings' top: the window's bar (Games, the player, the look, the language, the window's buttons); it had no way
+    // ---------- up from Settings' top: the window's bar (the logo's card, Games, the player, the window's buttons); it had no way
     // there with the controller or the arrows (only the mouse). Left / right along it, ✕ / Enter presses, down / ○ / Esc back to Settings
     bool settingsTop;
     bool SettingsTopIn()
@@ -133,7 +133,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     {
         if (b is Pads.Left or Pads.Right) { Step(LibraryView.Zone.Top, b == Pads.Right ? 1 : -1, LibraryView.TopGames); v.InvalidateVisual(); }
         else if (b is Pads.Down or Pads.East) SettingsTopOut();
-        else if (b == Pads.South) { int code = v.AreaCode; if (code != LibraryView.TopGames && code is not (LibraryView.TopTheme or LibraryView.TopLang)) SettingsTopOut(); TopAction(code); }
+        else if (b == Pads.South) { int code = v.AreaCode; if (code is not (LibraryView.TopGames or LibraryView.TopBrand)) SettingsTopOut(); TopAction(code); }
     }
     void SettingsKey(KeyEventArgs e)
     {

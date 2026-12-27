@@ -1,6 +1,6 @@
-// The top bar's update button: ONE thing in Games and in Settings, «التحديثات». A small card drops under it: this version, whether a
+// The updates, from the logo's card in the top bar (LibraryTopCard.cs; in Settings that row opens Settings > Updates). A small card drops under the logo: this version, whether a
 // new Oasis Play is ready («حدّث الحين») or not («تأكد من التحديثات»), the emulators' new versions waiting to go in (their names), and
-// «كل التفاصيل» (Settings > Updates). The button's dot: something to put in. Reading the games again is not here any more: the list
+// «كل التفاصيل» (Settings > Updates). The logo's dot: something to put in. Reading the games again is not here any more: the list
 // reads itself again after the start's jobs, and «دوّر على ألعاب جديدة» is in the menu (☰) and in Settings > Systems and emulators.
 // The mouse, the keyboard (the arrows, Enter, Esc) and the controller (the arrows, ✕, ○) all work on it.
 // Tests: --updates opens it at the start (a picture); OASIS_FAKE_UPDATE=<version> (a new version ready), OASIS_FAKE_EMU_WAITING=<names,..>.
@@ -41,8 +41,7 @@ public sealed partial class LibraryWindow
         catch { return new(); }
     }
 
-    void ToggleUpdates() { if (updCard.IsVisible) HideUpdates(); else ShowUpdates(); }
-    void HideUpdates() { updCard.IsVisible = false; v.UpdOpen = false; v.TipQuiet = LibraryView.TopRefresh; v.InvalidateVisual(); if (!settingsShown) v.Focus(); }
+    void HideUpdates() { updCard.IsVisible = false; v.UpdOpen = false; v.TipQuiet = LibraryView.TopBrand; v.InvalidateVisual(); if (!settingsShown) v.Focus(); }
     void ShowUpdates()
     {
         v.EmuWaiting = EmuWaiting(); v.UpdateWaiting = StagedVer() != null;
@@ -60,13 +59,13 @@ public sealed partial class LibraryWindow
         void Frame(TimeSpan t) { if (c.Tag != token) return; if (start == TimeSpan.MinValue) start = t; double k = (t - start).TotalMilliseconds / Ds.MsUi; Set(Math.Min(1, k)); if (k < 1) top.RequestAnimationFrame(Frame); }
         top.RequestAnimationFrame(Frame);
     }
-    /// under the button, kept inside the window
+    /// under the logo, kept inside the window
     void PlaceUpdates()
     {
-        var b = v.UpdButton; if (b.Width <= 0) return;
+        var b = v.BrandBox; if (b.Width <= 0) return;
         double k = v.SettingsBarPx / Ds.TopBarH, w = 380 * k;
-        double x = Math.Clamp(b.Center.X - w / 2, 10 * k, Math.Max(10 * k, v.Bounds.Width - w - 10 * k));
-        updCard.Margin = new Thickness(x, b.Bottom + 10 * k, 0, 0);
+        double x = Lang.En ? 24 * k : Math.Max(10 * k, v.Bounds.Width - w - 24 * k);
+        updCard.Margin = new Thickness(x, v.SettingsBarPx + 10 * k, 0, 0);
         if (updCard.Child is LayoutTransformControl lt) lt.LayoutTransform = new ScaleTransform(k, k);
     }
 
@@ -161,7 +160,7 @@ public sealed partial class LibraryWindow
             });
         });
     }
-    /// a button while the card is down: the arrows go between its buttons, ✕ presses, ○ (or the update button again) puts it away
+    /// a button while the card is down: the arrows go between its buttons, ✕ presses, ○ (or the logo again) puts it away
     bool UpdatesPress(int b)
     {
         if (!updCard.IsVisible) return false;

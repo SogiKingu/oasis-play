@@ -103,7 +103,21 @@ public sealed partial class LibraryView
         if (vid?.Frame is not { } b) return 0;
         double t = Ds.Ease(Math.Clamp((DateTime.Now - vid.First).TotalMilliseconds / 300, 0, 1));
         using var clip = dc.PushClip(box); using var faint = t < 1 ? dc.PushOpacity(t) : default(DrawingContext.PushedState?);
-        DrawVideo(dc, b, vid.Shape, box); return t;
+        DrawVideo(dc, b, vid.Shape, box); soundOn = box; return t;
+    }
+    Rect? soundOn;   // the box a video plays in now
+    /// the videos' sound off / on, on the video itself: a small round mark in its corner at the end side (Ctrl+M, Select + □, the ☰ menu;
+    /// LibraryQuick.cs). It was one more button in the top bar
+    void SoundMark(DrawingContext dc)
+    {
+        if (soundOn is not { } box || moving) return;
+        double top = InGames && !InPage ? ChipsY + Ds.TopPillH + 16 : !InGames && Look == "stage" ? Ds.TopBarH + 150 : Ds.TopBarH + 12, r = 19 * U; bool on = Hover == 10000 + TopSound && TipQuiet != TopSound;
+        var c = new Point(Rtl ? Math.Max(box.X, 0) + 32 * U : Math.Min(box.Right, W) - 32 * U, Math.Max(box.Y + 32 * U, top * U + r));
+        if (c.Y + r > box.Bottom) return;
+        dc.DrawEllipse(Br(Color.FromArgb(on ? (byte)215 : (byte)150, 20, 18, 16)), on ? Ds.Pen(Br(Th.Selected), Math.Max(1, 1.5 * U)) : null, c, r, r);
+        IconAt(dc, Videos.Sound ? "\uf028" : "\uf6a9", Ds.IconM * U, Colors.White, c);
+        var b = new Rect(c.X - r, c.Y - r, r * 2, r * 2); Hit(b, HitKind.Top, TopSound);
+        if (on) Tip(dc, (Videos.Sound ? Lang.Tr("اكتم صوت الفيديوهات", "Mute the videos") : Lang.Tr("شغّل صوت الفيديوهات", "Videos' sound on")) + " · " + (KeyMode ? "Ctrl+M" : "\u2066" + PadWord("Select") + " + " + PadWord("□") + "\u2069"), b, false);
     }
     /// it fills the box like the pictures; one of quite another shape (a DS game's two screens) is shown whole, on black
     static void DrawVideo(DrawingContext dc, Bitmap b, double shape, Rect box)

@@ -540,6 +540,14 @@ public sealed partial class LibraryWindow
         SetHelp(); v.InvalidateVisual();
     }
 
+    /// the top bar (the logo, Settings, the search, the view, the player …) from the systems' own screens: up from the stage's strip, the
+    /// shelves' first row, the wheel's first one; its buttons with the arrows, as on the games' screens (LibraryZones.cs)
+    bool TopFromSystems(int b)
+    {
+        if (v.Area == LibraryView.Zone.Top) { ZonePress(b, _ => 0); SetHelp(); return true; }
+        if (b != Pads.Up || v.SysZone == 1 || v.Look == "shelves" && v.Sys >= v.ShelfCols || v.Look == "wheel" && v.Sys > 0 || Along(LibraryView.Zone.Top).Count == 0) return false;
+        ToTop(); return true;
+    }
     /// a button on the shelves or the wheel (the stage: SystemsPress in Systems.cs)
     bool ShelvesPress(int b, Func<int, int> side, Func<int, int> across)
     {
@@ -550,17 +558,6 @@ public sealed partial class LibraryWindow
             var ws = v.Systems[v.Sys]; var wg = LibraryView.BoxGames(ws, v.BoxCount); var pick = v.SysPick < wg.Count ? wg[v.SysPick] : null; v.SysZone = 0;
             if (b == Pads.South && !ws.Tile) { Open(ws); if (pick != null && v.List.IndexOf(pick) is >= 0 and var gi) { v.Game = gi; v.GamePos = v.GameTarget(); } SetHelp(); return true; }
         }
-        // the top bar (Settings, the view, the search, the player …): its buttons with the arrows here too. Up from the shelves' first row
-        // went nowhere: on the shelves the arrows never left the tiles (the games' screens have it: LibraryZones.cs)
-        if (v.Area == LibraryView.Zone.Top)
-        {
-            if (b is Pads.Left or Pads.Right) Step(LibraryView.Zone.Top, b == Pads.Right ? 1 : -1, LibraryView.TopSettings);
-            else if (b is Pads.Down or Pads.East) To(LibraryView.Zone.Row, 0);
-            else if (b == Pads.South) { int code = v.AreaCode; if (code is LibraryView.TopSettings or LibraryView.TopPlayers or LibraryView.TopSearch) To(LibraryView.Zone.Row, 0); TopAction(code); }
-            SetHelp(); return true;
-        }
-        if (b == Pads.Up && v.Look == "shelves" && v.Sys < v.ShelfCols && Along(LibraryView.Zone.Top) is { Count: > 0 } top)
-        { To(LibraryView.Zone.Top, top.Contains(LibraryView.TopSettings) ? LibraryView.TopSettings : top[Lang.En ? 0 : ^1]); return true; }
         int n = v.Systems.Count, to = v.Sys, step = side(b) != 0 ? side(b) : across(b);
         if (v.Look == "shelves") to += step + (b == Pads.Down ? v.ShelfCols : b == Pads.Up ? -v.ShelfCols : 0);
         else to += (b == Pads.Down ? 1 : b == Pads.Up ? -1 : 0) + (b is Pads.L1 or Pads.R1 ? (b == Pads.R1 ? 1 : -1) : 0);
