@@ -179,7 +179,7 @@ public sealed class WinGame
         ["ppsspp"] = new[] { 0x71, 0x73, 0x09 }, ["flycast"] = new[] { 0x71, 0x73, 0x09 }, ["melonds"] = new[] { 0, 0x70, 0x09 },
     };
     EmuDef E = null!;
-    string raCfg = "", romListed = "", gsRom = "";
+    string raCfg = "", romListed = "", gsRom = "", gameFile = "";   // (gameFile: the .game file of a PS3 or Wii U game that is a folder)
     bool arabic;
 
     // ---------------- Launch.ps1's INI helpers, the same way (the same regular expressions, case rules and line ends)
@@ -357,10 +357,10 @@ public sealed class WinGame
         if (Emu == "retroarch" && Core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") maxPlayers = 1;
         // the game's path may be from the root (Games\NES\...); a .game file points at the real one (PS3 and Wii U games that are folders)
         if (Rom != "" && !Path.IsPathRooted(Rom)) Rom = Path.Combine(root, Rom);
-        romListed = Rom;
+        romListed = gameFile != "" ? gameFile : Rom;   // (started again: still the game of the list)
         if (Rom != "" && Rom.EndsWith(".game", StringComparison.OrdinalIgnoreCase) && File.Exists(Rom))
         {
-            Rom = (File.ReadLines(Rom, Encoding.UTF8).FirstOrDefault() ?? "").Trim();
+            gameFile = Rom; Rom = (File.ReadLines(Rom, Encoding.UTF8).FirstOrDefault() ?? "").Trim();
             if (!Path.IsPathRooted(Rom)) Rom = Path.Combine(root, Rom);
         }
         raCfg = Path.Combine(here, @"runtime\retroarch-players.cfg");
@@ -1210,13 +1210,13 @@ public sealed class WinGame
         Script(Path.Combine(root, @"Tools\save-backup.ps1"), "-Since", playStart.ToString("s"));
         LearnId(proc, playStart);
         // a dated copy of the saves this game changed (Settings > Saves > "Restore a save")
-        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(Rom) : Emu, "-Emu", Emu == "gopher64" ? "retroarch" : Emu);
+        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu == "gopher64" ? "retroarch" : Emu);
         if (result == 4)
         {
             // the same game again: all the controllers found, "Who's playing?", the emulator set up for them
             await Task.Run(() => { try { proc.WaitForExit(15000); } catch { } Thread.Sleep(500); });
             if (!Pads.Faking && Pads.Ok) { Pads.Shutdown(); Pads.Init(); }
-            var again = new WinGame(Emu, coreAsked, Rom) { listed = gsRom, resumed = true, resumeState = playerState ?? "", Picked = DateTime.Now, AskPlayersHere = AskPlayersHere };
+            var again = new WinGame(Emu, coreAsked, Rom) { listed = gsRom, gameFile = gameFile, resumed = true, resumeState = playerState ?? "", Picked = DateTime.Now, AskPlayersHere = AskPlayersHere };
             Log("new controller: the launcher again for the same game");
             await again.Flow();
         }
@@ -1351,7 +1351,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
         bool Own(string id, bool def) => gsMine.TryGetValue(id, out var gv) && gv != "" ? gv == "on" : Paths.Play(id, def, root);   // (askClose: the next start does not go on from here)
         var plan = new JsonObject
         {
-            ["pid"] = proc.Id, ["emu"] = Emu, ["core"] = Core, ["rom"] = Rom, ["root"] = root, ["result"] = resultFile,
+            ["pid"] = proc.Id, ["emu"] = Emu, ["core"] = Core, ["rom"] = Rom, ["listed"] = gameFile, ["root"] = root, ["result"] = resultFile,
             ["players"] = new JsonArray(players.Select(p => (JsonNode)new JsonObject { ["guid"] = p.Guid, ["nth"] = pads.Where(x => x.Guid == p.Guid).ToList().IndexOf(p), ["name"] = p.Name }).ToArray()),
             // a friend's controllers from their own PC (ScreenPlay): they play, and never touch the menu or close the game
             ["friend"] = Pads.FarFrom != null, ["farKnown"] = Pads.FarBase != null, ["farBase"] = new JsonArray((Pads.FarBase ?? Array.Empty<string>()).Select(x => (JsonNode)x).ToArray()), ["far"] = new JsonArray(pads.Where(p => p.Far).Select(p => (JsonNode)new JsonObject { ["guid"] = p.Guid, ["nth"] = pads.Where(x => x.Guid == p.Guid).ToList().IndexOf(p) }).ToArray()),

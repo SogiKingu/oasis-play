@@ -55,7 +55,7 @@ namespace GameLauncher
         public bool CheatsChanged, SettingsChanged;
         public string Core = "";   // RetroArch's core: the picture of the two screens (MenuLooks.cs TwoScreens)
         public string Emu = "";   // retroarch, duckstation, pcsx2, dolphin...: where its save states are (SlotPics, MenuLooks.cs)
-        public string Rom = "", Root = "", PlayerBase = "";   // the game's file and Oasis Play's folder: its name and pictures in the menu's looks (MenuLooks.cs)
+        public string Rom = "", Listed = "", Root = "", PlayerBase = "";   // the game's file and Oasis Play's folder: its name and pictures in the menu's looks (MenuLooks.cs)
     }
 
     /// <summary>The language of this PC (Tools\language.txt: "en" = English only, else the menus as they were: English and Arabic side by side)</summary>

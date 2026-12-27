@@ -59,7 +59,7 @@ $result = 0
 # ---------- Launch.ps1's in-game menu part, as it is there
 $spec = New-Object GameLauncher.MenuSpec
 [GameLauncher.InGameMenu]::LogFile = $logFile   # the menu notes when it opens and closes
-$spec.Rom = [string]$Rom; $spec.Root = [string]$root; $spec.PlayerBase = [string]$plan.playerBase; $spec.Emu = [string]$Emu; $spec.Core = [string]$Core   # the game's name and pictures in the menu's looks (MenuLooks.cs)
+$spec.Rom = [string]$Rom; $spec.Listed = [string]$plan.listed; $spec.Root = [string]$root; $spec.PlayerBase = [string]$plan.playerBase; $spec.Emu = [string]$Emu; $spec.Core = [string]$Core   # the game's name and pictures in the menu's looks (MenuLooks.cs)
 # the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
 if ($plan.manual) { $spec.Manual = [string]$plan.manual }   # (its pages are made by the games window when the game starts)
 $lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem'   # rewind is cheap only on these

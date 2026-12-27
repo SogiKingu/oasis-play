@@ -302,7 +302,7 @@ namespace GameLauncher
         void ReadGame()
         {
             if (gRead) return; gRead = true;
-            var rom = Spec != null ? Spec.Rom ?? "" : ""; var root = Spec != null ? Spec.Root ?? "" : "";
+            var rom = Spec == null ? "" : !string.IsNullOrEmpty(Spec.Listed) ? Spec.Listed : Spec.Rom ?? ""; var root = Spec != null ? Spec.Root ?? "" : "";
             string file = Path.GetFileName(rom), stem = Path.GetFileNameWithoutExtension(rom), sys = rom == "" ? "" : Path.GetFileName(Path.GetDirectoryName(rom) ?? "") ?? "";
             gName = System.Text.RegularExpressions.Regex.Replace(stem, @"\s*[\(\[][^\)\]]*[\)\]]", "").Trim(); if (gName == "") gName = stem;
             gSys = sys;
