@@ -2,6 +2,7 @@
 // window or a press. Dolphin itself is the official one, unchanged; a small Qt add-on of ours (netplay/oasisnetplay.cpp, inside this
 // program) is loaded into it for this one start, by its environment only, and presses for the player what its NetPlay window has.
 //   Dolphin's room is one UDP port on this PC, and the tunnel carries it to the friend's. Dolphin itself plays on the host's save.
+//   Up to four play: every friend has a tunnel to the host's port, and Dolphin's room starts the game when all of them are in it.
 //   A Wii game that knows the Wii Remote only (WiiPads.cs): the add-on gives each side one in Dolphin's room, which gives out GameCube controllers
 // only by itself. The host's side says which of the two it is; the friend's keeps its own choice of what is on the remote.
 // LibraryScreen.cs has the invite and the words. What Dolphin tells comes in a file (room.txt), read here twice a second.
@@ -12,11 +13,11 @@ using System.Text.RegularExpressions;
 
 namespace OasisPlay;
 
-/// what Dolphin is started with. Out: the file its add-on writes in. Pads: a Wii game's controller on this side (WiiPads.Kinds; "" a GameCube game)
-public sealed record DolphinRoom(bool Host, int Port, int Buffer, string Out, string Pads = "") : FriendRoom(Host, Port, Buffer, Out)
+/// what Dolphin is started with. Out: the file its add-on writes in. Pads: a Wii game's controller on this side (WiiPads.Kinds; "" a GameCube game). Players: how many
+public sealed record DolphinRoom(bool Host, int Port, int Buffer, string Out, string Pads = "", int Players = 2, int Seat = 1) : FriendRoom(Host, Port, Buffer, Out)
 {
     public override string Emu => "dolphin";
-    protected override string More => Pads;
+    protected override string More => $"{Pads}@{Players}@{Seat}";
     /// our menu is open: Dolphin's own pause (the add-on), it goes on talking to the friend's. 30 seconds without a word and the friend's side gives it up
     public override void Hold(bool on) { try { if (on) File.WriteAllText(Out + ".pause", ""); else File.Delete(Out + ".pause"); } catch (Exception e) { Log(e.Message); } }
 
@@ -27,14 +28,15 @@ public sealed record DolphinRoom(bool Host, int Port, int Buffer, string Out, st
         C("General.ISOPaths", "1"); C("General.ISOPath0", Path.GetDirectoryName(rom)!); C("Display.RenderToMain", "False"); C("Display.Fullscreen", "True"); C("Interface.ConfirmStop", "False"); C("Interface.PauseOnFocusLost", "False"); C("Core.EnableCheats", "False");   // (Dolphin gives the host's cheats to the friend too, who never asked for them)
         // (Dolphin's exclusive full screen fights our menu for the front: with a friend Dolphin is not frozen under it)
         l.Add("-C"); l.Add("Graphics.Settings.BorderlessFullscreen=True"); C("Interface.SkipNKitWarning", "True");   // (a question of Dolphin's before a game packed that way: nobody would answer it)
-        C("NetPlay.TraversalChoice", "direct"); C("NetPlay.UseUPNP", "False"); C("NetPlay.UseIndex", "False"); C("NetPlay.Nickname", nick == "" ? "Player" : nick); C("NetPlay.Address", "127.0.0.1"); C("NetPlay.ConnectPort", $"{Port}"); C("NetPlay.HostPort", $"{Port}"); C("NetPlay.BufferSize", $"{Buffer}");
+        C("NetPlay.TraversalChoice", "direct"); C("NetPlay.UseUPNP", "False"); C("NetPlay.UseIndex", "False"); C("NetPlay.Nickname", $"oasis{Seat}-{Here}");   // (nobody sees it: the add-on gives out the controllers by it, so many to each PC, in the order of their places)
+        C("NetPlay.Address", "127.0.0.1"); C("NetPlay.ConnectPort", $"{Port}"); C("NetPlay.HostPort", $"{Port}"); C("NetPlay.BufferSize", $"{Buffer}");
         return l;
     }
     /// the add-on, and what it is to do
     public override Dictionary<string, string> Env(string rom) => new()
     {
         ["QT_PLUGIN_PATH"] = OperatingSystem.IsWindows() ? DolphinPlay.Addon : DolphinPlay.Addon + ":/app/lib/plugins:/usr/share/runtime/lib/plugins",
-        ["QT_QPA_GENERIC_PLUGINS"] = "oasisnetplay", ["OASIS_NETPLAY"] = Host ? "host" : "join", ["OASIS_NETPLAY_GAME"] = Path.GetFileName(DolphinPlay.Disc(rom)), ["OASIS_NETPLAY_PLAYERS"] = "2", ["OASIS_NETPLAY_OUT"] = Out, ["OASIS_NETPLAY_HERE"] = "1", ["OASIS_NETPLAY_PADS"] = Pads is "" or "gc" ? Pads : "wii",
+        ["QT_QPA_GENERIC_PLUGINS"] = "oasisnetplay", ["OASIS_NETPLAY"] = Host ? "host" : "join", ["OASIS_NETPLAY_GAME"] = Path.GetFileName(DolphinPlay.Disc(rom)), ["OASIS_NETPLAY_PLAYERS"] = $"{Players}", ["OASIS_NETPLAY_OUT"] = Out, ["OASIS_NETPLAY_HERE"] = "1", ["OASIS_NETPLAY_PADS"] = Pads is "" or "gc" ? Pads : "wii",
     };
 }
 
@@ -42,13 +44,14 @@ public sealed record DolphinRoom(bool Host, int Port, int Buffer, string Out, st
 public sealed class DolphinPlay : RoomPlay
 {
     public static bool Can(string emu, string sys) => emu == "dolphin" && (sys == "gc" || sys == "wii") && RuntimeInformation.ProcessArchitecture == Architecture.X64;
-    readonly int port; string disc = "", pads = "";
-    public DolphinPlay(bool host, string id, string friend, string rom) : this(host, id, friend, rom, FreePort()) { }
-    DolphinPlay(bool host, string id, string friend, string rom, int port) : base("dolphin online", host, id, friend, rom, new FriendTunnel(host, 0, port)) => this.port = port;
+    readonly int port = FreePort(); string disc = "", pads = "";
+    public DolphinPlay(bool host, string rom) : base("dolphin online", host, rom) { }
+    // (the host's Dolphin has one port for all: every friend's tunnel calls it from a door of its own)
+    protected override FriendTunnel Tunnel() => new(host, 0, port);
     public override bool ClosesItself => true;
     protected override void Look() { Mine = Version(); disc = Setup.GameScan.DiscId(Disc(rom)) ?? ""; if (WiiPads.IsWii(rom)) pads = WiiPads.Of(rom, GameSetting.Own(rom, "wiipad")); }
     protected override void About(JsonObject j) { j["dolphin"] = Mine; j["disc"] = disc; if (pads != "") j["pads"] = pads; }
-    protected override string Differs(JsonNode j)
+    protected override string Differs(Mate m, JsonNode j)
     {
         Theirs = (string?)j["dolphin"] ?? ""; string d = (string?)j["disc"] ?? "";
         // (GameCube controllers or Wii Remotes: both sides the host's way)
@@ -56,7 +59,7 @@ public sealed class DolphinPlay : RoomPlay
         return Theirs != "" && Mine != "" && Theirs != Mine ? "version" : d != "" && disc != "" && d != disc ? "game" : "";
     }
     // the way there and back in 15 ms steps, two more for a slow moment, and never under Dolphin's own 5
-    protected override FriendRoom Make() { Unpack(); return new DolphinRoom(host, port, Math.Clamp((int)Math.Ceiling(way.Ping / 15.0) + 2, 5, 30), Path.Combine(Folder, "room.txt"), pads); }
+    protected override FriendRoom Make() { Unpack(); return new DolphinRoom(host, port, Math.Clamp((int)Math.Ceiling(Ping / 15.0) + 2, 5, 30), Path.Combine(Folder, "room.txt"), pads, Count, Seat); }
     /// the disc of a game of several discs (a .m3u): Dolphin's own list has the discs only
     public static string Disc(string rom) => rom.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) ? Setup.GameScan.FirstOfM3u(rom) ?? rom : rom;
     /// Dolphin's version on this PC ("2612"; "" not known: Dolphin itself says it then)
@@ -82,7 +85,7 @@ public sealed class DolphinPlay : RoomPlay
             Thread.Sleep(started ? 300 : 150); Read(); if (over) return;
             // the friend hears it now, not when Dolphin is gone at last (it takes seconds, and waits for the other side when that one is paused)
             // (and that the two games are not the same: only the host's Dolphin says it)
-            if (gone is "here" or "game" && !told) { told = true; for (int i = 0; i < 3; i++) way.Tell(gone == "here" ? "bye" : "game"); }
+            if (gone is "here" or "game" && !told) { told = true; Tell(gone == "here" ? "bye" : "game", true); }
             if (started) Playing();
             if (started || gone != "") continue;
             // two minutes in all (a new version of Dolphin going in first, a question before the game); the add-on speaks as soon as Dolphin is up

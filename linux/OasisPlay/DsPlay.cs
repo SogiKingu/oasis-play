@@ -132,29 +132,31 @@ public sealed class DsPlay : RoomPlay
     static int Mark(string name) => name.Aggregate(0, (a, c) => a ^ c);
 
     string code = ""; bool can; DsLine? line; volatile bool both, other;
-    public DsPlay(bool host, string id, string friend, string rom) : base("ds online", host, id, friend, rom, new FriendTunnel(host, tcp: new[] { DsLine.Door })) { way.Word += w => { if (w == "both") both = true; else if (w == "here") other = true; }; }
+    public DsPlay(bool host, string rom) : base("ds online", host, rom) { }
+    protected override FriendTunnel Tunnel() => new(host, tcp: new[] { DsLine.Door });
+    protected override void Said(Mate m, string w) { if (w == "both") both = true; else if (w == "here") other = true; }
     public override bool GoesOnAlone => true;
     protected override int Farthest => 20;
-    public override bool Slow => way.Least > 12;
+    public override bool Slow => Least > 12;
     protected override void Look() { code = Code(rom) ?? ""; can = RaRoom.Has("melondsds", "from-username"u8); if (!can) Log("this melonDS core is too old"); }
     protected override void About(JsonObject j) { j["title"] = code; j["new"] = can; }
-    protected override string Differs(JsonNode j)
+    protected override string Differs(Mate m, JsonNode j)
     {
         bool there = (bool?)j["new"] ?? true; Mine = can ? "" : "old"; Theirs = there ? "" : "old"; if (!can || !there) return "version";
         return (string?)j["title"] is { Length: > 0 } t && code != "" && t != code ? "game" : "";
     }
-    protected override FriendRoom Make() { if (host) line = new DsLine(); return new DsRoom(host, DsLine.Door, 0, Path.Combine(Folder, "ds.txt"), !host && Mark(Friends.Name) == Mark(friend)); }
+    protected override FriendRoom Make() { if (host) line = new DsLine(); return new DsRoom(host, DsLine.Door, 0, Path.Combine(Folder, "ds.txt"), !host && Mark(Friends.Name) == Mark(mates[0].Who.Name)); }
     protected override void Watch()
     {
         var sw = Stopwatch.StartNew(); int told = 0;
         while (!over)
         {
-            Thread.Sleep(250); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; for (int i = 0; i < 3; i++) way.Tell("bye"); return; }
+            Thread.Sleep(250); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; Tell("bye", true); return; }
             // both are in when the two RetroArchs have talked for a while: the host's side sees it, and tells the friend's (again and again: one word can be lost)
-            if (line is { Seconds: > 2.5 } && told++ % 8 == 0 && (told < 240 || !other)) { way.Tell("both"); both = true; }
-            if (both && !started) { started = true; if (!host) for (int i = 0; i < 3; i++) way.Tell("here"); Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open, {way.Least:0.0} ms"); Playing(); }
+            if (line is { Seconds: > 2.5 } && told++ % 8 == 0 && (told < 240 || !other)) { Tell("both"); both = true; }
+            if (both && !started) { started = true; if (!host) Tell("here", true); Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open, {Least:0.0} ms"); Playing(); }
             if (!started && sw.Elapsed.TotalSeconds > 180) { Log("the game did not start in three minutes"); Ui_(() => End("program")); return; }
         }
     }
-    public override void Dispose() { base.Dispose(); if (line is { } l) { line = null; Task.Run(l.Dispose); } }
+    protected override void Closing() { base.Closing(); if (line is { } l) { line = null; Task.Run(l.Dispose); } }
 }

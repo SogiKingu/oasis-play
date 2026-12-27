@@ -20,10 +20,10 @@ using System.Text.RegularExpressions;
 namespace OasisPlay;
 
 /// what Azahar is started with. Port: the room on this PC, ours or the tunnel's end; Pass: its password; Out: the file the add-on writes in
-public sealed record AzaharRoom(bool Host, int Port, int Buffer, string Out, string Pass) : FriendRoom(Host, Port, Buffer, Out)
+public sealed record AzaharRoom(bool Host, int Port, int Buffer, string Out, string Pass, int Seat = 2) : FriendRoom(Host, Port, Buffer, Out)
 {
     public override string Emu => "azahar";
-    protected override string More => Pass;
+    protected override string More => $"{Pass}@{Seat}";
     static string User => Path.Combine(OnlineKit.AzaharHome, "user");
     /// the folders of RetroArch's core: this player's own
     static string Core => Path.Combine(Setup.EmuDirs.RaSavesOf("Azahar"), "Azahar");
@@ -80,7 +80,7 @@ public sealed record AzaharRoom(bool Host, int Port, int Buffer, string Out, str
     {
         var e = new Dictionary<string, string>
         {
-            ["QT_PLUGIN_PATH"] = ThreeDsPlay.Addon, ["QT_QPA_GENERIC_PLUGINS"] = "oasisroom", ["OASIS_ROOM"] = $"{Port}", ["OASIS_ROOM_NICK"] = Host ? "oasis-host" : "oasis-friend", ["OASIS_ROOM_PASS"] = Pass, ["OASIS_ROOM_OUT"] = Out, ["SDL_JOYSTICK_HIDAPI"] = Pads.Compat ? "0" : "1",
+            ["QT_PLUGIN_PATH"] = ThreeDsPlay.Addon, ["QT_QPA_GENERIC_PLUGINS"] = "oasisroom", ["OASIS_ROOM"] = $"{Port}", ["OASIS_ROOM_NICK"] = BesidePlay.Nick(Host ? 1 : Seat), ["OASIS_ROOM_PASS"] = Pass, ["OASIS_ROOM_OUT"] = Out, ["SDL_JOYSTICK_HIDAPI"] = Pads.Compat ? "0" : "1",
         };
         try { e["OASIS_ROOM_TOUCH"] = File.ReadAllText(Out + ".touch"); } catch (Exception x) { Log(x.Message); }
         // (our own SDL3, wherever this program has it from)
@@ -175,20 +175,20 @@ public sealed class ThreeDsPlay : BesidePlay
         catch { return null; }
     }
     string game = ""; int update;
-    public ThreeDsPlay(bool host, string id, string friend, string rom) : base("3ds online", host, id, friend, rom) { }
+    public ThreeDsPlay(bool host, string rom) : base("3ds online", host, rom) { }
     /// (the friend's side gets Azahar now, the first time: the host was told yes and waits)
     protected override void Look() { game = Setup.GameScan.Id3ds(rom) ?? ""; if (game != "") update = AzaharRoom.Update(game); if (!OnlineKit.HasAzahar) OnlineKit.GetAzahar(_ => { }); }
-    protected override void About(JsonObject j) { j["azahar"] = OnlineKit.AzaharVersion; j["title"] = game; j["update"] = update; }
-    protected override string Differs(JsonNode j)
+    protected override void About(JsonObject j) { base.About(j); j["azahar"] = OnlineKit.AzaharVersion; j["title"] = game; j["update"] = update; }
+    protected override string Differs(Mate m, JsonNode j)
     {
-        Mine = OnlineKit.AzaharVersion; Theirs = (string?)j["azahar"] ?? ""; if (Theirs != Mine) return "version";
+        base.Differs(m, j); Mine = OnlineKit.AzaharVersion; Theirs = (string?)j["azahar"] ?? ""; if (Theirs != Mine) return "version";
         if ((string?)j["title"] is { Length: > 0 } t && game != "" && t != game) return "game";
         if ((int?)j["update"] is { } u && u != update) { Mine = Ver(update); Theirs = Ver(u); return "update"; }
         return "";
     }
     /// 3DS: major, minor, micro in one number
     static string Ver(int v) => v == 0 ? "1.0" : $"{v >> 10}.{v >> 4 & 63}" + ((v & 15) != 0 ? $".{v & 15}" : "");
-    protected override (FriendRoom, IWirelessRoom?) Make(int port, string pass) { Unpack(); return (new AzaharRoom(host, port, 0, Path.Combine(Folder, "3ds.txt"), pass), host ? new ThreeDsRoom(port, pass) : null); }
+    protected override (FriendRoom, IWirelessRoom?) Make(int port, string pass) { Unpack(); return (new AzaharRoom(host, port, 0, Path.Combine(Folder, "3ds.txt"), pass, Seat), host ? new ThreeDsRoom(port, pass) : null); }
 
     // ---------------- the add-on, out of this program
     /// the folder Qt looks in (it has generic/ inside)
@@ -203,8 +203,8 @@ public sealed class ThreeDsRoom : EnetHost, IWirelessRoom
     const uint Version = 4; const int Most = 8;
     sealed class Member { public Peer P = null!; public string Nick = "", Game = ""; public ulong GameId; public bool Plays; public byte[] Mac = Array.Empty<byte>(); }
     readonly List<Member> members = new(); readonly string pass; volatile bool stop; readonly Thread thread; long wifi;
-    volatile int count; volatile string[] games = Array.Empty<string>();
-    public int Count => count; public string[] Games => games;
+    volatile int count; volatile (string nick, string game)[] games = Array.Empty<(string, string)>();
+    public int Count => count; public (string nick, string game)[] Games => games;
 
     public ThreeDsRoom(int port, string pass) : base(port, Most, "3ds room") { this.pass = pass; thread = new Thread(Run) { IsBackground = true, Name = "3ds room" }; thread.Start(); Log($"open at {Port}"); }
     void Run()
@@ -246,7 +246,7 @@ public sealed class ThreeDsRoom : EnetHost, IWirelessRoom
     {
         var o = new RoomOut(Info).T("Oasis Play").T("").N32(Most).N16(Port).T("").T("").N32((uint)members.Count);
         foreach (var x in members) o.T(x.Nick).Raw(x.Mac).T(x.Game).N64(x.GameId).T("").T("").T("");
-        var b = o.Done; foreach (var x in members) Send(x.P, b); count = members.Count; games = members.Where(x => x.Plays).Select(x => $"{x.GameId:X16} ").ToArray();
+        var b = o.Done; foreach (var x in members) Send(x.P, b); count = members.Count; games = members.Where(x => x.Plays).Select(x => (x.Nick, $"{x.GameId:X16} ")).ToArray();
     }
     protected override void Left(Peer p)
     {

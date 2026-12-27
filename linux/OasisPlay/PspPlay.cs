@@ -84,15 +84,14 @@ public sealed class PspPlay : RoomPlay
         return Setup.GameScan.PspId(f) is { } id ? Games.Value.ids.GetValueOrDefault(id, "") : "";
     });
     readonly string game; PspRoom? room; bool can; volatile bool other;
-    public PspPlay(bool host, string id, string friend, string rom) : base("psp online", host, id, friend, rom, new FriendTunnel(host, tcp: new[] { PspRoom.Door, PspRoom.Post }))
-    {
-        game = Game(rom); way.Word += w => { if (w == "here") other = true; };
-    }
+    public PspPlay(bool host, string rom) : base("psp online", host, rom) => game = Game(rom);
+    protected override FriendTunnel Tunnel() => new(host, tcp: new[] { PspRoom.Door, PspRoom.Post });
+    protected override void Said(Mate m, string w) { if (w == "here") other = true; }
     public override bool GoesOnAlone => true;
     /// this core can play through a server alone (PPSSPP since 1.20)
     protected override void Look() { can = RaRoom.Has("ppsspp", "AdhocDataMode::AemuPostoffice"u8); if (!can) Log("this PPSSPP is too old"); }
     protected override void About(JsonObject j) { j["title"] = game; j["new"] = can; }
-    protected override string Differs(JsonNode j)
+    protected override string Differs(Mate m, JsonNode j)
     {
         bool there = (bool?)j["new"] ?? true; Mine = can ? "" : "old"; Theirs = there ? "" : "old"; if (!can || !there) return "version";
         return (string?)j["title"] is { Length: > 0 } t && t != game ? "game" : "";
@@ -103,13 +102,13 @@ public sealed class PspPlay : RoomPlay
         var sw = Stopwatch.StartNew(); DateTime up = default; bool met = false; int told = 0;
         while (!over)
         {
-            Thread.Sleep(250); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; for (int i = 0; i < 3; i++) way.Tell("bye"); return; }
+            Thread.Sleep(250); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; Tell("bye", true); return; }
             if (up == default) { if (File.Exists(Room.Up)) up = DateTime.Now; }
             // the game is up here when the emulator has stayed a while. Told again and again: one word can be lost on the way, or come before the other side listens
-            else if ((DateTime.Now - up).TotalSeconds > 4) { if (told++ % 8 == 0 && (told < 240 || !other)) way.Tell("here"); if (!started && other) { started = true; Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open"); Playing(); } }
-            if (!met && room is { Together: >= 2 }) { met = true; Log($"the two PSPs see each other, {sw.Elapsed.TotalSeconds:0} s after the way was open"); }
+            else if ((DateTime.Now - up).TotalSeconds > 4) { if (told++ % 8 == 0 && (told < 240 || !other)) Tell("here"); if (!started && other) { started = true; Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open"); Playing(); } }
+            if (!met && room is { Together: >= 2 }) { met = true; Log($"two PSPs see each other, {sw.Elapsed.TotalSeconds:0} s after the way was open"); }
             if (!started && sw.Elapsed.TotalSeconds > 180) { Log("the game did not start in three minutes"); Ui_(() => End("program")); return; }
         }
     }
-    public override void Dispose() { base.Dispose(); if (room is { } r) { room = null; Log($"went through the room: {r.Letters} letters, {r.Calls} calls"); Task.Run(r.Dispose); } }
+    protected override void Closing() { base.Closing(); if (room is { } r) { room = null; Log($"went through the room: {r.Letters} letters, {r.Calls} calls"); Task.Run(r.Dispose); } }
 }

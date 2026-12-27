@@ -200,7 +200,7 @@ public sealed class FriendLink : IDisposable
                 else if (head.AsSpan().SequenceEqual(Ratl))
                 {
                     var id = new byte[12]; if (!ReadAll(s, id, 12)) break;
-                    lock (gate) { if (toGame != null) toGame.Write(Ratl.Concat(id).ToArray()); else early.Add(id); }
+                    new Thread(() => Knock(id)) { IsBackground = true, Name = "friend-knock" }.Start();
                 }
                 else if (head.AsSpan().SequenceEqual(Rata))
                 {
@@ -218,6 +218,24 @@ public sealed class FriendLink : IDisposable
         Log("session lost");
         Say("The connection to the play server dropped: a friend can't join this game now", "انقطع الاتصال بسيرفر اللعب: ما يقدر صاحبك يدخل هاللعبة الحين", 9000);
         lock (gate) { try { toGame?.Close(); } catch { } }
+    }
+
+    /// a friend at the door: RetroArch is told of them only when their RetroArch has spoken. One who only looks whether the game is there
+    /// (Join does, before the emulator starts) never speaks, and the relay does not say when they are gone: each kept a place in the game
+    /// for good, and with two friends the second was told "host full"
+    readonly Dictionary<string, (TcpClient c, byte[] said)> door = new();
+    void Knock(byte[] id)
+    {
+        TcpClient? c = null;
+        try
+        {
+            c = Connect(relay, 8000); var s = c.GetStream(); s.Write(Ratl.Concat(id).ToArray()); s.ReadTimeout = 12000; var b = new byte[4096]; int n = 0;
+            try { n = s.Read(b, 0, b.Length); } catch (IOException) { }
+            if (n <= 0 || closed) { c.Dispose(); if (!closed) Log("someone looked at the game and left"); return; }
+            s.ReadTimeout = Timeout.Infinite;
+            lock (gate) { door[Convert.ToHexString(id)] = (c, b[..n]); if (toGame != null) toGame.Write(Ratl.Concat(id).ToArray()); else early.Add(id); }
+        }
+        catch (Exception e) { c?.Dispose(); if (!closed) Log("knock: " + e.Message); }
     }
 
     void Serve(TcpClient game)
@@ -244,8 +262,9 @@ public sealed class FriendLink : IDisposable
             }
         }
         // one friend's connection: RetroArch <-> relay, read on the way
-        using var r = Connect(relay, 8000); var rs = r.GetStream(); long sent = 0, came = 0;
-        if (Host) rs.Write(first);
+        (TcpClient c, byte[] said) at = default; if (Host) lock (gate) door.Remove(Convert.ToHexString(first, 4, 12), out at);
+        using var r = at.c ?? Connect(relay, 8000); var rs = r.GetStream(); long sent = 0, came = 0;
+        if (Host && at.c == null) rs.Write(first);
         var mine = new Sniff(); var theirs = new Sniff(); bool joined = false; var done = new ManualResetEventSlim();
         if (Host) mine.Feed(first, 16);
         void Look()
@@ -276,7 +295,9 @@ public sealed class FriendLink : IDisposable
             try { while (true) { int n = from.Read(buf, 0, buf.Length); if (n <= 0) break; to.Write(buf, 0, n); if (sn == mine) sent += n; else came += n; if (!sn.Done) { sn.Feed(buf, n); Look(); } } } catch { }
             done.Set();
         }
-        var back = new Thread(() => Pump(rs, g, theirs)) { IsBackground = true, Name = "friend-in" }; back.Start();
+        if (at.said is { Length: > 0 } w0) { g.Write(w0); came += w0.Length; theirs.Feed(w0, w0.Length); Look(); }   // (what they said at the door)
+        // (the other side gone: RetroArch is told at once, or a friend who left would keep their place in the game)
+        var back = new Thread(() => { Pump(rs, g, theirs); try { game.Client.Shutdown(SocketShutdown.Both); } catch { } }) { IsBackground = true, Name = "friend-in" }; back.Start();
         Pump(g, rs, mine);
         try { r.Close(); game.Close(); } catch { }
         back.Join(2000);
@@ -334,6 +355,8 @@ public sealed class FriendLink : IDisposable
 /// Kind: "host" (open it for a friend) or "join". Friend: who is invited (their name, for the words); "": the code by hand, shown or typed
 public sealed class FriendWant { public string Kind = "", Friend = "", Code = "", Me = "";   // (Me: the username the friend knows, shown in the game instead of this PC's player name)
     public Action<string>? Ready;
+    /// how many play at this PC; which places in the game are theirs, when the host said it ("2 3"); three or more play in all: the console's adapter for them
+    public int Here = 1; public string Take = ""; public bool Many;
     /// a game both PCs run in step by the emulator's own way (RoomPlay.cs): what it is started with
     public FriendRoom? Room; }
 
@@ -349,7 +372,7 @@ public static class FriendTalk
         var d = Path.Combine(top, "oasis-friend-" + Environment.ProcessId);
         try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch { }
         if (OperatingSystem.IsWindows()) Directory.CreateDirectory(d); else Directory.CreateDirectory(d, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        if (w != null) File.WriteAllLines(Path.Combine(d, "want"), new[] { w.Kind, w.Friend, w.Code, w.Me, w.Room?.Line ?? "" });
+        if (w != null) File.WriteAllLines(Path.Combine(d, "want"), new[] { w.Kind, w.Friend, w.Code, w.Me, w.Room?.Line ?? "", $"{w.Here}", w.Take, w.Many ? "1" : "" });
         return d;
     }
     public static void End(string? d) { try { if (d != null && Directory.Exists(d)) Directory.Delete(d, true); } catch (Exception e) { Ui.Log("friend talk: " + e.Message); } }
@@ -360,7 +383,7 @@ public static class FriendTalk
         {
             if (Dir is not { } d || !File.Exists(Path.Combine(d, "want"))) return null;
             var l = File.ReadAllLines(Path.Combine(d, "want")); File.Delete(Path.Combine(d, "want")); if (l.Length < 3 || l[0] is not ("host" or "join")) return null;
-            return new FriendWant { Kind = l[0], Friend = l[1], Code = l[2], Me = l.Length > 3 ? l[3] : "", Room = l.Length > 4 ? FriendRoom.From(l[4]) : null, Ready = c => { var t = Path.Combine(d, "code.new"); File.WriteAllText(t, c); File.Move(t, Path.Combine(d, "code"), true); } };
+            return new FriendWant { Kind = l[0], Friend = l[1], Code = l[2], Me = l.Length > 3 ? l[3] : "", Room = l.Length > 4 ? FriendRoom.From(l[4]) : null, Here = l.Length > 5 && int.TryParse(l[5], out var h) ? Math.Clamp(h, 1, 4) : 1, Take = l.Length > 6 ? l[6] : "", Many = l.Length > 7 && l[7] == "1", Ready = c => { var t = Path.Combine(d, "code.new"); File.WriteAllText(t, c); File.Move(t, Path.Combine(d, "code"), true); } };
         }
         catch (Exception e) { Ui.Log("friend talk: " + e.Message); return null; }
     }
@@ -401,7 +424,32 @@ public static class FriendPlay
         if (!File.Exists(Path.Combine(cores, want + (OperatingSystem.IsWindows() ? "_libretro.dll" : "_libretro.so")))) { Ui.Log($"online: no {want} here, {core} stays"); return core; }
         Ui.Log($"online: {want} instead of {core}"); return want;
     }
-    public static void Go(FriendWant w, string nick, string root, Action<Start?> done) { if (w.Me != "") nick = w.Me; if (w.Kind == "host") Host(nick, done, w); else Join(nick, root, done, null, w); }
+    /// more than two in one game, or more than one at this PC. RetroArch gives everybody who joins the next free controller; one with two players
+    /// asks for theirs. The consoles had an adapter for three and four, plugged in here only when so many play: SNES's Multitap; Genesis's Team
+    /// Player, and Electronic Arts' own one for its games. NES: Mesen knows by itself which game has its adapter
+    static List<string> Several(FriendWant w, string core, string rom)
+    {
+        var l = new List<string>(); var mine = w.Take.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList(); if (mine.Count == 0 && w.Kind == "host" && w.Here > 1) mine = Enumerable.Range(1, w.Here).ToList();
+        if (mine.Count > 0) for (int i = 1; i <= 4; i++) l.Add($"netplay_request_device_p{i} = \"{(mine.Contains(i) ? "true" : "false")}\"");
+        if (w.Many && core == "snes9x") l.Add("input_libretro_device_p2 = \"257\"");
+        if (w.Many && core == "picodrive") l.AddRange(RaRoom.Options("PicoDrive", rom, new() { ["picodrive_input1"] = Ea(rom) ? "4way play" : "team player" }, Path.Combine(RoomPlay.Folder, "genesis.opt")));
+        if (l.Count > 0) Ui.Log("online: players: " + string.Join(", ", l)); return l;
+    }
+    /// a Genesis game by Electronic Arts (its maker's number is in the game's first bytes)
+    static bool Ea(string rom)
+    {
+        try
+        {
+            using Stream f = Path.GetExtension(rom).ToLowerInvariant() == ".zip" ? System.IO.Compression.ZipFile.OpenRead(rom).Entries.OrderByDescending(e => e.Length).First().Open() : File.OpenRead(rom);
+            var b = new byte[0x200]; f.ReadExactly(b); return System.Text.RegularExpressions.Regex.IsMatch(Encoding.ASCII.GetString(b, 0x110, 16), @"\(C\)T-0?50\b");
+        }
+        catch (Exception e) { Ui.Log("online: the game's maker: " + e.Message); return false; }
+    }
+    public static void Go(FriendWant w, string nick, string root, Action<Start?> done, string core, string rom)
+    {
+        if (w.Me != "") nick = w.Me; var end = done; done = s => { if (s != null) try { s.Lines.AddRange(Several(w, core, rom)); } catch (Exception e) { Ui.Log("online: players: " + e); } end(s); };
+        if (w.Kind == "host") Host(nick, done, w); else Join(nick, root, done, null, w);
+    }
     /// what RetroArch is started with: its arguments and its settings on top of ours. done(null): back, nothing starts
     public record Start(List<string> Args, List<string> Lines);
     /// a game opened for another PC in the same home (-H): RetroArch's own default lists it in its public lobby, with this PC's

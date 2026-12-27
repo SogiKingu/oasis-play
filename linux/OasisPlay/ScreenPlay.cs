@@ -7,6 +7,7 @@
 //   - no PIN and no pairing windows: each game has new keys on both sides (certificates made here, passed through the friends service),
 //     and they are gone after it. Neither program is left with a friend it knows.
 //   - it stops when the game closes, when the friend leaves, or with Oasis Play.
+//   Up to three friends at once: every one has their own way here and their own picture, and all play on the one screen.
 //   The controller the friend holds appears on the game's PC as an Xbox 360 one: Windows needs a small driver for that (ViGEmBus, once,
 //   with the administrator's yes), Linux has it already (/dev/uinput).
 using System.Diagnostics;
@@ -250,61 +251,28 @@ static class FriendGuard
     }
 }
 
-/// a game with a friend whose two PCs talk to each other straight (FriendTunnel): over the screen (ScreenPlay) or each running it (RoomPlay)
-public abstract class FriendWay : IDisposable
-{
-    public abstract string Step { get; protected set; }
-    /// why it ended: "" (it was closed here), "bye" (the friend left), "nopath", "quiet", "program"
-    public abstract string Why { get; protected set; }
-    public abstract event Action? Changed;
-    public abstract void Heard(string body);
-    public abstract void Finish(string why);
-    public abstract void Dispose();
-}
-
-/// one game with a friend over the screen, either side. Everything it tells comes on the UI thread
+/// one game with friends over the screen, either side (FriendWay.cs has the way between the PCs). Everything it tells comes on the UI thread
 public sealed class ScreenPlay : FriendWay
 {
     public static ScreenPlay? Now;
-    public readonly bool Host; public readonly string Id, Friend, Shown;
-    /// "look" (getting ready), "meet" (looking for the friend's PC), "open" (the way is open), "on" (the friend sees the screen), "end"
-    public override string Step { get; protected set; } = "look";
-    public override string Why { get; protected set; } = "";
-    public override event Action? Changed;
-    public int Ping => way?.Ping ?? 0;
-    readonly FriendTunnel way; Process? prog; string dir = ""; bool met; volatile bool over; string friendCert = "", friendId = ""; readonly RSA key = RSA.Create(2048); readonly string cert; readonly string uuid = Guid.NewGuid().ToString().ToUpperInvariant();
-    static void Log(string m) => Ui.Log("screen: " + m);
-    static void Ui_(Action a) => Avalonia.Threading.Dispatcher.UIThread.Post(() => { try { a(); } catch (Exception e) { Ui.Log("screen: " + e); } });
+    Process? prog; string dir = ""; readonly RSA key = RSA.Create(2048); readonly string cert; readonly string uuid = Guid.NewGuid().ToString().ToUpperInvariant(); readonly Displays.One? screen; bool watching;
 
-    /// host: after the friend said yes; friend: after their own yes. id: the invite's (both have it)
+    /// host: after a friend said yes; friend: after their own yes. Then Add
     /// screen: the one the games are on, when this PC has more than one (null: only one)
-    public ScreenPlay(bool host, string id, string friend, string shown, Displays.One? screen = null)
+    public ScreenPlay(bool host, Displays.One? screen = null) : base("screen", host)
     {
-        this.screen = screen;
-        Now?.Dispose(); Now = this; Host = host; Id = id; Friend = friend; Shown = shown; way = new FriendTunnel(host);
+        Now?.Dispose(); Now = this; this.screen = screen;
         var q = new CertificateRequest("CN=Oasis Play", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1); using var c = q.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddYears(5)); cert = c.ExportCertificatePem().Replace("\r", "") + "\n";
-        way.Open += () => Ui_(() => { if (over) return; To("open"); Task.Run(Begin); });
-        way.Lost += w => Ui_(() => End(w)); way.Word += w => { if (w == "bye") Ui_(() => End("bye")); else if (w == "ready" && !Host) Ui_(Watch); };
-        Task.Run(async () =>
-        {
-            await way.Look(); if (over) return;
-            Ui_(() => { looked = true; if (!Host) Send(); else if (waiting is { } w) { waiting = null; Heard(w); } });
-        });
     }
-    readonly Displays.One? screen; bool looked, watching; volatile string step = "look"; string? waiting;
-    void To(string s) { if (Step == s || Step == "end") return; Step = step = s; Log(s + (s == "open" ? $", {Ping} ms" : "")); try { Changed?.Invoke(); } catch (Exception e) { Log(e.Message); } }
-    void Send() => _ = Friends.Link(Friend, Id, new JsonObject { ["key"] = way.PublicKey, ["at"] = new JsonArray(way.Addresses.Take(10).Select(a => (JsonNode?)a).ToArray()), ["cert"] = cert, ["id"] = uuid }.ToJsonString());
-    /// what the friend's side sent through the friends service: the friend first, then the host answers
-    public override void Heard(string body)
+    protected override FriendTunnel Tunnel() => new(host);
+    protected override void About(JsonObject j) { j["cert"] = cert; j["id"] = uuid; }
+    protected override string Differs(Mate m, JsonNode j)
     {
-        if (over || met) return; if (!looked) { waiting = body; return; }
-        try
-        {
-            var j = JsonNode.Parse(body)!; var pem = (string)j["cert"]!; friendId = (string)j["id"]!; using (X509Certificate2.CreateFromPem(pem)) { } friendCert = pem; if (!Guid.TryParse(friendId, out _)) throw new Exception("no id");
-            met = true; To("meet"); way.Meet((string)j["key"]!, j["at"]!.AsArray().Select(a => (string)a!), Id); if (Host) Send();
-        }
-        catch (Exception e) { Log("not understood: " + e.Message); End("program"); }
+        if (j["cert"] == null) return ""; var pem = (string)j["cert"]!; m.Uuid = (string)j["id"]!; using (X509Certificate2.CreateFromPem(pem)) { } m.Cert = pem; if (!Guid.TryParse(m.Uuid, out _)) throw new Exception("no id"); return "";
     }
+    protected override void Said(Mate m, string w) { if (w == "ready" && !host) Ui_(Watch); }
+    protected override void MateOpen(Mate m) { if (!host) Task.Run(Begin); }
+    protected override void AllIn() { if (host) { SayStart(); Task.Run(Begin); } }
 
     // ---------------- the two programs
     void Begin()
@@ -313,16 +281,16 @@ public sealed class ScreenPlay : FriendWay
         {
             dir = Folder; if (Directory.Exists(dir)) Directory.Delete(dir, true);
             if (OperatingSystem.IsWindows()) Directory.CreateDirectory(dir); else Directory.CreateDirectory(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            if (Host) Sunshine();
+            if (host) Sunshine();
         }
         catch (Exception e) { Log(e.ToString()); Ui_(() => End("program")); }
     }
     string KeyPem => key.ExportPkcs8PrivateKeyPem().Replace("\r", "") + "\n";
     void Sunshine()
     {
-        string P(string n) => Path.Combine(dir, n); var utf = new UTF8Encoding(false);
+        string P(string n) => Path.Combine(dir, n); var utf = new UTF8Encoding(false); var all = In;
         File.WriteAllText(P("host.crt"), cert); File.WriteAllText(P("host.key"), KeyPem);
-        File.WriteAllText(P("state.json"), new JsonObject { ["root"] = new JsonObject { ["uniqueid"] = uuid, ["named_devices"] = new JsonArray(new JsonObject { ["name"] = "friend", ["cert"] = friendCert, ["uuid"] = friendId, ["enabled"] = "true" }) } }.ToJsonString(), utf);
+        File.WriteAllText(P("state.json"), new JsonObject { ["root"] = new JsonObject { ["uniqueid"] = uuid, ["named_devices"] = new JsonArray(all.Select(m => (JsonNode?)new JsonObject { ["name"] = "friend" + m.Seat, ["cert"] = m.Cert, ["uuid"] = m.Uuid, ["enabled"] = "true" }).ToArray()) } }.ToJsonString(), utf);
         File.WriteAllText(P("apps.json"), "{\"env\":{},\"apps\":[{\"name\":\"Oasis\",\"image-path\":\"\"}]}", utf);
         // (its own web page on this PC wants a name and password: made up here and kept by nobody)
         var pass = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)); var salt = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
@@ -331,7 +299,8 @@ public sealed class ScreenPlay : FriendWay
         {
             "sunshine_name = Oasis", $"port = {FriendTunnel.Base}", "bind_address = 127.0.0.1", "address_family = ipv4", "origin_web_ui_allowed = pc", "upnp = disabled", "system_tray = disabled", "notify_pre_releases = disabled",
             $"file_state = {P("state.json")}", $"credentials_file = {P("login.json")}", $"file_apps = {P("apps.json")}", $"cert = {P("host.crt")}", $"pkey = {P("host.key")}", $"log_path = {P("sunshine.log")}",
-            "keyboard = disabled", "mouse = disabled", "controller = enabled", "gamepad = x360", "native_pen_touch = disabled", "lan_encryption_mode = 0", "dd_configuration_option = disabled", $"max_bitrate = {OnlineKit.Picture.kbps * 2}",
+            "keyboard = disabled", "mouse = disabled", "controller = enabled", "gamepad = x360", "native_pen_touch = disabled", "lan_encryption_mode = 0", "dd_configuration_option = disabled", $"max_bitrate = {OnlineKit.Picture.kbps * 2 / all.Length}",   // (every friend is sent a picture of their own: the same line out for all)
+           
         };
         if (OperatingSystem.IsWindows()) l.AddRange(new[] { "gamepad_driver = all", "install_steam_audio_drivers = disabled" }); else { l.Add("capture = " + OnlineKit.Capture); if (screen != null) l.Add("output_name = " + screen.Id); }
         File.WriteAllLines(P("sunshine.conf"), l, utf);
@@ -360,10 +329,13 @@ public sealed class ScreenPlay : FriendWay
         if (up && !over && OperatingSystem.IsWindows() && screen is { Main: false } && ScreenId(P("sunshine.log")) is { } sid) { Log("the games are on another screen: once more, on that one"); l.Add("output_name = " + sid); Stop(); File.WriteAllLines(P("sunshine.conf"), l, utf); if (!Start(psi)) return; Answers(); }
         if (over) return; if (!up) throw new Exception("Sunshine does not answer" + LastWords());
         Log($"sunshine is up, {sw.ElapsedMilliseconds} ms");
-        // "ready" until the friend's program asks for the picture
-        for (int i = 0; i < 150 && !over && way.Streaming == DateTime.MinValue; i++) { way.Tell("ready"); Thread.Sleep(400); }
-        if (over) return; if (way.Streaming == DateTime.MinValue) { Ui_(() => End("program")); return; }
-        Thread.Sleep(700); Ui_(() => To("on")); Guard();
+        // "ready" until the friend's program asks for the picture; the next one after it (Sunshine opens its screen for the first one)
+        foreach (var m in all)
+        {
+            for (int i = 0; i < 150 && !over && !m.Out && m.Way.Streaming == DateTime.MinValue; i++) { m.Way.Tell("ready"); Thread.Sleep(400); }
+            if (over) return; if (!m.Out && m.Way.Streaming == DateTime.MinValue) Ui_(() => Gone(m, "program")); else Thread.Sleep(700);
+        }
+        Ui_(() => { if (!over) To("on"); }); Guard();
     }
     /// the games' screen by Sunshine's name for it: the one at the same place
     string? ScreenId(string log)
@@ -381,7 +353,7 @@ public sealed class ScreenPlay : FriendWay
     void Watch()
     {
         if (watching || over || dir == "") { if (dir == "" && !watching && !over) Avalonia.Threading.DispatcherTimer.RunOnce(Watch, TimeSpan.FromMilliseconds(150)); return; }
-        watching = true; Task.Run(() =>
+        watching = true; var h = mates[0]; Task.Run(() =>
         {
             try
             {
@@ -389,14 +361,15 @@ public sealed class ScreenPlay : FriendWay
                 static string Q(string s) => "\"@ByteArray(" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + ")\"";
                 var set = Path.Combine(dir, "Moonlight Game Streaming Project"); Directory.CreateDirectory(set); File.WriteAllText(Path.Combine(dir, "portable.dat"), "");
                 File.WriteAllText(Path.Combine(set, "Moonlight.ini"), string.Join("\n", "[General]", "certificate=" + Q(cert), "key=" + Q(KeyPem), "uniqueid=0123456789abcdef", "mdns=false", "richpresence=false", "gamepadmouse=false", "connwarnings=false", "confwarnings=false", "detectnetblocking=false", "defaultver=2", "",
-                    "[hosts]", "1\\hostname=Oasis", "1\\uuid=" + friendId, "1\\manualaddress=127.0.0.1", $"1\\manualport={FriendTunnel.Base}", "1\\srvcert=" + Q(friendCert), "size=1", ""), new UTF8Encoding(false));
-                var (w, h, kbps) = OnlineKit.Picture; var exe = OnlineKit.Moonlight;
+                    "[hosts]", "1\\hostname=Oasis", "1\\uuid=" + h.Uuid, "1\\manualaddress=" + FriendTunnel.Door, $"1\\manualport={FriendTunnel.Base}", "1\\srvcert=" + Q(h.Cert), "size=1", ""), new UTF8Encoding(false));
+                var (w, hi, kbps) = OnlineKit.Picture; var exe = OnlineKit.Moonlight;
                 var psi = new ProcessStartInfo(exe) { WorkingDirectory = dir, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var a in new[] { "stream", friendId, "Oasis",   /* (the PC by its number: a name it does not know is asked for on the network) */
-                    "--resolution", $"{w}x{h}", "--fps", "60", "--bitrate", $"{kbps}", "--packet-size", "1024", "--display-mode", "borderless", "--audio-on-host", "--no-game-optimization", "--no-quit-after", "--keep-awake", "--background-gamepad", "--multi-controller", "--capture-system-keys", "never" }) psi.ArgumentList.Add(a);
+                foreach (var a in new[] { "stream", h.Uuid, "Oasis",   /* (the PC by its number: a name it does not know is asked for on the network) */
+                    "--resolution", $"{w}x{hi}", "--fps", "60", "--bitrate", $"{kbps}", "--packet-size", "1024", "--display-mode", "borderless", "--audio-on-host", "--no-game-optimization", "--no-quit-after", "--keep-awake", "--background-gamepad", Here > 1 ? "--multi-controller" : "--no-multi-controller",   /* (one player: any controller of theirs is that player) */
+                    "--capture-system-keys", "never" }) psi.ArgumentList.Add(a);
                 if (Environment.GetEnvironmentVariable("OASIS_MOON_ARGS") is { Length: > 0 } more) foreach (var a in more.Split(' ')) psi.ArgumentList.Add(a);   // (a test machine with no graphics card)
                 if (OperatingSystem.IsLinux()) { psi.Environment.Remove("LD_PRELOAD"); psi.Environment.Remove("LD_LIBRARY_PATH"); }
-                if (!Start(psi) || prog is not { } p) return; var sw = Stopwatch.StartNew(); while (!over && !p.HasExited && way.In < 200_000 && sw.Elapsed.TotalSeconds < 60) Thread.Sleep(100);
+                if (!Start(psi) || prog is not { } p) return; var sw = Stopwatch.StartNew(); while (!over && !p.HasExited && h.Way.In < 200_000 && sw.Elapsed.TotalSeconds < 60) Thread.Sleep(100);
                 if (over) return; if (p.HasExited) throw new Exception("Moonlight closed: " + p.ExitCode); Log($"the picture is here, {sw.ElapsedMilliseconds} ms"); Ui_(() => To("on"));
                 // Windows: the picture over this window, and with the keys: Moonlight reads the controller only while it is the one in front
                 if (OperatingSystem.IsWindows()) for (int i = 0; i < 8 && !over; i++) { Thread.Sleep(250); p.Refresh(); if (!p.HasExited && p.MainWindowHandle is var pic && pic != 0 && WinFront.Take(pic)) break; }
@@ -410,11 +383,11 @@ public sealed class ScreenPlay : FriendWay
     bool Start(ProcessStartInfo psi)
     {
         Stop(); Process p; lock (gate) { if (over) return false; p = prog = Process.Start(psi)!; } Log($"{Path.GetFileName(psi.FileName)} started ({p.Id})"); try { File.WriteAllText(PidFile, $"{p.Id} {p.ProcessName}"); } catch { }
-        foreach (var s in new[] { p.StandardOutput, p.StandardError }) new Thread(() => { try { while (s.ReadLine() is { } line) if (!line.Contains("RegQuery") && (step == "on" ? line.Contains("Error") : line.Contains("Fatal"))) Log("  " + (line.Length > 200 ? line[..200] : line)); } catch { } }) { IsBackground = true }.Start();
+        foreach (var s in new[] { p.StandardOutput, p.StandardError }) new Thread(() => { try { while (s.ReadLine() is { } line) if (!line.Contains("RegQuery") && (Step == "on" ? line.Contains("Error") : line.Contains("Fatal"))) Log("  " + (line.Length > 200 ? line[..200] : line)); } catch { } }) { IsBackground = true }.Start();
         return true;
     }
     /// waits for the program to close (the friend pressed its own way out, or it stopped)
-    void Guard() { var p = prog; try { p?.WaitForExit(); } catch { } if (!over && p == prog) Ui_(() => End(Host ? "program" : "")); }
+    void Guard() { var p = prog; try { p?.WaitForExit(); } catch { } if (!over && p == prog) Ui_(() => End(host ? "program" : "")); }
     static string PidFile => Path.Combine(GameSetting.TestStore ?? Paths.UserState, "online-now.pid");
     /// one left from an Oasis Play that was stopped in the middle of a game: only that one, known by its number and its name
     public static void Leftover()
@@ -422,7 +395,7 @@ public sealed class ScreenPlay : FriendWay
         try { Old(); } catch { } Clean(Folder);
         static void Old()
         {
-            if (!File.Exists(PidFile)) return; var t = File.ReadAllText(PidFile).Split(' ', 2); File.Delete(PidFile); using var p = Process.GetProcessById(int.Parse(t[0])); if (p.ProcessName == t[1]) { p.Kill(true); Log("one left from before, stopped"); } }
+            if (!File.Exists(PidFile)) return; var t = File.ReadAllText(PidFile).Split(' ', 2); File.Delete(PidFile); using var p = Process.GetProcessById(int.Parse(t[0])); if (p.ProcessName == t[1]) { p.Kill(true); Ui.Log("screen: one left from before, stopped"); } }
     }
     void Stop()
     {
@@ -430,14 +403,7 @@ public sealed class ScreenPlay : FriendWay
         try { if (!p.HasExited) { p.Kill(true); p.WaitForExit(3000); } } catch (Exception e) { Log("stop: " + e.Message); }
         try { File.Delete(PidFile); } catch { }
     }
-    public override void Finish(string why) => End(why);
-    void End(string why) { if (over) return; Why = why; Dispose(); }
-    public override void Dispose()
-    {
-        if (over) return; over = true; if (Now == this) Now = null; Log("end" + (Why != "" ? ": " + Why : ""));
-        way.Dispose(); Task.Run(() => { Stop(); key.Dispose(); if (Now == null) Clean(dir); });
-        Step = "end"; try { Changed?.Invoke(); } catch (Exception e) { Log(e.Message); }
-    }
+    protected override void Closing() { if (Now == this) Now = null; Task.Run(() => { Stop(); key.Dispose(); if (Now == null) Clean(dir); }); }
     /// Oasis Play closes: nothing is left running
     public static void Close() { if (Now is { } n) { n.Dispose(); n.Stop(); Clean(n.dir); } }
     /// this game's one-time keys and settings

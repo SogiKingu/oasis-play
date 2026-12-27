@@ -17,14 +17,14 @@ using System.Text.RegularExpressions;
 namespace OasisPlay;
 
 /// what Lichii is started with. Port: the room on this PC, ours or the tunnel's end; Pass: its password; Out: the file the add-on writes in
-public sealed record LichiiRoom(bool Host, int Port, int Buffer, string Out, string Pass) : FriendRoom(Host, Port, Buffer, Out)
+public sealed record LichiiRoom(bool Host, int Port, int Buffer, string Out, string Pass, int Seat = 2) : FriendRoom(Host, Port, Buffer, Out)
 {
     public override string Emu => "lichii";
-    protected override string More => Pass;
+    protected override string More => $"{Pass}@{Seat}";
     public override List<string> Args(string rom, string nick) { Give(nick); return new() { "-f", "-g", rom }; }
     public override Dictionary<string, string> Env(string rom) => new()
     {
-        ["QT_PLUGIN_PATH"] = SwitchPlay.Addon, ["QT_QPA_GENERIC_PLUGINS"] = "oasisroom", ["OASIS_ROOM"] = $"{Port}", ["OASIS_ROOM_NICK"] = Host ? "oasis-host" : "oasis-friend", ["OASIS_ROOM_PASS"] = Pass, ["OASIS_ROOM_OUT"] = Out,
+        ["QT_PLUGIN_PATH"] = SwitchPlay.Addon, ["QT_QPA_GENERIC_PLUGINS"] = "oasisroom", ["OASIS_ROOM"] = $"{Port}", ["OASIS_ROOM_NICK"] = BesidePlay.Nick(Host ? 1 : Seat), ["OASIS_ROOM_PASS"] = Pass, ["OASIS_ROOM_OUT"] = Out,
     };
     public override void Done(string rom) { try { File.WriteAllText(Out + ".gone", ""); } catch (Exception e) { Log(e.Message); } Back(); }
 
@@ -98,11 +98,11 @@ public sealed class SwitchPlay : BesidePlay
         return Games.Value.names.GetValueOrDefault(Plain(Regex.Replace(Path.GetFileNameWithoutExtension(file), @"\[[^\]]*\]|\([^)]*\)", "")), "");
     }
     string game = "";
-    public SwitchPlay(bool host, string id, string friend, string rom) : base("switch online", host, id, friend, rom) { }
+    public SwitchPlay(bool host, string rom) : base("switch online", host, rom) { }
     protected override void Look() => game = Id(rom);
-    protected override void About(JsonObject j) => j["title"] = game;
-    protected override string Differs(JsonNode j) => (string?)j["title"] is { Length: > 0 } t && t != game && Games.Value.ids.GetValueOrDefault(t) != Games.Value.ids.GetValueOrDefault(game) ? "game" : "";
-    protected override (FriendRoom, IWirelessRoom?) Make(int port, string pass) { Unpack(); return (new LichiiRoom(host, port, 0, Path.Combine(Folder, "switch.txt"), pass), host ? new SwitchRoom(port, pass) : null); }
+    protected override void About(JsonObject j) { base.About(j); j["title"] = game; }
+    protected override string Differs(Mate m, JsonNode j) => base.Differs(m, j) + ((string?)j["title"] is { Length: > 0 } t && t != game && Games.Value.ids.GetValueOrDefault(t) != Games.Value.ids.GetValueOrDefault(game) ? "game" : "");
+    protected override (FriendRoom, IWirelessRoom?) Make(int port, string pass) { Unpack(); return (new LichiiRoom(host, port, 0, Path.Combine(Folder, "switch.txt"), pass, Seat), host ? new SwitchRoom(port, pass) : null); }
 
     // ---------------- the add-on, out of this program
     /// the folder Qt looks in (it has generic/ inside); not Dolphin's, so neither emulator loads the other's

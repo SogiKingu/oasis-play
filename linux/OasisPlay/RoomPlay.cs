@@ -20,13 +20,16 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
 {
     /// the emulator that plays it, by the name the launchers know
     public abstract string Emu { get; }
-    /// what more this emulator's start needs (DolphinRoom.Pads)
+    /// what more this emulator's start needs (DolphinRoom.Pads), with @ between
     protected virtual string More => "";
-    public string Line => $"{Emu}:{More}|{(Host ? "host" : "join")}|{Port}|{Buffer}|{Out}";
+    /// how many play at this PC, each with a controller (Dolphin, Switch: the only ones that take more than one)
+    public int Here { get; init; } = 1;
+    public string Line => $"{Emu}:{More}|{(Host ? "host" : "join")}:{Here}|{Port}|{Buffer}|{Out}";
     public static FriendRoom? From(string s)
     {
         var p = s.Split('|', 5); if (p.Length != 5 || !int.TryParse(p[2], out var port) || !int.TryParse(p[3], out var b)) return null;
-        var e = p[0].Split(':', 2); return e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], e[^1] == "dolphin" ? "" : e[^1]), "gopher64" => new N64Room(p[1] == "host", port, b, p[4]), "lichii" => new LichiiRoom(p[1] == "host", port, b, p[4], e[^1]), "azahar" => new AzaharRoom(p[1] == "host", port, b, p[4], e[^1]), "retroarch" when e[^1] == "psp" => new AdhocRoom(p[1] == "host", port, b, p[4]), "retroarch" when e[^1] is "ds" or "ds2" => new DsRoom(p[1] == "host", port, b, p[4], e[^1] == "ds2"), _ => null };
+        var w = p[1].Split(':'); p[1] = w[0]; int here = w.Length > 1 && int.TryParse(w[1], out var hn) ? Math.Clamp(hn, 1, 4) : 1;
+        var e = p[0].Split(':', 2); var m = e[^1].Split('@'); string M(int i) => i < m.Length ? m[i] : ""; int N(int i) => int.TryParse(M(i), out var n) ? n : 2; FriendRoom? r = e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], M(0), N(1), N(2)), "gopher64" => new N64Room(p[1] == "host", port, b, p[4], N(0), N(1)), "lichii" => new LichiiRoom(p[1] == "host", port, b, p[4], M(0), N(1)), "azahar" => new AzaharRoom(p[1] == "host", port, b, p[4], M(0), N(1)), "retroarch" when e[^1] == "psp" => new AdhocRoom(p[1] == "host", port, b, p[4]), "retroarch" when e[^1] is "ds" or "ds2" => new DsRoom(p[1] == "host", port, b, p[4], e[^1] == "ds2"), _ => null }; return r == null ? null : r with { Here = here };
     }
     protected static void Log(string m) => Ui.Log("room: " + m);
     public string Stop => Out + ".stop"; public string Up => Out + ".up";
@@ -47,7 +50,7 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
     public virtual void Done(string rom) { }
 }
 
-/// one game with a friend, each on their own PC, either side. Everything it tells comes on the UI thread
+/// one game with friends, each on their own PC, either side. Everything it tells comes on the UI thread
 public abstract class RoomPlay : FriendWay
 {
     public static RoomPlay? Now;
@@ -55,19 +58,16 @@ public abstract class RoomPlay : FriendWay
     public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : PspPlay.Can(emu, core, sys, file) ? "psp" : ThreeDsPlay.Can(emu, core, sys, file) ? "azahar" : DsPlay.Can(emu, core, sys, file) ? "ds" : null;
     /// two consoles side by side, each with its own save: the players find each other inside the game
     public static bool Beside(string? way) => way is "lichii" or "psp" or "azahar" or "ds";
+    /// how many friends at once (DS: what two of them say to each other must be back within a few ms, more than two never is)
+    public static int Most(string way) => way == "ds" ? 1 : 3;
+    /// two beside each other at one PC can play it so (N64: gopher64 takes one at a PC; PSP, 3DS, DS: one console, one player)
+    public static bool Several(string way) => way is "dolphin" or "lichii";
     /// what the games of it mostly call that in their menus
     public static (string, string) Menus(string way) => way == "psp" ? ("Ad\u00a0Hoc", "Multiplayer") : way == "azahar" ? ("Local\u00a0Play", "Local\u00a0Multiplayer") : way == "ds" ? ("Wireless\u00a0Play", "Multi-Card\u00a0Play") : ("Local\u00a0Wireless", "Wireless\u00a0Play");
-    public static RoomPlay Make(string way, bool host, string id, string friend, string rom) => way == "gopher64" ? new N64Play(host, id, friend, rom) : way == "lichii" ? new SwitchPlay(host, id, friend, rom) : way == "psp" ? new PspPlay(host, id, friend, rom) : way == "azahar" ? new ThreeDsPlay(host, id, friend, rom) : way == "ds" ? new DsPlay(host, id, friend, rom) : new DolphinPlay(host, id, friend, rom);
-    protected void Log(string m) => Ui.Log(tag + ": " + m);
-    protected void Ui_(Action a) => Dispatcher.UIThread.Post(() => { try { a(); } catch (Exception e) { Log(e.ToString()); } });
+    /// (the friends are added after it: FriendWay.Add)
+    public static RoomPlay Make(string way, bool host, string rom) => way == "gopher64" ? new N64Play(host, rom) : way == "lichii" ? new SwitchPlay(host, rom) : way == "psp" ? new PspPlay(host, rom) : way == "azahar" ? new ThreeDsPlay(host, rom) : way == "ds" ? new DsPlay(host, rom) : new DolphinPlay(host, rom);
 
-    protected readonly bool host; protected readonly string id, friend, rom; readonly string tag; protected readonly FriendTunnel way;
-    bool looked, met; protected volatile bool over; string? waiting; protected volatile bool started; protected volatile string gone = "";
-    /// "look" (getting ready), "meet" (looking for the friend's PC), "open" (the way is open), "on" (start the game: Room), "game" (both play), "end"
-    public override string Step { get; protected set; } = "look";
-    /// also "version" and "game" (not the same here and there)
-    public override string Why { get; protected set; } = "";
-    public override event Action? Changed;
+    protected readonly string rom; protected volatile bool started; protected volatile string gone = "";
     public FriendRoom? Room { get; private set; }
     /// for the words: the emulator's version here and there
     public string Mine = "", Theirs = "";
@@ -81,54 +81,25 @@ public abstract class RoomPlay : FriendWay
     public virtual bool Slow => false;
     /// the game was really up on both
     public bool Began => started;
+    protected override bool GoesOnWithout => GoesOnAlone;
+    // (closed on this PC: what the friend's side does then is no news, the game here is on its way out by itself)
+    protected override bool Deaf => gone is "here" or "game";
 
-    protected RoomPlay(string tag, bool host, string id, string friend, string rom, FriendTunnel way)
-    {
-        Now?.Dispose(); Now = this; this.tag = tag; this.host = host; this.id = id; this.friend = friend; this.rom = rom; this.way = way;
-        // (closed on this PC: what the friend's side does then is no news, the game here is on its way out by itself)
-        way.Open += () => Ui_(Opened); way.Lost += w => Ui_(() => { if (gone is not ("here" or "game")) End(w); }); way.Word += w => { if (w is "bye" or "game" or "far") Ui_(() => { if (gone is not ("here" or "game")) End(w); }); };
-        Task.Run(async () =>
-        {
-            try { Look(); } catch (Exception e) { Log(e.ToString()); Ui_(() => { No("program"); End("program"); }); return; }
-            await way.Look(); if (over) return;
-            Ui_(() => { looked = true; if (!host) Send(); else if (waiting is { } w) { waiting = null; Heard(w); } });
-        });
-    }
-    /// this PC's side, off the UI thread: the emulator's version, what the game's file is
-    protected abstract void Look();
-    /// what the friend's side is told of it, and what is not the same there ("version", "game", "" all the same)
-    protected abstract void About(JsonObject j); protected abstract string Differs(JsonNode j);
-    /// the way is open: what the emulator is started with
+    protected RoomPlay(string tag, bool host, string rom) : base(tag, host) { Now?.Dispose(); Now = this; this.rom = rom; }
+    /// everybody is there: what the emulator is started with (Seat, Count: whose place this is, and how many play)
     protected abstract FriendRoom Make();
     /// on a thread of its own from the start to the end: sets started and gone
     protected abstract void Watch();
     /// a UDP port nobody has on this PC now
     protected static int FreePort() { using var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp); s.Bind(new IPEndPoint(IPAddress.Loopback, 0)); return ((IPEndPoint)s.LocalEndPoint!).Port; }
 
-    void To(string s) { if (Step == s || Step == "end") return; Step = s; Log(s + (s == "open" ? $", {way.Ping} ms" : "")); try { Changed?.Invoke(); } catch (Exception e) { Log(e.Message); } }
-    void Send() { var j = new JsonObject { ["key"] = way.PublicKey, ["at"] = new JsonArray(way.Addresses.Take(10).Select(a => (JsonNode?)a).ToArray()) }; About(j); _ = Friends.Link(friend, id, j.ToJsonString()); }
-    void No(string why) { var j = new JsonObject { ["no"] = why }; About(j); _ = Friends.Link(friend, id, j.ToJsonString()); }
-    /// what the friend's side sent through the friends service: the friend first, then the host answers
-    public override void Heard(string body)
+    protected override void AllIn()
     {
-        if (over || met) return; if (!looked) { waiting = body; return; }
-        try
+        // (a few more answers first: the first one alone can be slow. The host looks for all)
+        if (Farthest > 0 && host) DispatcherTimer.RunOnce(() =>
         {
-            var j = JsonNode.Parse(body)!; var bad = Differs(j);
-            if ((string?)j["no"] is { } no) { End(no is "version" or "game" ? no : "program"); return; }
-            if (bad != "") { Log($"not the same {bad} there: {Mine} here, {Theirs} there"); No(bad); End(bad); return; }
-            met = true; To("meet"); way.Meet((string)j["key"]!, j["at"]!.AsArray().Select(a => (string)a!), id); if (host) Send();
-        }
-        catch (Exception e) { Log("not understood: " + e.Message); End("program"); }
-    }
-    void Opened()
-    {
-        if (over) return; To("open");
-        // (a few more answers first: the first one alone can be slow)
-        if (Farthest > 0) DispatcherTimer.RunOnce(() =>
-        {
-            if (over) return; if (way.Least <= Farthest) { Go(); return; }
-            Log($"too far for this one: {way.Least:0} ms"); for (int i = 0; i < 3; i++) way.Tell("far"); End("far");
+            if (over) return; if (Least <= Farthest) { Go(); return; }
+            Log($"too far for this one: {Least:0} ms"); Tell("far", true); End("far");
         }, TimeSpan.FromSeconds(2.5));
         else Go();
     }
@@ -136,23 +107,18 @@ public abstract class RoomPlay : FriendWay
     {
         try
         {
-            Room = Make(); foreach (var x in new[] { "", ".stop", ".up", ".pause", ".gone" }) File.Delete(Room.Out + x); Log($"room: {(host ? "host" : "friend")}, {Room.Buffer} ahead");
+            Room = Make() with { Here = Here }; foreach (var x in new[] { "", ".stop", ".up", ".pause", ".gone" }) File.Delete(Room.Out + x); Log($"room: {(host ? "host" : "friend")}, PC {Seat} of {Count}, {Here} here, {Room.Buffer} ahead");
         }
         catch (Exception e) { Log(e.ToString()); End("program"); return; }
-        To("on"); new Thread(() => { try { Watch(); } catch (Exception e) { Log(e.ToString()); Ui_(() => End("program")); } }) { IsBackground = true, Name = "friend room" }.Start();
+        if (host) SayGo(); To("on"); new Thread(() => { try { Watch(); } catch (Exception e) { Log(e.ToString()); Ui_(() => End("program")); } }) { IsBackground = true, Name = "friend room" }.Start();
     }
     /// (from Watch) both play
     protected void Playing() { if (Step != "game") Ui_(() => To("game")); }
     /// the emulator has closed, or was never started: why ("" it was closed or called off here)
     public virtual string Ended() => gone switch { "here" => "", "" => started || over || Room == null || !File.Exists(Room.Up) ? "" : "program", _ => gone };
-
-    public override void Finish(string why) => End(why);
-    protected void End(string why) { if (over) return; Why = why; Dispose(); }
-    public override void Dispose()
+    protected override void Closing()
     {
-        if (over) return; over = true; if (Now == this) Now = null; Log("end" + (Why != "" ? ": " + Why : ""));
-        try { if (Room != null && !GoesOnAlone) File.WriteAllText(Room.Stop, ""); } catch (Exception e) { Log("stop: " + e.Message); }
-        way.Dispose(); Step = "end"; try { Changed?.Invoke(); } catch (Exception e) { Log(e.Message); }
+        if (Now == this) Now = null; try { if (Room != null && !GoesOnAlone) File.WriteAllText(Room.Stop, ""); } catch (Exception e) { Log("stop: " + e.Message); }
     }
 
     /// an add-on of ours for an emulator made with Qt, out of this program, where Qt looks for it (folder/generic)

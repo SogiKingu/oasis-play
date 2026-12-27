@@ -8,6 +8,7 @@
 //   OASIS_NETPLAY_PLAYERS  host: start when so many are in the room (2)
 //   OASIS_NETPLAY_PADS     empty: a GameCube game. A Wii game: "gc", GameCube controllers (Dolphin gives those out by itself), or "wii", each
 //                          player has a Wii Remote instead (the host gives them out)
+//                          Each player's name says their place and how many play at their PC ("oasis2-1"): the controllers are given out by it
 //   OASIS_NETPLAY_HERE     1 (Windows): the room is for this PC only, a tunnel brings the friend
 //   OASIS_NETPLAY_OUT      a file that gets one line for each thing that happens. With ".stop" after its name: when that file comes, the
 //                          room is left and Dolphin closes (the friend is gone). With ".pause": while that file is there the game waits
@@ -247,8 +248,12 @@ private:
   }
   static QDialog* FindSetup(QWidget* main) { for (auto* d : main->findChildren<QDialog*>()) if (Is(d, "NetPlaySetupDialog")) return d; return nullptr; }
 
-  // Dolphin's own window for who has which controller: the first Wii Remote is ours, the second the friend's. Its rows: GameCube ports 1,
-  // Wii Remotes 4; in each box "None", then the players as they came in
+  // how many play at the PC of the one with this name, and its place ("oasis2-1": the second PC, one player)
+  static int Here(const QString& name) { const int k = name.indexOf(u"oasis"); return k >= 0 && k + 7 < name.size() ? qBound(1, name.at(k + 7).digitValue(), 4) : 1; }
+  static int Place(const QString& name, int other) { const int k = name.indexOf(u"oasis"); return k >= 0 && k + 7 < name.size() ? name.at(k + 5).digitValue() : other; }
+
+  // Dolphin's own window for who has which controller: the first ones are the host's, the next the friends', in the order of their places. Its
+  // rows: GameCube ports 1, Wii Remotes 4; in each box "None", then the players as they came in
   void Give(QWidget* room)
   {
     QPushButton* open = nullptr;
@@ -260,17 +265,19 @@ private:
       if (!w) return;
       auto* grid = qobject_cast<QGridLayout*>(w->layout());
       auto box = [grid](int row, int i) { auto* it = grid ? grid->itemAtPosition(row, i) : nullptr; return it ? qobject_cast<QComboBox*>(it->widget()) : nullptr; };
-      int done = 0;
+      const bool remotes = Env("OASIS_NETPLAY_PADS") == u"wii"; int done = 0; QList<int> who; auto* names = box(remotes ? 4 : 1, 0); if (!names) return;
+      for (int place = 0; place < 10; place++)
+        for (int i = 1; i < names->count(); i++) if (Place(names->itemText(i), i) == place) for (int n = Here(names->itemText(i)); n > 0; n--) who.append(i);
       for (int i = 0; i < 4; i++)
       {
         auto *gc = box(1, i), *wii = box(4, i); if (!gc || !wii || wii->count() <= players) continue;
-        gc->setCurrentIndex(0); wii->setCurrentIndex(i < players ? i + 1 : 0); done++;
+        (remotes ? gc : wii)->setCurrentIndex(0); (remotes ? wii : gc)->setCurrentIndex(i < who.size() ? who[i] : 0); done++;
       }
       ok = done == 4; w->accept();
     });
     open->click();   // (comes back when the window is closed)
     if (!ok) { End("failed controllers", 1); return; }
-    given = true; Say("wii remotes");
+    given = true; Say(Env("OASIS_NETPLAY_PADS") == u"wii" ? "wii remotes" : "controllers");
   }
 
   void Watch()
@@ -288,7 +295,9 @@ private:
       if (!odd) odd = clock.elapsed(); else if (clock.elapsed() - odd > 3000) End("other-game " + other, 1);
       return;
     }
-    if (!given && Env("OASIS_NETPLAY_PADS") == u"wii") { Give(room); return; }
+    // (a GameCube game with one player at each PC: Dolphin gives them out by itself)
+    bool more = false; for (int r = 0; r < seen; r++) if (auto* c = list->item(r, 0); c && Here(c->text()) > 1) more = true;
+    if (!given && (more || Env("OASIS_NETPLAY_PADS") == u"wii")) { Give(room); return; }
     for (auto* b : room->findChildren<QPushButton*>())
       if (b->text() == Tr("NetPlayDialog", "Start") && b->isEnabled()) { Say("starting"); b->click(); return; }
   }

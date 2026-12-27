@@ -216,7 +216,7 @@ public sealed class SwitchRoom : EnetHost, IWirelessRoom
     /// how many are in it; how much one told another (a game that found the other: Ldn; that plays with it: Proxy)
     public int Count => count; public long LdnNo, ProxyNo; volatile int count;
     /// which games they have running, as Lichii says them ("0100152000022000 3.0.1")
-    public string[] Games => games; volatile string[] games = Array.Empty<string>();
+    public (string nick, string game)[] Games => games; volatile (string nick, string game)[] games = Array.Empty<(string, string)>();
 
     public SwitchRoom(int port, string pass) : base(port, Players, "switch room") { this.pass = pass; thread = new Thread(Run) { IsBackground = true, Name = "switch room" }; thread.Start(); Log($"open at {Port}"); }
     void Run()
@@ -256,7 +256,7 @@ public sealed class SwitchRoom : EnetHost, IWirelessRoom
     {
         var o = new RoomOut(Info).T("Oasis Play").T("").N32(Players).N16(Port).T("").T("").N32((uint)members.Count);
         foreach (var x in members) o.T(x.Nick).Raw(x.Ip).T(x.Game).N64(x.GameId).T(x.GameVer).T("").T("").T("");
-        var b = o.Done; foreach (var x in members) Send(x.P, b); count = members.Count; games = members.Where(x => x.GameId != 0).Select(x => $"{x.GameId:X16} {x.GameVer}").ToArray();
+        var b = o.Done; foreach (var x in members) Send(x.P, b); count = members.Count; games = members.Where(x => x.GameId != 0).Select(x => (x.Nick, $"{x.GameId:X16} {x.GameVer}")).ToArray();
     }
     /// on to the one it is for, or to all the others, as it came
     void Pass(Member from, byte[] d, int to, int all)

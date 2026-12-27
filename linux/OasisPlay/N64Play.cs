@@ -19,10 +19,11 @@ using System.Text.RegularExpressions;
 
 namespace OasisPlay;
 
-/// what gopher64 is started with. Port: the meeting point's web port on this PC; Out: only its ".stop" and ".up" are used, and ".peer" (the tunnel's address here)
-public sealed record N64Room(bool Host, int Port, int Buffer, string Out) : FriendRoom(Host, Port, Buffer, Out)
+/// what gopher64 is started with. Port: the meeting point's web port on this PC; Out: only its ".stop" and ".up" are used, and ".peer" (the tunnel's addresses here, one for each place in the game, its own empty)
+public sealed record N64Room(bool Host, int Port, int Buffer, string Out, int Seat = 2, int Players = 2) : FriendRoom(Host, Port, Buffer, Out)
 {
     public override string Emu => "gopher64";
+    protected override string More => $"{Seat}@{Players}";
     public string PeerFile => Out + ".peer";
     public override void Prepare(string rom, string pad, string res)
     {
@@ -64,7 +65,7 @@ public sealed record N64Room(bool Host, int Port, int Buffer, string Out) : Frie
     public override List<string> Args(string rom, string nick)
     {
         string peer = ""; try { peer = File.ReadAllText(PeerFile).Trim(); } catch (Exception e) { Log(e.Message); }
-        var l = new List<string> { rom, "--overclock", "false", "--disable-expansion-pak", "false", "--netplay-server-addr", $"ws://127.0.0.1:{Port}/{(Host ? 1 : 2)}?{peer}", "--netplay-player-number", Host ? "0" : "1", "--netplay-number-of-players", "2", "--netplay-input-delay", $"{Buffer}" };
+        var l = new List<string> { rom, "--overclock", "false", "--disable-expansion-pak", "false", "--netplay-server-addr", $"ws://127.0.0.1:{Port}/{Seat}?{peer}", "--netplay-player-number", $"{Seat - 1}", "--netplay-number-of-players", $"{Players}", "--netplay-input-delay", $"{Buffer}" };
         if (!OperatingSystem.IsWindows()) l.Add("--fullscreen");   // (Windows: its window is made to cover the screen, as Cemu's: our menu and the frame counter show over it)
         return l;
     }
@@ -84,16 +85,17 @@ public sealed class N64Play : RoomPlay
     /// (a .7z is not opened here: such a game goes over the screen)
     public static bool Can(string emu, string core, string sys, string file = "") => !file.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) && emu == "retroarch" && core == "mupen64plus_next" && sys == "n64" && RuntimeInformation.ProcessArchitecture == Architecture.X64;
     readonly N64Meet? meet; readonly int web; string game = "";
-    public N64Play(bool host, string id, string friend, string rom) : this(host, id, friend, rom, host ? new N64Meet() : null) { }
-    N64Play(bool host, string id, string friend, string rom, N64Meet? meet) : this(host, id, friend, rom, meet, meet?.Port ?? FreeWeb()) { }
+    public N64Play(bool host, string rom) : base("n64 online", host, rom) { meet = host ? new N64Meet() : null; web = meet?.Port ?? FreeWeb(); }
     // (gopher64 gives the friend up after five seconds of silence and plays on alone: known here soon after)
-    N64Play(bool host, string id, string friend, string rom, N64Meet? meet, int web) : base("n64 online", host, id, friend, rom, new FriendTunnel(host, web: web) { Patience = 6 }) { this.meet = meet; this.web = web; }
+    protected override FriendTunnel Tunnel() => new(host, web: web) { Patience = 6 };
+    // (friends' emulators talk to each other too: through here)
+    protected override void MateOpen(Mate m) { if (host) m.Way.Across = (to, b, n) => { if (In.FirstOrDefault(x => x.Seat == to && x != m) is { } t) t.Way.Pass(m.Seat, b, n); }; }
     static int FreeWeb() { using var s = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp); s.Bind(new IPEndPoint(IPAddress.Loopback, 0)); return ((IPEndPoint)s.LocalEndPoint!).Port; }
 
     /// (the friend's side gets gopher64 now, the first time: the host was told yes and waits)
     protected override void Look() { Mine = OnlineKit.N64Version; game = Convert.ToHexString(SHA256.HashData(N64Save.Rom(rom))); if (!OnlineKit.HasN64) OnlineKit.GetN64(_ => { }); }
     protected override void About(JsonObject j) { j["gopher64"] = Mine; j["rom"] = game; }
-    protected override string Differs(JsonNode j)
+    protected override string Differs(Mate m, JsonNode j)
     {
         Theirs = (string?)j["gopher64"] ?? ""; string g = (string?)j["rom"] ?? "";
         return Theirs != Mine ? "version" : g != "" && g != game ? "game" : "";
@@ -101,30 +103,34 @@ public sealed class N64Play : RoomPlay
     protected override FriendRoom Make()
     {
         // the friend's buttons are on the way for half of the way there and back: as many frames, one for a slow moment, and gopher64 goes back for the rest
-        var r = new N64Room(host, web, Math.Clamp((int)Math.Ceiling(way.Ping / 2 / 16.7) + 1, 2, 5), Path.Combine(Folder, "n64.txt")); File.WriteAllText(r.PeerFile, $"{way.Peer}"); if (meet != null) meet.Way = Log; return r;
+        // (three or four: from one friend to another it is both their ways to the host)
+        int far = host ? Ping : mates[0].Way.Ping + (Count > 2 ? Beyond : 0);
+        var r = new N64Room(host, web, Math.Clamp((int)Math.Ceiling(far / 2 / 16.7) + 1, 2, 5), Path.Combine(Folder, "n64.txt"), Seat, Count);
+        File.WriteAllText(r.PeerFile, string.Join(',', Enumerable.Range(1, Count).Select(s => s == Seat ? "" : host ? $"{In.First(m => m.Seat == s).Way.Peer}" : s == 1 ? $"{mates[0].Way.Peer}" : $"{mates[0].Way.Side(s)}"))); if (meet != null) meet.Way = Log; return r;
     }
     protected override void Watch()
     {
         // both emulators talk all the time from the moment they have found each other (every frame's buttons), and hardly at all before
-        var sw = Stopwatch.StartNew(); int here = 0, there = 0, good = 0;
+        var sw = Stopwatch.StartNew(); int good = 0; var last = new Dictionary<Mate, (int here, int there)>();
         while (!over && !started)
         {
-            Thread.Sleep(500); int h = way.FromHereNo, t = way.FromThereNo; good = h - here > 12 && t - there > 12 ? good + 1 : 0; here = h; there = t;
+            Thread.Sleep(500); bool all = true; foreach (var m in In) { var n = (m.Way.FromHereNo, m.Way.FromThereNo); var o = last.GetValueOrDefault(m); last[m] = n; all &= n.FromHereNo - o.here > 12 && n.FromThereNo - o.there > 12; }
+            good = all ? good + 1 : 0;
             if (good >= 3) { started = true; Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open"); Playing(); break; }
             if (sw.Elapsed.TotalSeconds > 120) { Log("the game did not start in two minutes"); Ui_(() => End("program")); return; }
         }
         // (closed here: the friend's side is told at once, not after this game's saves are put away)
-        while (!over) { Thread.Sleep(200); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; way.Tell("bye"); return; } }
+        while (!over) { Thread.Sleep(200); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; Tell("bye"); return; } }
     }
-    public override void Dispose() { base.Dispose(); meet?.Dispose(); }
+    protected override void Closing() { base.Closing(); meet?.Dispose(); }
 }
 
-/// matchbox's meeting point for two: who is there, and the notes from one to the other. Only on this PC; the friend's side comes through the tunnel.
-/// The address is /1 (host) or /2 (friend), then ? and the tunnel's address on that PC
+/// matchbox's meeting point for up to four: who is there, and the notes from one to another. Only on this PC; the friends' come through the tunnels.
+/// The address is /1 (host) or /2 to /4 (friends), then ? and for each place the tunnel's address on that PC that stands for it, its own empty
 public sealed class N64Meet : IDisposable
 {
-    sealed class Seat { public string Id = Guid.NewGuid().ToString(); public WebSocket Web = null!; public string Peer = ""; public bool Told; public readonly SemaphoreSlim One = new(1); }
-    readonly TcpListener l = new(IPAddress.Loopback, 0); readonly Seat?[] seats = new Seat?[2]; readonly object gate = new(); volatile bool closed;
+    sealed class Seat { public string Id = Guid.NewGuid().ToString(); public WebSocket Web = null!; public string[] Peers = Array.Empty<string>(); public readonly HashSet<string> Told = new(); public readonly SemaphoreSlim One = new(1); }
+    readonly TcpListener l = new(IPAddress.Loopback, 0); readonly Seat?[] seats = new Seat?[4]; readonly object gate = new(); volatile bool closed;
     public int Port { get; } public Action<string> Way = _ => { };
     public N64Meet() { l.Start(); Port = ((IPEndPoint)l.LocalEndpoint).Port; _ = Task.Run(async () => { while (!closed) { try { var c = await l.AcceptTcpClientAsync(); _ = Task.Run(() => One(c)); } catch { if (closed) return; } } }); }
     async Task One(TcpClient c)
@@ -134,18 +140,18 @@ public sealed class N64Meet : IDisposable
         {
             c.NoDelay = true; var s = c.GetStream(); s.ReadTimeout = 5000; var head = new StringBuilder(); var b = new byte[1];
             while (head.Length < 4096 && !head.ToString().EndsWith("\r\n\r\n")) { if (s.Read(b, 0, 1) != 1) return; head.Append((char)b[0]); }
-            var at = Regex.Match(head.ToString(), @"^GET /([12])\?([\d.]{7,15}):(\d{1,5}) "); var key = Regex.Match(head.ToString(), @"(?im)^Sec-WebSocket-Key:\s*(\S+)"); if (!at.Success || !key.Success) return;
+            var at = Regex.Match(head.ToString(), @"^GET /([1-4])\?([\d.:,]{9,90}) "); var key = Regex.Match(head.ToString(), @"(?im)^Sec-WebSocket-Key:\s*(\S+)"); if (!at.Success || !key.Success) return;
             var ok = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(key.Groups[1].Value + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
             await s.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {ok}\r\n\r\n")); s.ReadTimeout = Timeout.Infinite;
-            no = at.Groups[1].Value[0] - '1'; me = new Seat { Web = WebSocket.CreateFromStream(s, new WebSocketCreationOptions { IsServer = true, KeepAliveInterval = TimeSpan.Zero }), Peer = at.Groups[2].Value + " " + at.Groups[3].Value };
+            no = at.Groups[1].Value[0] - '1'; me = new Seat { Web = WebSocket.CreateFromStream(s, new WebSocketCreationOptions { IsServer = true, KeepAliveInterval = TimeSpan.Zero }), Peers = at.Groups[2].Value.Split(',') };
             await Say(me, new JsonObject { ["IdAssigned"] = me.Id });
-            Seat? other; Seat? had; lock (gate) { had = seats[no]; seats[no] = me; other = seats[1 - no]; if (other != null) { me.Told = other.Told = false; } }
-            Way($"meeting: {(no == 0 ? "host" : "friend")} is here{(had != null ? " again" : "")}");
-            if (other != null)
+            Seat? had; (Seat s, int no)[] others; lock (gate) { had = seats[no]; seats[no] = me; others = Others(no); }
+            Way($"meeting: {(no == 0 ? "host" : "player " + (no + 1))} is here{(had != null ? " again" : "")}");
+            foreach (var (other, at2) in others)
             {
                 if (had != null) await Say(other, new JsonObject { ["PeerLeft"] = had.Id });
-                // (the one told of the other makes the offer: always the host's, so the two never do it at once)
-                var (first, second) = no == 0 ? (me, other) : (other, me); await Say(first, new JsonObject { ["NewPeer"] = second.Id });
+                // (the one told of the other makes the offer: always the one in the place before, so the two never do it at once)
+                var (first, second) = no < at2 ? (me, other) : (other, me); await Say(first, new JsonObject { ["NewPeer"] = second.Id });
             }
             var buf = new byte[16384]; var m = new MemoryStream();
             while (me.Web.State == WebSocketState.Open)
@@ -154,7 +160,7 @@ public sealed class N64Meet : IDisposable
                 m.Write(buf, 0, r.Count); if (m.Length > 1 << 18) break; if (!r.EndOfMessage) continue;
                 var t = Encoding.UTF8.GetString(m.GetBuffer(), 0, (int)m.Length); m.SetLength(0);
                 if (JsonNode.Parse(t) is not JsonObject j || j["Signal"] is not JsonObject g) continue;
-                Seat? to; lock (gate) to = seats[1 - no]; if (to == null || to.Id != (string?)g["receiver"] || Note(g["data"], to) is not { } d) continue;
+                Seat? to; lock (gate) to = Others(no).FirstOrDefault(x => x.s.Id == (string?)g["receiver"]).s; if (to == null || Note(g["data"], to, no, me.Id) is not { } d) continue;
                 await Say(to, new JsonObject { ["Signal"] = new JsonObject { ["sender"] = me.Id, ["data"] = d } });
             }
         }
@@ -163,19 +169,20 @@ public sealed class N64Meet : IDisposable
         finally
         {
             c.Dispose();
-            if (me != null) { Seat? other = null; lock (gate) if (seats[no] == me) { seats[no] = null; other = seats[1 - no]; } if (other != null && !closed) try { await Say(other, new JsonObject { ["PeerLeft"] = me.Id }); } catch { } }
+            if (me != null) { var left = Array.Empty<(Seat s, int no)>(); lock (gate) if (seats[no] == me) { seats[no] = null; left = Others(no); } if (!closed) foreach (var (o, _) in left) try { await Say(o, new JsonObject { ["PeerLeft"] = me.Id }); } catch { } }
         }
     }
+    (Seat s, int no)[] Others(int no) => seats.Select((s, i) => (s!, i)).Where(x => x.Item1 != null && x.i != no).ToArray();
     static async Task Say(Seat to, JsonObject j) { await to.One.WaitAsync(); try { await to.Web.SendAsync(Encoding.UTF8.GetBytes(j.ToJsonString()).AsMemory(), WebSocketMessageType.Text, true, CancellationToken.None); } finally { to.One.Release(); } }
-    /// a note as the other side gets it: every address in it is the tunnel's port on their own PC, said once
-    static JsonNode? Note(JsonNode? d, Seat to)
+    /// a note as the other side gets it: every address in it is the tunnel's port on their own PC that stands for the sender (from: their place, id: their number), said once
+    static JsonNode? Note(JsonNode? d, Seat to, int from, string id)
     {
         if (d is not JsonObject o) return null;
         foreach (var k in new[] { "Offer", "Answer" }) if ((string?)o[k] is { } sdp) return new JsonObject { [k] = Regex.Replace(sdp, @"(?m)^a=candidate:.*\r?\n", "") };
         if ((string?)o["IceCandidate"] is not { } c) return null;
         JsonNode? at; try { at = JsonNode.Parse(c); } catch { return null; }
-        if (at is not JsonObject a || Regex.Match((string?)a["candidate"] ?? "", @"^(candidate:\S+ \d+ )(\S+)( \d+ )\S+ \d+ typ ") is not { Success: true } m || !m.Groups[2].Value.Equals("udp", StringComparison.OrdinalIgnoreCase) || to.Told) return null;
-        to.Told = true; a["candidate"] = $"{m.Groups[1].Value}udp{m.Groups[3].Value}{to.Peer} typ host"; return new JsonObject { ["IceCandidate"] = a.ToJsonString() };
+        if (at is not JsonObject a || Regex.Match((string?)a["candidate"] ?? "", @"^(candidate:\S+ \d+ )(\S+)( \d+ )\S+ \d+ typ ") is not { Success: true } m || !m.Groups[2].Value.Equals("udp", StringComparison.OrdinalIgnoreCase) || from >= to.Peers.Length || !IPEndPoint.TryParse(to.Peers[from], out var at2) || !to.Told.Add(id)) return null;
+        a["candidate"] = $"{m.Groups[1].Value}udp{m.Groups[3].Value}{at2.Address} {at2.Port} typ host"; return new JsonObject { ["IceCandidate"] = a.ToJsonString() };
     }
     public void Dispose() { if (closed) return; closed = true; try { l.Stop(); } catch { } lock (gate) foreach (var s in seats) try { s?.Web.Abort(); } catch { } }
 }
@@ -279,19 +286,25 @@ public static class N64Save
         Give(rom, srm, dir, false); Ok("the friend's side starts with none, and nothing of it is kept", Directory.GetFiles(dir).Length == 0 && !File.Exists(Note));
         // the meeting point
         using var m = new N64Meet(); var host = new List<JsonNode>(); var fr = new List<JsonNode>();
-        ClientWebSocket Side(int no, int peer, List<JsonNode> got)
+        ClientWebSocket Side(int no, string peers, List<JsonNode> got)
         {
-            var s = new ClientWebSocket(); s.ConnectAsync(new Uri($"ws://127.0.0.1:{m.Port}/{no}?10.9.8.7:{peer}"), default).Wait(3000);
+            var s = new ClientWebSocket(); s.ConnectAsync(new Uri($"ws://127.0.0.1:{m.Port}/{no}?{peers}"), default).Wait(3000);
             _ = Task.Run(async () => { var buf = new byte[65536]; try { while (true) { var r = await s.ReceiveAsync(buf.AsMemory(), default); if (r.MessageType == WebSocketMessageType.Close) return; lock (got) got.Add(JsonNode.Parse(Encoding.UTF8.GetString(buf, 0, r.Count))!); } } catch { } }); return s;
         }
         JsonNode? Last(List<JsonNode> l, string k) { for (int i = 0; i < 40; i++) { lock (l) if (l.LastOrDefault(j => j[k] != null) is { } j) return j[k]; Thread.Sleep(25); } return null; }
         void Send(ClientWebSocket s, string to, JsonObject data) => s.SendAsync(Encoding.UTF8.GetBytes(new JsonObject { ["Signal"] = new JsonObject { ["receiver"] = to, ["data"] = data } }.ToJsonString()).AsMemory(), WebSocketMessageType.Text, true, default).AsTask().Wait(2000);
-        using var f1 = Side(2, 4002, fr); string fid = (string)Last(fr, "IdAssigned")!; using var h1 = Side(1, 4001, host); string hid = (string)Last(host, "IdAssigned")!;
+        using var f1 = Side(2, "10.9.8.7:4002,,10.9.8.7:4023", fr); string fid = (string)Last(fr, "IdAssigned")!; using var h1 = Side(1, ",10.9.8.7:4001,10.9.8.7:4013", host); string hid = (string)Last(host, "IdAssigned")!;
         Ok("only the host is told of the other", (string?)Last(host, "NewPeer") == fid && fr.Count == 1);
         Send(h1, fid, new JsonObject { ["Offer"] = "v=0\r\na=candidate:1 1 udp 5 192.168.1.9 5000 typ host\r\na=mid:0\r\n" }); var of = Last(fr, "Signal"); Ok("a note without its addresses", (string?)of?["data"]?["Offer"] == "v=0\r\na=mid:0\r\n" && (string?)of?["sender"] == hid);
         foreach (var ip in new[] { "192.168.1.9 5000", "10.0.0.2 5001" }) Send(h1, fid, new JsonObject { ["IceCandidate"] = new JsonObject { ["candidate"] = $"candidate:1 1 udp 2130706431 {ip} typ host", ["sdpMid"] = "" }.ToJsonString() }); Thread.Sleep(200);
         lock (fr) { var ice = fr.Where(j => j["Signal"]?["data"]?["IceCandidate"] != null).ToList(); Ok("one address, the tunnel's on their own PC", ice.Count == 1 && ((string)ice[0]["Signal"]!["data"]!["IceCandidate"]!).Contains("10.9.8.7 4002 typ host") && !ice[0].ToJsonString().Contains("192.168")); }
-        using var f2 = Side(2, 4002, fr); Thread.Sleep(200); lock (host) Ok("a side that comes again", host.Count(j => j["NewPeer"] != null) == 2 && host.Any(j => (string?)j["PeerLeft"] == fid));
+        // a third: both others are told of it, and it sees each at the port that stands for them on its own PC
+        var th = new List<JsonNode>(); using var t1 = Side(3, "10.9.8.7:4031,10.9.8.7:4032", th); string tid = (string)Last(th, "IdAssigned")!; Thread.Sleep(200);
+        Ok("a third: the two before are told of it", (string?)Last(host, "NewPeer") == tid && (string?)Last(fr, "NewPeer") == tid && !th.Any(j => j["NewPeer"] != null));
+        foreach (var s in new[] { h1, f1 }) Send(s, tid, new JsonObject { ["IceCandidate"] = new JsonObject { ["candidate"] = "candidate:1 1 udp 2130706431 192.168.1.9 5000 typ host", ["sdpMid"] = "" }.ToJsonString() }); Thread.Sleep(200);
+        lock (th) { string At(string from) => (string?)th.FirstOrDefault(j => (string?)j["Signal"]?["sender"] == from)?["Signal"]!["data"]!["IceCandidate"] ?? ""; Ok("each at its own port", At(hid).Contains("10.9.8.7 4031 typ") && At(fid).Contains("10.9.8.7 4032 typ")); }
+        lock (host) host.RemoveAll(j => (string?)j["NewPeer"] == tid);
+        using var f2 = Side(2, "10.9.8.7:4002", fr); Thread.Sleep(200); lock (host) Ok("a side that comes again", host.Count(j => j["NewPeer"] != null) == 2 && host.Any(j => (string?)j["PeerLeft"] == fid));
         Directory.Delete(d, true); Console.WriteLine(bad == 0 ? "all right" : bad + " BAD"); return bad;
     }
 }

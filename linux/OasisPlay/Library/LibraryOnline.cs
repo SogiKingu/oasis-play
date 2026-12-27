@@ -49,18 +49,20 @@ public sealed partial class LibraryWindow
     const int GamesShown = 120; Border? frPicked;   // (the picked game's cover: always in view)
     /// the game to play with them: the one picked, else the one on the screen, else the last played
     (LibSystem s, LibGame g)? StageGame() { if (frGame == null && AllGames() is { Count: > 0 } l) PickGame(l[0]); return frGame; }
-    void PickGame((LibSystem s, LibGame g) r) { frGame = r; frShare = !InStep(r) || OnlineKit.ScreenWay && OnScreen(r.s, r.g); }
+    void PickGame((LibSystem s, LibGame g) r) { frGame = r; frShare = !InStep(r) || OnlineKit.ScreenWay && OnScreen(r.s, r.g); if (frMany) Trim(r); }
     bool Needs((LibSystem s, LibGame g) x) => InStep(x) && !(OnlineKit.ScreenWay && OnScreen(x.s, x.g));   // (each needs the game)
     static bool CanCall(Friend f) => f.S is "on" or "away" or "play";
 
     // ---------------- the words, the same in the three looks
-    string WithNote((LibSystem s, LibGame g) gm)
+    string WithNote((LibSystem s, LibGame g) gm) => (Most(gm) == 1 && frPage == "with" && Callable().Count > 1 ? MostWord(1) + " " : "") + Plural(WithNote1(gm), frMany);
+    string WithNote1((LibSystem s, LibGame g) gm)
     {
+        bool frShare = Over(gm);   // (two play here and the other way takes one at a PC: over the screen this time)
         bool net = InStep(gm); string way = InRoom(gm);
         if (net && !frShare && way != "") return (way == "ds" ? Lang.Tr("ألعاب DS تشتغل وأنتم في نفس البيت، أو قريبين جداً من بعض، لأنها تحتاج اتصال سريع بينكم.", "DS games work when you are in the same home, or very close to each other, as they need a very quick connection between you.") + " " : "")
             + (RoomPlay.Beside(way) ? Lang.Tr("تفتح اللعبة عند الاثنين لحالها أول ما يقبل، وكل واحد يلعب على شاشته وعلى حفظه. بعدها تلتقون داخل اللعبة من اللعب المحلي اللاسلكي. الجهازين يتصلون ببعض مباشرة، فكل جهاز يعرف عنوان الثاني على الإنترنت.", "The game opens on both PCs by itself when they accept, and each of you plays on your own screen with your own save. Then you meet inside the game, in its local wireless play. The two PCs connect to each other directly, so each knows the other's internet address.")
                 : Lang.Tr("تفتح اللعبة عند الاثنين لحالها أول ما يقبل، وكل واحد يلعب على شاشته. التقدم ينحفظ عندك. الجهازين يتصلون ببعض مباشرة، فكل جهاز يعرف عنوان الثاني على الإنترنت.", "The game opens on both PCs by itself when they accept, and each of you plays on your own screen. The progress is saved on your PC. The two PCs connect to each other directly, so each knows the other's internet address."));
-        if (net && !frShare && frPage != "with") return Lang.Tr("كل واحد يلعب من جهازه، ولازم نفس اللعبة عند الاثنين.", "Each of you plays on your own PC, and you both need the same game.");
+        if (net && !frShare && (frMany || frPage != "with")) return Lang.Tr("كل واحد يلعب من جهازه، ولازم نفس اللعبة عند الاثنين.", "Each of you plays on your own PC, and you both need the same game.");
         if (net && !frShare) return Friends.State == "in" && Friends.List.Exists(CanCall) ? Lang.Tr("كل واحد يلعب من جهازه، ولازم نفس اللعبة عند الاثنين. وتقدر ترسل رمز لأي أحد، حتى لو ما عنده حساب.", "Each of you plays on your own PC, and you both need the same game. You can also send a code to anyone, even with no account.")
             : Lang.Tr("الرمز 20 خانة ترسله لصاحبك بأي طريقة، ويكتبه عنده في نفس الزر.", "The code is 20 letters and numbers. Send it to your friend any way you like; they type it with this same button.");
         return Lang.Tr("اللعبة تشتغل عندك، وصاحبك يشوف شاشتك ويلعب بيده. ما يحتاج اللعبة، ويوقف كل شي لما تقفلها.", "The game runs on your PC; your friend sees your screen and plays with their controller. They don't need the game, and it all stops when you close it.");
@@ -68,7 +70,8 @@ public sealed partial class LibraryWindow
     /// nobody to invite now: why, and what can be done
     static string NobodyWord(bool code) => Friends.State == "out" ? !code ? Lang.Tr("سجّل دخولك في الأصدقاء، وادع صاحبك من هنا بضغطة.", "Sign in to Friends, then invite your friend from here with one press.") : Lang.Tr("سجّل دخولك في الأصدقاء وتوصل الدعوة لصاحبك لحالها. أو العبوا برمز، بدون حساب.", "Sign in to Friends and the invite reaches your friend by itself. Or play with a code, with no account.")
         : Friends.State != "in" ? Lang.Tr("ما قدرت أوصل لخدمة الأصدقاء الحين.", "Couldn't reach the friends service now.") + (code ? " " + Lang.Tr("الرمز يشتغل بدونها.", "A code works without it.") : "") : Lang.Tr("ما فيه أحد من أصحابك متصل الحين.", "None of your friends is online now.") + (code ? " " + Lang.Tr("تقدر ترسل له رمز.", "You can send them a code.") : "");
-    static string ScreenNote(Shared sc)
+    static string ScreenNote(Shared sc) => Plural(ScreenNote1(sc), sc.Many);
+    static string ScreenNote1(Shared sc)
     {
         var (n1, n2) = RoomPlay.Menus(sc.Way);
         return RoomPlay.Beside(sc.Way) ? sc.Host ? Lang.Tr($"تفتح اللعبة لحالها عند الاثنين. بعدها اختر داخل اللعبة اللعب المحلي اللاسلكي وسوّ غرفة. اسمه عادة {n1} أو {n2} في قائمتها.", $"The game opens by itself on both PCs. Then choose local wireless play in the game and make a room. It is often called {n1} or {n2}.") : Lang.Tr($"تفتح اللعبة لحالها عند الاثنين. بعدها اختر داخل اللعبة اللعب المحلي اللاسلكي وادخل غرفة {sc.Shown}. اسمه عادة {n1} أو {n2} في قائمتها.", $"The game opens by itself on both PCs. Then choose local wireless play in the game and join {sc.Shown}'s room. It is often called {n1} or {n2}.") : sc.Room ? sc.Host ? sc.St != "ask" ? Lang.Tr("تفتح اللعبة لحالها عند الاثنين. التقدم ينحفظ عندك.", "The game opens by itself on both PCs. The progress is saved on yours.") : Lang.Tr("تفتح اللعبة لحالها عند الاثنين أول ما يقبل. التقدم ينحفظ عندك.", "The game opens by itself on both PCs when they accept. The progress is saved on yours.") : Lang.Tr($"تفتح اللعبة لحالها عند الاثنين. التقدم ينحفظ عند {sc.Shown}، وملفات حفظك أنت ما تنلمس.", $"The game opens by itself on both PCs. The progress is saved on {sc.Shown}'s; your own saves are not touched.")
@@ -95,6 +98,7 @@ public sealed partial class LibraryWindow
             if (!OnlineKit.PadDriver) l.Add((OperatingSystem.IsWindows() ? Lang.Tr("ويندوز بيسألك سؤال واحد عشان يد تحكم صاحبك توصل لجهازك. اختر نعم.", "Windows will ask you one question, so your friend's controller can reach your PC. Answer Yes.") : Lang.Tr("النظام بيطلب كلمة سر جهازك مرة، عشان يد تحكم صاحبك توصل له.", "The system will ask for your PC's password once, so your friend's controller can reach it."), false));
             l.Add((Lang.Tr("صاحبك يشوف شاشتك كلها وقت اللعب، وجهازك وجهازه يتصلون ببعض مباشرة، فكل جهاز يعرف عنوان الثاني على الإنترنت. لا تدعو إلا أحد تعرفه.", "Your friend sees your whole screen while you play. The two PCs connect to each other directly, so each knows the other's internet address. Invite only people you know."), false));
         }
+        if (kitFor.Count > 1) l = l.Select(x => (Plural(x.Item1, true), x.Item2)).ToList();
         return l;
     }
     /// the buttons of the pages the three looks share
@@ -108,23 +112,24 @@ public sealed partial class LibraryWindow
                 else { ps.Add(("go", kitErr != "" ? Lang.Tr("جرّب مرة ثانية", "Try again") : Lang.Tr("جهّزه", "Set it up"), true, KitGo)); ps.Add(("no", Lang.Tr("رجوع", "Back"), false, FrBack)); }
                 break;
             case "screen":
-                ps.Add(("no", Lang.Tr("إلغاء", "Cancel"), true, ScreenCancel)); if (scr is { St: "nopad" } sc) ps.Add(("alone", Lang.Tr("ابدأ بدون يده", "Start without it"), false, () => ScreenStart(sc)));
+                if (scr is { } can && (CanStartNow(can) || can.All.Exists(x => x.Step == "open"))) ps.Add(("now", Lang.Tr("ابدأ الحين", "Start now"), true, () => StartNow(can)));
+                ps.Add(("no", Lang.Tr("إلغاء", "Cancel"), ps.Count == 0, ScreenCancel)); if (scr is { St: "nopad" } sc) ps.Add(("alone", sc.Many || Pads.List.Exists(p => p.Far) ? Lang.Tr("ابدأ باللي وصل", "Start with what is here") : Lang.Tr("ابدأ بدون يده", "Start without it"), false, () => ScreenStart(sc)));
                 break;
             case "invite" when frInvite is { } i:
                 async void No() { HideFriends(); await Friends.Answer(i, false); }
-                if (Find(i) != null || i.Screen) { ps.Add(("go", Lang.Tr("ادخل", "Join"), true, () => TakeInvite(i))); ps.Add(("no", Lang.Tr("مو الحين", "Not now"), false, No)); } else ps.Add(("no", Lang.Tr("تمام", "OK"), true, No));
+                if (Find(i) != null || i.Screen) { ps.Add(("go", Lang.Tr("ادخل", "Join"), true, () => TakeInvite(i))); AddHere(ps, i.Screen ? null : Find(i), i.Screen, false); ps.Add(("no", Lang.Tr("مو الحين", "Not now"), false, No)); } else ps.Add(("no", Lang.Tr("تمام", "OK"), true, No));
                 break;
         }
         return ps;
     }
     void AddWay(List<(string id, string word, bool main, Action act)> ps, (LibSystem s, LibGame g) gm)
     {
-        if (InStep(gm) && OnScreen(gm.s, gm.g)) ps.Add(("how", frShare ? Lang.Tr("الطريقة: على شاشتي", "How: on my screen") : Lang.Tr("الطريقة: كل واحد من جهازه", "How: each on their own PC"), false, () => { frShare = OnlineKit.ScreenWay = !frShare; BuildFriends(); }));
+        if (InStep(gm) && OnScreen(gm.s, gm.g)) ps.Add(("how", Over(gm) ? Lang.Tr("الطريقة: على شاشتي", "How: on my screen") : Lang.Tr("الطريقة: كل واحد من جهازه", "How: each on their own PC"), false, () => { bool to = !Over(gm); if (!to && InRoom(gm) is { Length: > 0 } w && !RoomPlay.Several(w)) frHere = 1; frShare = OnlineKit.ScreenWay = to; Trim(gm); BuildFriends(); }));
     }
     void AddCodes(List<(string id, string word, bool main, Action act)> ps, (LibSystem s, LibGame g) gm)
     {
-        if (!InStep(gm) || InRoom(gm) != "" || frShare && Friends.State == "in" && Friends.List.Exists(CanCall)) return;   // (over the screen: an invite only)
-        ps.Add(("code", Lang.Tr("طلّع رمز", "Get a code"), false, () => OpenFor(gm.s, gm.g, null))); ps.Add(("enter", Lang.Tr("ادخل رمز صاحبك", "Enter a friend's code"), false, () => JoinHand(gm.s, gm.g)));
+        if (frMany || !InStep(gm) || InRoom(gm) != "" || frShare && Friends.State == "in" && Friends.List.Exists(CanCall)) return;   // (over the screen: an invite only)
+        ps.Add(("code", Lang.Tr("طلّع رمز", "Get a code"), false, () => OpenFor(gm.s, gm.g, new List<Friend>()))); ps.Add(("enter", Lang.Tr("ادخل رمز صاحبك", "Enter a friend's code"), false, () => JoinHand(gm.s, gm.g)));
     }
 
     // ---------------- the parts
@@ -179,7 +184,7 @@ public sealed partial class LibraryWindow
             foreach (var i in Friends.Invites.ToList()) Put("inv:" + i.Id, "0xf11b", "", Lang.Tr($"{i.Shown} يدعوك", $"{i.Shown} invites you"), i.Game, false, false, () => { frInvite = i; Go("invite"); });
             foreach (var (n, s) in Friends.In.ToList()) Put("in:" + n, s[..1].ToUpperInvariant(), "", s, Lang.Tr("يبغى يضيفك صديق", "Wants to be your friend"), false, false, () => { frWho = n; Go("friend"); });
         }
-        foreach (var f in Friends.List.Where(f => !online || CanCall(f)).OrderBy(f => f.Order).ThenBy(f => f.Name).ToList()) { var d = Doing(f); Put("f:" + f.Name, f.Shown[..1].ToUpperInvariant(), d.color, f.Shown, d.word, mark && f.Name == frWho, f.S == "off", () => pick(f)); }
+        foreach (var f in Friends.List.Where(f => !online || CanCall(f)).OrderBy(f => f.Order).ThenBy(f => f.Name).ToList()) { var d = Doing(f); bool on = frMany && frPicks.Contains(f.Name); Put("f:" + f.Name, f.Shown[..1].ToUpperInvariant(), d.color, f.Shown, on ? Lang.Tr("✓ معنا", "✓ In") : d.word, on || !frMany && mark && f.Name == frWho, f.S == "off", () => pick(f)); }
         if (!online) foreach (var (n, s) in Friends.Out.ToList()) Put("out:" + n, s[..1].ToUpperInvariant(), "", s, Lang.Tr("ننتظر يقبل طلبك", "Waiting for them to accept"), false, true, () => { frWho = n; Go("friend"); });
         if (row.Count == 0) return; frItems.Add(row);
         host.Children.Add(new ScrollViewer { Content = sp, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
@@ -205,9 +210,9 @@ public sealed partial class LibraryWindow
     }
     static Control Bar(WhoLook L, double width, double part, double h = 8) => new Border { Width = width, Height = h, CornerRadius = new CornerRadius(h / 2), Background = L.Line, HorizontalAlignment = HorizontalAlignment.Center, Child = new Border { Width = Math.Max(h, width * Math.Clamp(part, 0, 1)), CornerRadius = new CornerRadius(h / 2), Background = Ds.AccGrad, HorizontalAlignment = HorizontalAlignment.Left } };
     /// invite, yes, connection, game: the ones done, the one now
-    static Control Steps(WhoLook L, int now)
+    static Control Steps(WhoLook L, int now, bool many = false)
     {
-        string[] names = { Lang.Tr("الدعوة", "The invite"), Lang.Tr("موافقته", "Their yes"), Lang.Tr("الاتصال", "The connection"), Lang.Tr("اللعبة", "The game") };
+        string[] names = { Lang.Tr("الدعوة", "The invite"), many ? Lang.Tr("موافقتهم", "Their yes") : Lang.Tr("موافقته", "Their yes"), Lang.Tr("الاتصال", "The connection"), Lang.Tr("اللعبة", "The game") };
         var g = new Grid { HorizontalAlignment = HorizontalAlignment.Center, ColumnDefinitions = new ColumnDefinitions("170,170,170,170") };
         var ln = new Border { Height = 3, Background = L.Line, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(85, 22, 85, 0) }; Grid.SetColumnSpan(ln, 4); g.Children.Add(ln);
         for (int i = 0; i < 4; i++)
@@ -219,7 +224,7 @@ public sealed partial class LibraryWindow
         }
         return g;
     }
-    static int StepOf(Shared m) => m.St switch { "ask" => 1, "yes" or "look" or "meet" or "kit" => 2, _ => 3 };
+    static int StepOf(Shared m) => m.Many && m.Asked ? 1 : m.St switch { "ask" => 1, "yes" or "look" or "meet" or "kit" => 2, _ => 3 };
 
     // ---------------- the whole screen under the top bar: the game's cover, soft, behind; the title; what the look puts in the middle; the hints
     void StagePut(WhoLook L, double k, LibGame? art, string title, string sub, bool warn, Control middle, Control? end, string keys)
@@ -254,6 +259,7 @@ public sealed partial class LibraryWindow
         if (inv != null) { game = mine?.g ?? Like(inv.Sys, inv.Game); gname = inv.Game; gsys = SysName(inv.Sys); }
         else if (sc != null) { var i = frInvite != null && frInvite.Id == sc.Id ? frInvite : null; game = sc.G ?? (i != null ? Like(i.Sys, i.Game) : null); gname = sc.Game; gsys = sc.S?.FullName ?? (i != null ? SysName(i.Sys) : ""); }
         else { var gm = StageGame(); game = gm?.g; gname = game?.Name ?? ""; gsys = gm?.s.FullName ?? ""; }
+        if (frPage == "kit" && kitFor.Count > 0) f = kitFor[0];
         string who = inv?.From ?? sc?.Name ?? (frPage is "friend" or "kit" || !room ? f?.Name ?? "" : ""), shown = inv?.Shown ?? sc?.Shown ?? (who != "" ? f?.Shown ?? who : "");
         // ---- the words
         var out_ = Friends.State == "out"; string mode = Friends.Mode == "busy" ? Lang.Tr("مشغول", "Busy") : Friends.Mode == "hidden" ? Lang.Tr("مخفي", "Hidden") : Lang.Tr("متصل", "Online");
@@ -262,14 +268,14 @@ public sealed partial class LibraryWindow
         var (title, sub) = frPage switch
         {
             "list" => (Lang.Tr("الأصدقاء", "Friends"), me),
-            "with" => (Lang.Tr("العب مع صاحبك", "Play with a friend"), room ? Lang.Tr("اختر صاحبك، والباقي علينا.", "Choose your friend; the rest is on us.") : gname),
+            "with" => (Lang.Tr("العب مع صاحبك", "Play with a friend"), room ? frMany && frGame is { } mg ? PickWord(Most(mg)) + "." : Lang.Tr("اختر صاحبك، والباقي علينا.", "Choose your friend; the rest is on us.") : gname),
             "friend" => (shown, f != null ? Doing(f).word : ""),
             "games" => (Lang.Tr($"وش تلعب مع {f?.Shown}؟", $"What to play with {f?.Shown}?"), AllGames().Count > GamesShown ? Lang.Tr("هذي أقربها لك. وأي لعبة ثانية: افتح صفحتها واضغط «العب مع صاحبك».", "The closest ones to you. For any other, open its page and press \"Play with a friend\".") : Lang.Tr("كل ألعابك اللي للاعبين أو أكثر.", "All your games for two players or more.")),
             "kit" => (KitTitle, kitAt >= 0 ? $"{kitAt}%" : ""),
             "screen" => (Lang.Tr($"تلعب مع {shown}", $"Playing with {shown}"), gname),
             _ => (Lang.Tr($"{shown} يدعوك تلعب معه", $"{shown} invites you to play"), gname),
         };
-        string keys = frPage switch { "screen" => Lang.Tr("○ إلغاء", "○ Cancel"), "invite" => mine != null || inv!.Screen ? Lang.Tr("✕ اختر      ○ خلها بعدين", "✕ Choose      ○ Later") : Lang.Tr("✕ تمام", "✕ OK"), "kit" when kitAt >= 0 && scr == null => Lang.Tr("○ كمّل في الخلفية", "○ Go on behind the games"), "with" when room => Lang.Tr("✕ ادعه      ○ رجوع", "✕ Invite      ○ Back"), _ => Lang.Tr("✕ اختر      ○ رجوع", "✕ Choose      ○ Back") };
+        string keys = frPage switch { "screen" => Lang.Tr("○ إلغاء", "○ Cancel"), "invite" => mine != null || inv!.Screen ? Lang.Tr("✕ اختر      ○ خلها بعدين", "✕ Choose      ○ Later") : Lang.Tr("✕ تمام", "✕ OK"), "kit" when kitAt >= 0 && scr == null => Lang.Tr("○ كمّل في الخلفية", "○ Go on behind the games"), "with" when room && !frMany => Lang.Tr("✕ ادعه      ○ رجوع", "✕ Invite      ○ Back"), _ => Lang.Tr("✕ اختر      ○ رجوع", "✕ Choose      ○ Back") };
         TextBlock Say(string t, bool main = false) { var x = L.Tx(t, main ? Ds.Tab : Ds.Body, main ? L.Text : L.Text2, Ds.Medium, true); x.MaxWidth = Math.Min(980, w - 120); return x; }
         void Said(Panel p) { if (frSaid != "") p.Children.Add(L.Tx(frSaid, Ds.Label, frWarn ? L.Warn : L.Text, Ds.Medium, true)); }
 
@@ -282,7 +288,7 @@ public sealed partial class LibraryWindow
         if (room)
         {
             // ---- the room: you, the game, your friend
-            double cs = Math.Clamp(h - Ds.HintBarH - 90 - (low ? 300 : 400), 170, 340), sw = Math.Clamp(cs * 1.22, 230, 420); if (cs + 2 * sw + 130 > w) sw = Math.Max(200, (w - cs - 130) / 2);
+            double cs = Math.Clamp(h - Ds.HintBarH - 90 - (low ? frPage == "screen" ? 344 : 300 : 400), 170, 340), sw = Math.Clamp(cs * 1.22, 230, 420); if (cs + 2 * sw + 130 > w) sw = Math.Max(200, (w - cs - 130) / 2);
             Border Seat(Control face, string name, string state, bool here, bool good)
             {
                 var s = new StackPanel { Spacing = cs < 240 ? 8 : 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0) }; face.HorizontalAlignment = HorizontalAlignment.Center; s.Children.Add(face);
@@ -290,10 +296,11 @@ public sealed partial class LibraryWindow
                 return new Border { Width = sw, Height = cs, CornerRadius = new CornerRadius(Ds.RBox), Background = here ? L.CardBg : L.Glass, BorderBrush = here ? new SolidColorBrush(L.SandColor, 0.45) : L.Line, BorderThickness = new Thickness(2), Child = s };
             }
             double fs = Math.Clamp(cs * 0.4, 72, 136); string myName = Friends.Name is { Length: > 0 } fn ? fn : v.PlayerName is { Length: > 0 } pn ? pn : "·";
-            var meSeat = Seat(Face(L, "me" + myName, myName[..1].ToUpperInvariant(), fs), Lang.Tr("أنت", "You"), inv != null ? Lang.Tr("مكانك", "Your place") : frPage == "kit" ? kitAt >= 0 ? Lang.Tr("نجهّز جهازك", "Getting ready") : Lang.Tr("باقي التجهيز", "Not set up yet") : Lang.Tr("جاهز", "Ready"), true, frPage != "kit");
+            var meSeat = Seat(Face(L, "me" + myName, myName[..1].ToUpperInvariant(), fs), MeWord(sc?.Here ?? frHere), inv != null ? Lang.Tr("مكانك", "Your place") : frPage == "kit" ? kitAt >= 0 ? Lang.Tr("نجهّز جهازك", "Getting ready") : Lang.Tr("باقي التجهيز", "Not set up yet") : Lang.Tr("جاهز", "Ready"), true, frPage != "kit");
             var fd = f != null && f.Name == who ? Doing(f) : ("", "#3FBF7A");
             var (st, good) = inv != null ? (Lang.Tr("ينتظرك", "Waiting for you"), true) : sc != null ? sc.St == "ask" ? (Lang.Tr("ننتظر رده", "Waiting for their answer"), false) : (sc.Host ? Lang.Tr("وافق", "Said yes") : Lang.Tr("معك", "With you"), true) : (fd.Item1, f != null && CanCall(f));
-            var hisSeat = who != "" ? Seat(Face(L, who, shown[..1].ToUpperInvariant(), fs, fd.Item2), shown, st, true, good)
+            var several = frPage == "with" && frMany && frGame is { } ng ? SeatsOf(L, Picked().Select(x => (x.Name, x.Shown, Doing(x).word, true, false)).ToList(), Most(ng), sw, cs) : sc is { Many: true } ? SeatsOf(L, GuestsSeen(sc), 0, sw, cs) : frPage == "kit" && kitFor.Count > 1 ? SeatsOf(L, kitFor.Select(x => (x.Name, x.Shown, Doing(x).word, true, false)).ToList(), 0, sw, cs) : null;
+            Control hisSeat = several != null ? several : who != "" ? Seat(Face(L, who, shown[..1].ToUpperInvariant(), fs, fd.Item2), shown, st, true, good)
                 : Seat(new Border { Width = fs, Height = fs, CornerRadius = new CornerRadius(fs / 2), BorderBrush = L.Line, BorderThickness = new Thickness(3), Child = Mid(Setup.SettingsView.Ico(0xf0c0, fs * 0.36, L.Text2)) }, Lang.Tr("مكان صاحبك", "Your friend's place"), out_ || Friends.List.Count == 0 ? "" : Lang.Tr("اختره من تحت", "Choose them below"), false, false);
             var gs = new StackPanel { Width = cs + 10, Children = { Cover(L, game, cs, cs, false, 16) } }; var gt = One(L.Tx(gname != "" ? gname : Lang.Tr("ما فيه لعبة", "No game yet"), Ds.BoxTitle, L.Text, Ds.Strong, true)); gt.Margin = new Thickness(0, 12, 0, 0); gs.Children.Add(gt); if (gsys != "") gs.Children.Add(One(L.Tx(gsys, Ds.Small, L.SandText, Ds.Medium, true)));
             var seats = new StackPanel { Orientation = Orientation.Horizontal, Spacing = low ? 26 : 44, HorizontalAlignment = HorizontalAlignment.Center, Children = { meSeat, gs, hisSeat } }; meSeat.VerticalAlignment = hisSeat.VerticalAlignment = VerticalAlignment.Top;
@@ -309,22 +316,22 @@ public sealed partial class LibraryWindow
                 case "with":
                 {
                     var gm = frGame!.Value; bool some = Friends.List.Exists(CanCall) && Friends.State == "in";
-                    if (some) FriendsRow(L, under, true, false, x => OpenFor(gm.s, gm.g, x), false); else under.Children.Add(Say(NobodyWord(InStep(gm) && InRoom(gm) == ""), true));
+                    if (some) FriendsRow(L, under, true, false, x => { if (frMany) Mark(x, gm); else OpenFor(gm.s, gm.g, x); }, false); else under.Children.Add(Say(NobodyWord(InStep(gm) && InRoom(gm) == ""), true));
                     under.Children.Add(Say(WithNote(gm)));
                     if (out_) ps.Add(("in", Lang.Tr("سجّل دخولك", "Sign in"), true, () => { frBack = "list"; Go("signin"); })); else if (!some && Friends.State == "in") ps.Add(("add", Lang.Tr("ضيف صاحب", "Add a friend"), false, AddOne));
-                    if (some) AddWay(ps, gm); AddCodes(ps, gm); break;
+                    if (some) { AddMany(ps, gm); AddHere(ps, gm, Over(gm), true); AddWay(ps, gm); } AddCodes(ps, gm); break;
                 }
                 case "friend":
-                    if (CanCall(f!) && frGame is { } g2) { under.Children.Add(Say(WithNote(g2))); ps.Add(("go", Lang.Tr("ادعه يلعب", "Invite to play"), true, () => OpenFor(g2.s, g2.g, f))); ps.Add(("game", Lang.Tr("غيّر اللعبة", "Another game"), false, () => Go("games"))); AddWay(ps, g2); frWant = "go"; }
+                    if (CanCall(f!) && frGame is { } g2) { under.Children.Add(Say(WithNote(g2))); ps.Add(("go", Lang.Tr("ادعه يلعب", "Invite to play"), true, () => OpenFor(g2.s, g2.g, f))); ps.Add(("game", Lang.Tr("غيّر اللعبة", "Another game"), false, () => Go("games"))); AddMany(ps, g2); AddHere(ps, g2, Over(g2), true); AddWay(ps, g2); if (frWant == "") frWant = "go"; }
                     else under.Children.Add(Say(CanCall(f!) ? Lang.Tr("ما عندك ألعاب للاعبين أو أكثر.", "You have no games for two players or more.") : NotNow(f!), true));
                     ps.AddRange(FriendMore(f!)); break;
                 case "kit":
                     foreach (var (say, main) in KitWords()) under.Children.Add(Say(say, main)); if (kitAt >= 0) under.Children.Add(Bar(L, Math.Min(560, w - 200), kitAt / 100.0)); break;
-                case "screen": under.Children.Add(Steps(L, StepOf(sc!))); under.Children.Add(Say(ScreenWord(sc!), true)); if (!low || sc!.St != "nopad") under.Children.Add(Say(ScreenNote(sc!))); break;
+                case "screen": under.Children.Add(Steps(L, StepOf(sc!), sc!.Many)); under.Children.Add(Say(ScreenWord(sc!), true)); if (!low || sc!.St != "nopad") under.Children.Add(Say(ScreenNote(sc!))); break;
                 case "invite": under.Children.Add(Say(InviteNote(inv!, mine), mine == null && !inv!.Screen)); break;
             }
             PillRow(L, under, ps); StagePut(L, k, game, title, sub, warn, all, null, keys);
-            if (frPage == "with" && frItems.Count > 0) frWant = frItems[0][0].id; if (frPage == "list" && frWho != "" && frWant == "") frWant = "f:" + frWho;   // (back from a friend: on them)
+            if (frPage == "with" && frItems.Count > 0 && frWant == "" && !(frMany && frStand)) frWant = frItems[0][0].id; if (frPage == "list" && frWho != "" && frWant == "") frWant = "f:" + frWho;   // (back from a friend: on them)
             return true;
         }
 
@@ -336,11 +343,11 @@ public sealed partial class LibraryWindow
             var row = new List<(Border, Action, string)>(); foreach (var (id, word, act) in new (string, string, Action)[] { ("me", Lang.Tr("حالتي وحسابي", "My status and account"), () => Go("me")), ("add", Lang.Tr("ضيف صاحب", "Add a friend"), AddOne) }) { var b = L.Pill(word, false, act); Hook(b, 0, row.Count, act); row.Add((b, act, id)); tops.Children.Add(b); } frItems.Add(row);
         }
         var people = new StackPanel(); int before = frItems.Count;
-        FriendsRow(L, people, false, !low, x => { frWho = x.Name; frWant = CanCall(x) ? "go" : "more"; BuildFriends(); }, true); if (people.Children.Count > 0 && people.Children[0] is ScrollViewer { Content: StackPanel fsp }) fsp.HorizontalAlignment = HorizontalAlignment.Left;
+        FriendsRow(L, people, false, !low, x => { if (frMany && frGame is { } pg) { if (CanCall(x)) Mark(x, pg); return; } frWho = x.Name; frWant = CanCall(x) ? "go" : "more"; BuildFriends(); }, true); if (people.Children.Count > 0 && people.Children[0] is ScrollViewer { Content: StackPanel fsp }) fsp.HorizontalAlignment = HorizontalAlignment.Left;
         if (people.Children.Count == 0) { var none = Say(live ? out_ || Friends.State != "in" ? NobodyWord(false) : Lang.Tr("القائمة فاضية. اضغط «ضيف صاحب» واكتب يوزره، ويوصله طلبك.", "The list is empty. Press \"Add a friend\", type their username, and they get your request.") : "", true); none.Margin = new Thickness(0, 24); people.Children.Add(none); }
         if (!live) while (frItems.Count > before) frItems.RemoveAt(frItems.Count - 1);
         grid.Children.Add(people);
-        var gh = L.Tx(AllGames().Count == 0 ? Lang.Tr("ما عندك ألعاب للاعبين أو أكثر.", "You have no games for two players or more.") : f != null && live && CanCall(f) ? Lang.Tr($"تلعبونها سوا، أنت و {f.Shown}", $"To play together, you and {f.Shown}") : Lang.Tr("ألعابك اللي للاعبين أو أكثر", "Your games for two players or more"), Ds.BoxTitle, L.Text, Ds.Strong); gh.Margin = new Thickness(0, low ? 10 : 24, 0, low ? 6 : 12); Grid.SetRow(gh, 1); grid.Children.Add(gh);
+        var gh = L.Tx(AllGames().Count == 0 ? Lang.Tr("ما عندك ألعاب للاعبين أو أكثر.", "You have no games for two players or more.") : frMany && Picked().Count > 1 ? Lang.Tr($"تلعبونها سوا، أنت و {And(Picked().Select(x => x.Shown))}", $"To play together, you and {And(Picked().Select(x => x.Shown))}") : f != null && live && CanCall(f) ? Lang.Tr($"تلعبونها سوا، أنت و {f.Shown}", $"To play together, you and {f.Shown}") : Lang.Tr("ألعابك اللي للاعبين أو أكثر", "Your games for two players or more"), Ds.BoxTitle, L.Text, Ds.Strong); gh.Margin = new Thickness(0, low ? 10 : 24, 0, low ? 6 : 12); Grid.SetRow(gh, 1); grid.Children.Add(gh);
         var gg = GamesGrid(L, w - (low ? 80 : 144), low ? 168 : 214, x => { PickGame(x); frWant = "go"; BuildFriends(); }, live); Grid.SetRow(gg, 2); grid.Children.Add(gg);
         if (!live) { people.Opacity = gh.Opacity = gg.Opacity = 0.35; people.IsHitTestVisible = gg.IsHitTestVisible = false; }
         // the bar
@@ -351,18 +358,21 @@ public sealed partial class LibraryWindow
         else if (live)
         {
             var gm = frGame;
-            if (f == null) { Line(gname != "" ? gname : title, true); if (!out_ && Friends.List.Count > 0) Line(NobodyWord(false), false); if (out_) bs.Add(("in", Lang.Tr("سجّل دخولك", "Sign in"), true, () => { frBack = "list"; Go("signin"); })); }
+            if (frMany && gm is { } g5) { var pl = Picked(); Line(pl.Count > 0 ? Lang.Tr($"{gname} مع {And(pl.Select(x => x.Shown))}", $"{gname} with {And(pl.Select(x => x.Shown))}") : $"{gname}: {PickWord(Most(g5))}", true); if (!low) Line(WithNote(g5), false); AddMany(bs, g5); AddHere(bs, g5, Over(g5), true); AddWay(bs, g5); }
+            else if (f == null) { Line(gname != "" ? gname : title, true); if (!out_ && Friends.List.Count > 0) Line(NobodyWord(false), false); if (out_) bs.Add(("in", Lang.Tr("سجّل دخولك", "Sign in"), true, () => { frBack = "list"; Go("signin"); })); }
             else if (!CanCall(f)) Line(f.Shown + ": " + NotNow(f), true);
-            else if (gm is { } g3) { Line(Lang.Tr($"{gname} مع {f.Shown}", $"{gname} with {f.Shown}"), true); if (!low) Line(WithNote(g3), false); bs.Add(("go", Lang.Tr("ادعه يلعب", "Invite to play"), true, () => OpenFor(g3.s, g3.g, f))); AddWay(bs, g3); }
+            else if (gm is { } g3) { Line(Lang.Tr($"{gname} مع {f.Shown}", $"{gname} with {f.Shown}"), true); if (!low) Line(WithNote(g3), false); bs.Add(("go", Lang.Tr("ادعه يلعب", "Invite to play"), true, () => OpenFor(g3.s, g3.g, f))); AddMany(bs, g3); AddHere(bs, g3, Over(g3), true); AddWay(bs, g3); }
             if (gm is { } g4 && (frPage == "with" || f == null)) AddCodes(bs, g4);
-            if (f != null) bs.Add(("more", Lang.Tr("خيارات", "Options"), false, () => Go("friend")));
+            if (f != null && !frMany) bs.Add(("more", Lang.Tr("خيارات", "Options"), false, () => Go("friend")));
         }
         else if (frPage == "kit") { foreach (var (say, main) in KitWords()) Line(say, main); if (kitAt >= 0) { var b = Bar(L, 460, kitAt / 100.0); b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 8, 0, 0); bw.Children.Add(b); } }
-        else if (sc != null) { Line(ScreenWord(sc), true); Line(ScreenNote(sc), false); }
+        else if (sc != null) { Line(ScreenWord(sc), true); if (sc.Many) Line(string.Join(Lang.Tr("،  ", ",  "), GuestsSeen(sc).Select(x => $"{x.shown}: {x.state}")), true); Line(ScreenNote(sc), false); }
         else { Line($"{gname}{(gsys != "" ? Lang.Tr("، ", ", ") + gsys : "")}", true); Line(InviteNote(inv!, mine), false); }
         PillRow(L, bp, bs); var bg = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto") };
         if (who == "" && f != null) { who = f.Name; shown = f.Shown; }
-        if (who != "") { var fc = Face(L, who, shown[..1].ToUpperInvariant(), 58); fc.VerticalAlignment = VerticalAlignment.Center; fc.Margin = new Thickness(0, 0, 12, 0); bg.Children.Add(fc); }
+        bool toMany = frPage == "kit" && kitFor.Count > 1;
+        if (sc is { Many: true } || frMany || toMany) { var fs2 = new StackPanel { Orientation = Orientation.Horizontal, Spacing = -14, Margin = new Thickness(0, 0, 12, 0) }; foreach (var (n1, s1, f1) in sc != null ? sc.All.Select(x => (x.Name, x.Shown, x.St == "out")) : (toMany ? kitFor : Picked()).Select(x => (x.Name, x.Shown, false))) fs2.Children.Add(new Border { CornerRadius = new CornerRadius(30), BorderBrush = L.CardBg, BorderThickness = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, Child = Face(L, n1, s1[..1].ToUpperInvariant(), 52, "", f1) }); bg.Children.Add(fs2); }
+        else if (who != "") { var fc = Face(L, who, shown[..1].ToUpperInvariant(), 58); fc.VerticalAlignment = VerticalAlignment.Center; fc.Margin = new Thickness(0, 0, 12, 0); bg.Children.Add(fc); }
         var gc = Cover(L, game, 58, 58, true, 10); gc.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(gc, 1); bg.Children.Add(gc); Grid.SetColumn(bw, 2); bg.Children.Add(bw); Grid.SetColumn(bp, 3); bp.MaxWidth = w * 0.52; bg.Children.Add(bp);
         var bar = new Border { CornerRadius = new CornerRadius(Ds.RBox), Background = L.CardBg, BorderBrush = live ? L.Line : L.Sand, BorderThickness = new Thickness(live ? 1 : 2), Padding = new Thickness(20, 12), Margin = new Thickness(0, 12, 0, 0), Child = bg }; Grid.SetRow(bar, 3); grid.Children.Add(bar);
         StagePut(L, k, game, title, sub, warn, grid, live && !out_ ? tops : null, keys); if (frWant == "") frWant = bs.Count > 0 ? bs[0].id : ""; var pk = frPicked; Dispatcher.UIThread.Post(() => pk?.BringIntoView(), DispatcherPriority.Loaded); return true;
@@ -403,7 +413,7 @@ public sealed partial class LibraryWindow
     void WaitShow(Shared m)
     {
         var L = WhoLookNow(); double k = v.SettingsBarPx / Ds.TopBarH; var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") }; g.Children.Add(Cover(L, m.G, 78, 78, true, 12));
-        waitTitle = One(L.Tx(Lang.Tr($"ننتظر {m.Shown}", $"Waiting for {m.Shown}"), Ds.BoxTitle, L.Text, Ds.Strong)); waitSub = L.Tx(Lang.Tr("راحت الدعوة. كمّل تصفح، وتبدأ اللعبة لحالها أول ما يقبل.", "The invite is on its way. Go on looking around; the game starts by itself when they accept."), Ds.Small, L.Text2, Ds.Medium);
+        waitTitle = One(L.Tx(Lang.Tr($"ننتظر {m.Shown}", $"Waiting for {m.Shown}"), Ds.BoxTitle, L.Text, Ds.Strong)); waitSub = L.Tx(Lang.Tr("راحت الدعوة. كمّل تصفح، وتبدأ اللعبة لحالها أول ما يقبل.".Replace(m.Many ? "أول ما يقبل" : "\n", "لما يجهزون"), "The invite is on its way. Go on looking around; the game starts by itself when they accept."), Ds.Small, L.Text2, Ds.Medium);
         var t = new StackPanel { Spacing = 2, Margin = new Thickness(18, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Children = { waitTitle, waitSub } }; Grid.SetColumn(t, 1); g.Children.Add(t);
         waitBar = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = Ds.AccGrad, HorizontalAlignment = HorizontalAlignment.Left, Width = 516 }; waitLeft = L.Tx("", Ds.Small, L.Text2, Ds.Medium); waitLeft.VerticalAlignment = VerticalAlignment.Center;
         var no = L.Pill(Lang.Tr("إلغاء", "Cancel"), false, ScreenCancel); no.Height = Ds.ChipH; no.MinWidth = 100; Grid.SetColumn(no, 1); var foot = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { waitLeft, no } };
@@ -411,11 +421,12 @@ public sealed partial class LibraryWindow
         waitLayer.Children.Clear(); waitLayer.Children.Add(new LayoutTransformControl { LayoutTransform = new ScaleTransform(k, k), Child = c, HorizontalAlignment = Lang.En ? HorizontalAlignment.Right : HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(28 * k, 0, 28 * k, (Ds.HintBarH + 24) * k) });
         waitLayer.IsVisible = true; WaitTick(m, DateTime.Now); if (waitLayer.Children[0] is Control on) SlideIn(on);
     }
+    static string Came(Shared m) => m.All.Find(x => x.St == "yes")?.Shown ?? m.Shown;
     void WaitGone() { if (!waitLayer.IsVisible) return; waitLayer.IsVisible = false; waitLayer.Children.Clear(); waitLeft = null; waitBar = null; }
     void WaitTick(Shared m, DateTime now)
     {
         if (!waitLayer.IsVisible || waitLeft == null || waitBar == null) return; waitLayer.IsHitTestVisible = !settingsShown; waitLayer.Opacity = settingsShown ? 0 : 1;   // (Settings have their own things in that corner)
-        if (m.St != "ask") { waitTitle!.Text = Lang.Tr($"{m.Shown} قبل وينتظرك", $"{m.Shown} is waiting for you"); waitSub!.Text = Lang.Tr("اقفل اللي فاتحه، وتبدأ اللعبة لحالها.", "Close what is open and the game starts by itself."); waitLeft.Text = ""; waitBar.Width = 516; return; }
+        if (m.St != "ask") { waitTitle!.Text = Lang.Tr($"{Came(m)} قبل وينتظرك", $"{Came(m)} is waiting for you"); waitSub!.Text = Lang.Tr("اقفل اللي فاتحه، وتبدأ اللعبة لحالها.", "Close what is open and the game starts by itself."); waitLeft.Text = ""; waitBar.Width = 516; return; }
         double left = Math.Max(0, 300 - (now - m.At).TotalSeconds);
         waitBar.Width = 516 * left / 300; string time = $"{(int)left / 60}:{(int)left % 60:00}"; waitLeft.Text = Lang.Tr($"باقي {time}. للإلغاء باليد افتح الأصدقاء.", $"{time} left. With a controller, open Friends to cancel.");
     }
@@ -425,7 +436,7 @@ public sealed partial class LibraryWindow
         if (FriendsOpen && frPage is "screen" or "kit") return true; if (FriendsOpen) HideFriends();
         if (running != null) return true;   // (the start itself says what is wrong with that)
         if (Nothing) { WaitGone(); ShowFriends("screen"); return true; }
-        if ((DateTime.Now - waitSaid).TotalSeconds > 20) { waitSaid = DateTime.Now; Notify(Lang.Tr($"{m.Shown} قبل وينتظرك. اقفل اللي فاتحه وتبدأ اللعبة.", $"{m.Shown} accepted and is waiting. Close what is open and the game starts."), act: () => { if (settingsShown) HideSettings(false); }, ms: 9000); }
+        if ((DateTime.Now - waitSaid).TotalSeconds > 20) { waitSaid = DateTime.Now; Notify(Lang.Tr($"{Came(m)} قبل وينتظرك. اقفل اللي فاتحه وتبدأ اللعبة.", $"{Came(m)} accepted and is waiting. Close what is open and the game starts."), act: () => { if (settingsShown) HideSettings(false); }, ms: 9000); }
         return false;
     }
 }

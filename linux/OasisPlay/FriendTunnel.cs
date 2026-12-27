@@ -7,6 +7,7 @@
 //   Not everybody can meet: behind two strict routers (some 5G and some companies) nothing gets through. Then Lost says so.
 //   Inside: Sunshine's and Moonlight's own ports, on this PC only (127.0.0.1): the picture, the sound and the controller as they are
 //   (UDP), and the few web requests before them (TCP) on a small "sent again until it arrives" of ours.
+//   Several friends: the host has a tunnel to each (FriendWay.cs).
 //   A game both PCs run in step (RoomPlay.cs): Dolphin, one UDP port of its own and nothing else; Nintendo 64, one port the emulator talks to
 //   on each side, and one web port on the host's; PSP, the two ports of its room, and DS, the one of its relay, as they are lines that lose nothing.
 using System.Buffers.Binary;
@@ -29,6 +30,8 @@ public sealed class FriendTunnel : IDisposable
     public List<string> Addresses { get; } = new();
     /// the friend's side answers: the way is open (once). Nothing got through, or it was open and went quiet (once)
     public event Action? Open; public event Action<string>? Lost;
+    /// the friend's side: where Moonlight finds the host's doors, this PC only (a test: another of its own addresses, for two friends on one PC)
+    public static readonly IPAddress Door = IPAddress.TryParse(Environment.GetEnvironmentVariable("OASIS_TEST_NEAR"), out var near) && IPAddress.IsLoopback(near) ? near : IPAddress.Loopback;
     /// a word from the friend's side ("ready", "bye")
     public event Action<string>? Word;
     public bool IsOpen => best != null;
@@ -153,11 +156,11 @@ public sealed class FriendTunnel : IDisposable
         else if (host) foreach (var p in Udp) { var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { ReceiveBufferSize = 4 << 20, SendBufferSize = 4 << 20 }; Quiet(s); s.Bind(new IPEndPoint(IPAddress.Loopback, 0)); s.Connect(IPAddress.Loopback, p); local.Add(s); }
         else
         {
-            foreach (var p in Udp) { var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { ReceiveBufferSize = 4 << 20, SendBufferSize = 4 << 20 }; Quiet(s); s.Bind(new IPEndPoint(IPAddress.Loopback, p + shift)); local.Add(s); }
+            foreach (var p in Udp) { var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { ReceiveBufferSize = 4 << 20, SendBufferSize = 4 << 20 }; Quiet(s); s.Bind(new IPEndPoint(Door, p + shift)); local.Add(s); }
         }
         if (!host)
         {
-            foreach (var p in Tcp) { var l = new TcpListener(IPAddress.Loopback, p + shift); l.Start(); listeners.Add(l); int no = Array.IndexOf(Tcp, p); T(() => Accept(l, no), "tcp"); }
+            foreach (var p in Tcp) { var l = new TcpListener(Door, p + shift); l.Start(); listeners.Add(l); int no = Array.IndexOf(Tcp, p); T(() => Accept(l, no), "tcp"); }
         }
         for (int i = 0; i < local.Count; i++) { int no = i; T(() => FromHere(no), "udp" + no); }
         T(FromFriend, "in"); T(Beat, "beat");
@@ -254,11 +257,36 @@ public sealed class FriendTunnel : IDisposable
                     if (host && Peer == null) { if (m[1] == 0 && Streaming == DateTime.MinValue) Streaming = DateTime.UtcNow; try { local[m[1]].Send(m, 2, len - 2, SocketFlags.None); } catch (SocketException) { } }
                     else if (localTo[m[1]] is { } back) try { local[m[1]].SendTo(m, 2, len - 2, SocketFlags.None, back); } catch (SocketException) { }
                     break;
+                // [9][a friend's place][...]: between two friends, through the host: here it goes on to the other one (To), or comes out at the port that stands for them
+                case 9 when len > 2: if (host) Across?.Invoke(m[1], m, len); else if (sides.TryGetValue(m[1], out var sd) && sd.To is { } st) try { sd.S.SendTo(m, 2, len - 2, SocketFlags.None, st); } catch (SocketException) { } break;
                 case 5 when len >= 10: Data(m, len); break;
                 case 6 when len == 9: Acked(BinaryPrimitives.ReadInt32LittleEndian(m.AsSpan(1)), BinaryPrimitives.ReadInt32LittleEndian(m.AsSpan(5))); break;
                 case 8: { var w = Encoding.UTF8.GetString(m, 1, len - 1); Word?.Invoke(w); break; }
             }
         }
+    }
+    /// Nintendo 64 with three or four: the emulators all talk to each other, friends too. host: a packet of this friend's for the one in that place
+    public Action<int, byte[], int>? Across;
+    /// host: what the friend in place "from" said to this one (m: as it came, with its two first bytes)
+    public void Pass(int from, byte[] m, int n) { var b = new byte[n]; Buffer.BlockCopy(m, 0, b, 0, n); b[0] = 9; b[1] = (byte)from; Send(b, n); }
+    sealed class SideOf { public Socket S = null!; public volatile EndPoint? To; public long At; }
+    readonly System.Collections.Concurrent.ConcurrentDictionary<int, SideOf> sides = new();
+    /// a friend: the port on this PC that stands for the friend in that place (as Peer does for the host)
+    public IPEndPoint Side(int seat)
+    {
+        var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { ReceiveBufferSize = 4 << 20, SendBufferSize = 4 << 20 }; Quiet(s); s.Bind(new IPEndPoint(Peer!.Address, 0)); var d = sides[seat] = new SideOf { S = s };
+        new Thread(() =>
+        {
+            var buf = new byte[4096]; buf[0] = 9; buf[1] = (byte)seat; EndPoint any = new IPEndPoint(IPAddress.Loopback, 0);
+            while (!closed)
+                try
+                {
+                    var from = any; int n = s.ReceiveFrom(buf, 2, buf.Length - 2, SocketFlags.None, ref from); if (!Here(((IPEndPoint)from).Address)) continue;
+                    if (d.To is { } had && !had.Equals(from) && Environment.TickCount64 - d.At < 2500) continue; d.To = from; d.At = Environment.TickCount64; if (n > 0) Send(buf, n + 2);
+                }
+                catch (SocketException) { if (closed) return; } catch (ObjectDisposedException) { return; }
+        }) { IsBackground = true, Name = "friend-side", Priority = ThreadPriority.AboveNormal }.Start();
+        return (IPEndPoint)s.LocalEndPoint!;
     }
     static bool Near(IPAddress a) { if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4(); var b = a.GetAddressBytes(); return b.Length == 4 && (b[0] == 10 || b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] is >= 16 and < 32); }
     /// a word to the friend's side (it may be lost: say it more than once)
@@ -377,7 +405,7 @@ public sealed class FriendTunnel : IDisposable
     public void Dispose()
     {
         if (closed) return; for (int i = 0; i < 3 && best != null; i++) Tell("bye");
-        closed = true; foreach (var l in listeners) try { l.Stop(); } catch { } foreach (var s in local) try { s.Dispose(); } catch { }
+        closed = true; foreach (var l in listeners) try { l.Stop(); } catch { } foreach (var s in local.Concat(sides.Values.Select(x => x.S)).ToList()) try { s.Dispose(); } catch { }
         List<Flow> all; lock (flows) all = flows.Values.ToList(); foreach (var f in all) { try { f.Client?.Dispose(); } catch { } try { f.Write.CompleteAdding(); } catch { } }
         try { sock.Dispose(); } catch { } if (told) Log($"closed: {Out >> 10} KB out, {In >> 10} KB in");
     }
@@ -404,6 +432,15 @@ public sealed class FriendTunnel : IDisposable
         using (var x = new UdpClient()) { x.Send(new byte[60], 60, new IPEndPoint(IPAddress.Loopback, ((IPEndPoint)h.sock.LocalEndPoint!).Port)); }
         Ok("a number seen before counts for nothing", h.Fresh(h.seenTop + 5) && !h.Fresh(h.seenTop) && !h.Fresh(h.seenTop - 4000));
         bool gone = false; h.Word += w => gone |= w == "bye"; f.Dispose(); Thread.Sleep(300); Ok("the other side leaving is told", gone); web.Stop();
+        // Nintendo 64 with three: what one friend's emulator says to the other's goes through the host's PC
+        {
+            using var ha = new FriendTunnel(true, web: 50001); using var hb = new FriendTunnel(true, web: 50001); using var fa = new FriendTunnel(false, 7, web: 50001); using var fb = new FriendTunnel(false, 9, web: 50001); Task.WaitAll(ha.Look(), hb.Look(), fa.Look(), fb.Look());
+            var all = new CountdownEvent(4); foreach (var x in new[] { ha, hb, fa, fb }) x.Open += () => all.Signal(); ha.Across = (to, b, n) => { if (to == 3) hb.Pass(2, b, n); }; hb.Across = (to, b, n) => { if (to == 2) ha.Pass(3, b, n); };
+            ha.Meet(fa.PublicKey, fa.Addresses, "a"); fa.Meet(ha.PublicKey, ha.Addresses, "a"); hb.Meet(fb.PublicKey, fb.Addresses, "b"); fb.Meet(hb.PublicKey, hb.Addresses, "b"); Ok("the host met two friends", all.Wait(8000)); if (bad > 0) return bad;
+            var a3 = fa.Side(3); var b2 = fb.Side(2); using var ea = new UdpClient(new IPEndPoint(a3.Address, 0)); using var eb = new UdpClient(new IPEndPoint(b2.Address, 0)); ea.Client.ReceiveTimeout = eb.Client.ReceiveTimeout = 2000; IPEndPoint? w0 = null;
+            eb.Send(new byte[] { 1 }, 1, b2); Thread.Sleep(100); int n1 = 0; for (int i = 0; i < 200; i++) { ea.Send(BitConverter.GetBytes(i), 4, a3); try { if (BitConverter.ToInt32(eb.Receive(ref w0)) == i && w0!.Equals(b2)) n1++; } catch (SocketException) { } }
+            Ok("one friend's packets reach the other's emulator", n1 == 200, $"{n1} of 200"); ea.Send(new byte[] { 1 }, 1, a3); eb.Send(new byte[] { 42 }, 1, b2); try { byte[] g; do g = ea.Receive(ref w0); while (g[0] == 1); Ok("and back", g[0] == 42 && w0!.Equals(a3)); } catch (SocketException) { Ok("and back", false); }
+        }
         Console.WriteLine(bad == 0 ? "all right" : bad + " BAD"); return bad;
     }
 }

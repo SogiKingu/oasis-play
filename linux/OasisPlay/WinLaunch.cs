@@ -430,8 +430,9 @@ public sealed class WinGame
         }
         // ---------- who's playing (2 or more controllers): each player presses a button in turn
         farN = pads.Count(p => p.Far); hereN = pads.Count - farN;
-        // (each on their own PC: one player on this one, the controller in their hands now)
-        List<int> order = room != null ? new() { Math.Max(0, pads.FindIndex(p => p.Id == Pads.LeaderPad()?.Id)) } : hereN >= 2 ? await AskPlayers(farN > 0 ? Math.Max(1, maxPlayers - farN) : maxPlayers, pads.Count) : hereN == 1 ? new() { pads.FindIndex(p => !p.Far) } : new() { 0 };
+        // (with a friend, each on their own PC: one player on this one, the controller in their hands now; two beside each other here: who plays, as always)
+        int with = room?.Here ?? (Friend != null && !resumed && FriendPlay.Can(Emu, Core) ? Friend.Here : 0); if (with > 1) maxPlayers = Math.Min(maxPlayers, with);
+        List<int> order = with > 0 && (with == 1 || pads.Count < 2) ? new() { Math.Max(0, pads.FindIndex(p => p.Id == Pads.LeaderPad()?.Id)) } : hereN >= 2 ? await AskPlayers(farN > 0 ? Math.Max(1, maxPlayers - farN) : maxPlayers, pads.Count) : hereN == 1 ? new() { pads.FindIndex(p => !p.Far) } : new() { 0 };
         if (order.Count == 0) { Log("who's playing: back to the games (nothing started)"); return false; }   // (○ / Esc / «رجوع»: no emulator, no watcher, the games again)
         if (farN > 0) { order = order.Where(i => i < pads.Count && !pads[i].Far).Concat(Enumerable.Range(0, pads.Count).Where(i => pads[i].Far)).ToList(); Log($"players: {hereN} here, {farN} of a friend's"); }
         players = order.Where(i => i < pads.Count).Take(maxPlayers).Select(i => pads[i]).ToList();
@@ -1095,7 +1096,7 @@ public sealed class WinGame
                 if (Friend is { } fw && Players.FriendsFor(Players.Active()))
                 {
                     var t = new TaskCompletionSource<FriendPlay.Start?>();
-                    Dispatcher.UIThread.Post(() => { try { FriendPlay.Go(fw, nick, root, s => t.TrySetResult(s)); } catch (Exception e) { Log("online: " + e.Message); t.TrySetResult(null); } });
+                    Dispatcher.UIThread.Post(() => { try { FriendPlay.Go(fw, nick, root, s => t.TrySetResult(s), Core, Rom); } catch (Exception e) { Log("online: " + e.Message); t.TrySetResult(null); } });
                     var s = await t.Task; if (s == null) { Log("online: back"); return false; }
                     netArgs.AddRange(s.Args); friendLines = s.Lines; Log($"online: {(fw.Kind == "host" ? "a game opened for a friend" : "joining a friend's game")}");
                 }

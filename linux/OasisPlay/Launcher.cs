@@ -252,8 +252,10 @@ public class GameSession
         // 2 or more controllers: «مين يلعب؟» even for a one-player game, so the one in the player's hands is player 1 (like Windows)
         bool tv = Handheld.OnTv();
         if (tv) Ui.Log($"handheld on a TV: {Pads.List.Count} controllers");
-        // (each on their own PC: one player on this one, the controller in their hands now)
-        if (Net != null) { if (Pads.LeaderPad() is { } mine) { Pads.Order = new[] { mine.Id }; Pads.Leader = mine.Id; Prompts.Set = Pads.PromptSet(mine); } Continue(); return; }
+        // (with a friend, each on their own PC, and one player on this one: the controller in their hands now)
+        int with = Net?.Here ?? (want != null && FriendPlay.Can(emuName, core) ? want.Here : 0);
+        if (with > 1 && Pads.List.Count > 1) max = with;   // (two beside each other here, with a friend on another PC: who plays, as always)
+        else if (with > 0) { if (Pads.LeaderPad() is { } mine) { Pads.Order = new[] { mine.Id }; Pads.Leader = mine.Id; Prompts.Set = Pads.PromptSet(mine); } Continue(); return; }
         var here = Pads.List.Where(p => !p.Far).ToList(); var far = Pads.List.Where(p => p.Far).ToList();   // (far: a friend's on their own PC, ScreenPlay: they are the players after the ones here, and nobody asks)
         if (tv && !tvAsked && here.Count == 1 && Pads.DevicePad(here[0]))
         {
@@ -332,7 +334,7 @@ public class GameSession
         // a friend outside the home: picked in the games window («العب مع صاحبك» on the game's page, or the friends list), nothing to ask here
         if (net && want is { } fw && OasisPlay.Players.FriendsFor(OasisPlay.Players.Active()))
         {
-            FriendPlay.Go(fw, nick, Paths.Root, s =>
+            FriendPlay.Go(fw, nick, Paths.Root, core: this.emu.Core, rom: rom, done: s =>
             {
                 if (s == null) { Ui.Log("a friend's game: back"); Pads.Shutdown(); life.Shutdown(); return; }
                 RetroArch.NetArgs = s.Args; RetroArch.NetLines = s.Lines; resumeNow = false; Go();
