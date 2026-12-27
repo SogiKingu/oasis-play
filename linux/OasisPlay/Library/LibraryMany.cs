@@ -22,21 +22,32 @@ public sealed partial class LibraryWindow
     static int Upto(LibGame g) => System.Text.RegularExpressions.Regex.Matches(g.Players, @"\d+") is { Count: > 0 } m && int.TryParse(m[^1].Value, out int n) ? n : 0;
     /// all the players a game on one screen takes, four at the most
     static int CapOf(LibGame g) => Upto(g) is > 1 and var n ? Math.Min(4, n) : 4;
+    /// the same, each on their own PC: what the emulator can do too. A Genesis game is asked in the background the first time (GenesisPads.cs)
+    int StepCap((LibSystem s, LibGame g) x)
+    {
+        if (InRoom(x) != "") return CapOf(x.g); if (Sega8(x.g)) return 2;
+        if (!Genesis(x)) return Upto(x.g) > 2 ? CapOf(x.g) : 2; if (Upto(x.g) is 1 or 2) return 2;
+        if (GenesisPads.Known(x.g.File) is { } k) return k != "" ? CapOf(x.g) : 2;
+        if (tapAsked.Add(x.g.File)) _ = GenesisPads.Of(x.g.File).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (FriendsOpen && frSure == null && !frBusy && frPage is "list" or "with" or "friend" or "invite") { if (frGame is { } now) Trim(now); BuildFriends(); } }));
+        return CapOf(x.g);
+    }
+    readonly HashSet<string> tapAsked = new();
+    static bool Genesis((LibSystem s, LibGame g) x) => Opt((x.g.From ?? x.s).Command, "Core") is "genesis_plus_gx" or "picodrive" && !Sega8(x.g);
     /// it goes over this PC's screen: picked so, no other way, or two play here and the other way takes one at a PC (Nintendo 64)
     bool Over((LibSystem s, LibGame g) x) => !InStep(x) || OnScreen(x.s, x.g) && (frShare || frHere > 1 && InRoom(x) is { Length: > 0 } w && !RoomPlay.Several(w));
     static bool Sega8(LibGame g) => Path.GetExtension(g.File).ToLowerInvariant() is ".sms" or ".gg";   // (Gearsystem: two and no more)
     /// how many friends this game can have at once
     int Most((LibSystem s, LibGame g) x)
     {
-        if (!Over(x)) { string w = InRoom(x); if (RoomPlay.Beside(w)) return RoomPlay.Most(w); if (w == "" && Sega8(x.g)) return 1; }
-        return Math.Clamp(CapOf(x.g) - frHere, 1, 3);
+        if (!Over(x)) { string w = InRoom(x); if (RoomPlay.Beside(w)) return RoomPlay.Most(w); }
+        return Math.Clamp((Over(x) ? CapOf(x.g) : StepCap(x)) - frHere, 1, 3);
     }
     /// how many can play at this PC: one for each controller, and one place left for a friend. 1: it is not asked
     int HereMost((LibSystem s, LibGame g)? own, bool screen, bool host)
     {
         int pads = Math.Min(3, PadsHere); if (pads < 2) return 1; if (screen && own == null) return pads; if (own is not { } x) return 1;
         string w = screen || !InStep(x) ? "" : InRoom(x); if (w == "lichii") return pads; if (w != "" && !RoomPlay.Several(w) && !(host && OnScreen(x.s, x.g))) return 1;
-        if (w == "" && !screen && InStep(x) && Sega8(x.g)) return 1; return Math.Clamp(CapOf(x.g) - 1, 1, pads);
+        return Math.Clamp((screen || !InStep(x) || w != "" ? CapOf(x.g) : StepCap(x)) - 1, 1, pads);
     }
     static string HereWord(int n) => n switch { 2 => Lang.Tr("على جهازي: أنا وواحد بجنبي", "On my PC: me and one more"), 3 => Lang.Tr("على جهازي: أنا واثنين بجنبي", "On my PC: me and two more"), _ => Lang.Tr("على جهازي: أنا لحالي", "On my PC: just me") };
     static string MeWord(int n) => n switch { 2 => Lang.Tr("أنت وواحد بجنبك", "You and one more"), 3 => Lang.Tr("أنت واثنين بجنبك", "You and two more"), _ => Lang.Tr("أنت", "You") };
@@ -110,8 +121,6 @@ public sealed partial class LibraryWindow
     }
 
     // ---------------- RetroArch's own way: the host's game is open at once, and everybody comes in with the same code
-    /// three play for sure: the consoles' adapter for more players is plugged in from the start. (SNES: also when only the game takes so many; it is made to stay in)
-    bool Adapter(LibSystem s, LibGame g, int friends) => CapOf(g) > 2 && Upto(g) > 2 && (frHere + friends > 2 || Opt((g.From ?? s).Command, "Core") == "snes9x");
     /// host: two or three beside each other at a friend's PC ask which places are theirs: together, after the ones here, or the last ones when others are still to come
     void PlacesFor(string from, string id, int n)
     {

@@ -282,6 +282,7 @@ public partial class MenuWindow : Window
         var game = App.Args.SkipWhile(a => a != "--game").Skip(1).FirstOrDefault(); if (game != null) w.Game = game; var emu = App.Args.SkipWhile(a => a != "--emu").Skip(1).FirstOrDefault(); if (emu != null) w.Emu = emu; var core = App.Args.SkipWhile(a => a != "--core").Skip(1).FirstOrDefault(); if (core != null) w.Core = core; var root = App.Args.SkipWhile(a => a != "--root").Skip(1).FirstOrDefault(); if (root != null) Paths.RootOverride = root;   // e.g. --root ~/test --game ps2/God of War II.chd: a game with pictures, for the looks
         if (err != null) w.Title += " (SDL: " + err + ")";
         Ui.Log("SDL: " + (err ?? "ok") + ", pads: " + string.Join(", ", Pads.List.Select(p => $"{p.Name} {p.Vendor:X4}:{p.Product:X4}")));
+        w.EndsForAll = App.Args.Contains("--room");   // (as in a game with friends that ends for everybody)
         if (App.Args.Contains("--settings")) w.Opened += (_, _) => w.OpenSettings();   // straight to Game Settings (for checking the look)
         var press = App.Args.SkipWhile(a => a != "--press").Skip(1).FirstOrDefault();   // e.g. --press down,south,right: test without a controller
         if (press != null) w.Opened += (_, _) => w.Script(press.Split(','));
@@ -339,6 +340,8 @@ public partial class MenuWindow : Window
     public Action<string>? Act; int slot = 1;
 
     /// a Switch game with a friend (SwitchPlay.cs): it goes on under the menu, and the players find each other inside the game
+    /// played with friends in step: closing it here stops it for all of them
+    public bool EndsForAll;
     public bool Wireless;
     public MenuWindow(List<MenuRow> rows)
     {
@@ -471,7 +474,7 @@ public partial class MenuWindow : Window
                 Act?.Invoke("Save"); status = $"Saved to slot {slot}|انحفظت في الخانة {slot}"; Draw();
                 Chosen = "Save"; DispatcherTimer.RunOnce(Close, TimeSpan.FromMilliseconds(700)); return;
             }
-            if (rows[sel].Id is "Close" or "Player" && !KeepsSpot() || rows[sel].Id == "Restart") { OpenClose(rows[sel].Id); return; }   // (Restart: from the beginning, so it always asks)
+            if (rows[sel].Id is "Close" or "Player" && (EndsForAll || !KeepsSpot()) || rows[sel].Id == "Restart") { OpenClose(rows[sel].Id); return; }   // (Restart: from the beginning, so it always asks)
             Chosen = rows[sel].Id; Close(); return;
         }
         if (btn != Pads.South && !left && !right) return;
@@ -510,6 +513,7 @@ public partial class MenuWindow : Window
         menuSel = sel; onClose = true; status = ""; bool states = menuRows.Any(r => r.Id == "Save" && r.On);
         var why = states ? "What you haven't saved is lost. ○ goes back to the menu to save first|اللي ما حفظته يروح. ارجع بزر ○ للقائمة واحفظ أول"
                          : "What you haven't saved is lost. Save inside the game first|اللي ما حفظته يروح. احفظ من داخل اللعبة أول";
+        if (EndsForAll) why = "The game stops for everyone playing with you. Save inside the game first|توقف اللعبة عند كل اللي يلعبون معك. احفظ من داخل اللعبة أول";
         rows = new() { new() { Id = "Resume", En = "Keep playing", Ar = "كمّل اللعب", Hint = why },
                        id == "Restart" ? new() { Id = id, En = "Restart the game", Ar = "ابدأ اللعبة من جديد", Hint = why } : id == "Player" ? new() { Id = id, En = "Switch player", Ar = "بدّل اللاعب", Hint = why } : new() { Id = id, En = "Close the game", Ar = "اقفل اللعبة", Hint = why } };
         sel = 0; Header(CloseEn, CloseAr, "✕ Select      ○ Back", "✕ اختيار      ○ رجوع"); Draw();

@@ -43,7 +43,7 @@ public sealed partial class LibraryWindow
         {
             if (body.StartsWith("here ") && int.TryParse(body[5..], out int two)) { PlacesFor(from, id, two); return; }   // (the classic way, host: so many beside each other there)
             if (body.StartsWith("take ")) { takeIn[id] = body[5..].Trim(); return; }
-            if (body.StartsWith("players ")) { if (int.TryParse(body[8..], out int n)) manyIn[id] = n; return; }   // (the classic way: how many play, for the console's adapter)
+            if (body.StartsWith("players ")) { var p8 = body[8..].Split(' '); if (int.TryParse(p8[0], out _)) manyIn[id] = p8.Length > 1 && p8[1] is ("team" or "four") ? p8[1] : ""; return; }   // (the classic way: how many play, for the console's adapter)
             if (scr is not { } m) return; var x = m.All.Find(y => y.Id == id && y.Name == from); if (m.Host ? x == null : m.Id != id || m.Name != from) return;
             if (body == "bye") { if (m.Play is { } p && p.StepOf(id) is not ("" or "out")) p.Finish(id, "bye"); else if (x != null) GuestOut(m, x, "no"); else ScreenOver(m, "bye"); return; }
             m.Play?.Heard(id, body);
@@ -51,7 +51,7 @@ public sealed partial class LibraryWindow
         Closed += (_, _) => { ScreenPlay.Close(); RoomPlay.Now?.Dispose(); };
     }
     /// their answer to an invite of this screen's. true: it was one over the screen
-    readonly HashSet<string> called = new(); readonly Dictionary<string, int> manyIn = new();
+    readonly HashSet<string> called = new(); readonly Dictionary<string, string> manyIn = new();
     bool ScreenAnswered(string from, string id, bool yes)
     {
         if (yes && called.Remove(id)) { _ = Friends.Link(from, id, "bye"); return true; }   // (called off here just before their yes came)
@@ -202,7 +202,7 @@ public sealed partial class LibraryWindow
                     (m.Host ? $"{m.Shown} معك الحين. ادخل أنت أول داخل اللعبة على {n1} أو {n2}، وصاحبك يدخل بعدك." : $"أنت مع {m.Shown} الحين. عطه ثواني يدخل أول، وبعدها اختر داخل اللعبة {n1} أو {n2}.") + (slow ? " بتصير اللعبة أبطأ شوي وقتها، لأن المسافة بينكم بعيدة." : ""), 15000);
             }
             else if (p.Step == "game" && RoomPlay.Beside(m.Way)) OverGame(m.Host ? $"{m.ShownEn} {(m.Live.Count > 1 ? "are" : "is")} with you. In the game choose {n1} or {n2}, and make a room." : $"You are with {m.ShownEn}. In the game choose {n1} or {n2}, and join {m.ShownEn}'s room.", m.Host ? $"{m.Shown} معك الحين. اختر داخل اللعبة {n1} أو {n2} وسوّ غرفة." : $"أنت مع {m.Shown} الحين. اختر داخل اللعبة {n1} أو {n2} وادخل غرفة {m.Shown}.", 15000);
-            else if (p.Step == "game") OverGame(m.Host ? $"You are playing with {m.ShownEn}. What you save is kept on your PC." : $"You are playing with {m.ShownEn}. What you save is kept on their PC.", m.Host ? $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عندك." : $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عنده.", 6000);
+            else if (p.Step == "game") OverGame(m.Host ? $"You are playing with {m.ShownEn}. What you save is kept on your PC. If anyone leaves, the game stops for everyone." : $"You are playing with {m.ShownEn}. What you save is kept on their PC. If anyone leaves, the game stops for everyone.", m.Host ? $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عندك. وإذا طلع أي واحد منكم توقف اللعبة عند الكل." : $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عنده. وإذا طلع أي واحد منكم توقف اللعبة عند الكل.", 9000);
             else if (FriendsOpen && frPage == "screen") BuildFriends();
             return;
         }

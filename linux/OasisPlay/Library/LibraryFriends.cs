@@ -132,7 +132,8 @@ public sealed partial class LibraryWindow
         var own = g.From ?? s; if (g.Name.StartsWith("━━") || !CanSys(own) && !ShareSys(own)) return null;
         // (a game for one player only: nothing to do in it for a friend, but for one that plays between two consoles by their own wireless)
         if (!Couch(g) && !Wireless(own)) return null;
-        if (realOf.g != g) { bool net = false; string? way = null; try { var (e, c) = GameInfo.EmuOf(own, g); way = RoomPlay.Way(e, c, own.Name, g.File); net = way != null || FriendPlay.Can(e, c); } catch { } realOf = (own, g, Couch(g) ? net || ShareSys(own) : RoomPlay.Beside(way), net, way); }
+        if (realOf.g != g) { bool net = false; string? way = null; try { var (e, c) = GameInfo.EmuOf(own, g); way = RoomPlay.Way(e, c, own.Name, g.File) ?? Environment.GetEnvironmentVariable("OASIS_TEST_WAY");   // (the test: pictures of a room page with another console's game)
+            net = way != null || FriendPlay.Can(e, c); } catch { } realOf = (own, g, Couch(g) ? net || ShareSys(own) : RoomPlay.Beside(way), net, way); }
         return realOf.can ? (own, g) : null;
     }
     /// games of it can play between two consoles, each with its own
@@ -169,12 +170,19 @@ public sealed partial class LibraryWindow
     // ---------------- the way to a game
     void OpenFor(LibSystem s, LibGame g, Friend f) => OpenFor(s, g, new List<Friend> { f });
     /// to: the friends to invite; none: with a code by hand
-    void OpenFor(LibSystem s, LibGame g, List<Friend> to)
+    async void OpenFor(LibSystem s, LibGame g, List<Friend> to)
     {
         frMany = false; if (to.Count > 0 && Over((s, g))) { HostScreen(s, g, to); return; }
         if (to.Count > 0 && InRoom((s, g)) is { Length: > 0 } way) { HostRoom(s, g, to, way); return; }
-        bool many = Adapter(s, g, to.Count); var o = new OpenGame { Name = g.Name, Here = frHere, Cap = many ? CapOf(g) : Sega8(g) ? 2 : Upto(g) > 2 && Opt((g.From ?? s).Command, "Core") == "mesen" ? CapOf(g) : 2 };
-        var w = new FriendWant { Kind = "host", Friend = And(to.Select(f => f.Shown)), Here = frHere, Many = many };
+        // the consoles' adapter for more players is in from the start where the game knows it: a friend may turn out to be two, and it can't be plugged in later
+        string tap = "";
+        if (to.Count > 0 && Genesis((s, g)) && StepCap((s, g)) > 2)
+        {
+            if (GenesisPads.Known(g.File) == null) { frBusy = true; BuildFriends(); await GenesisPads.Of(g.File); frBusy = false; if (!FriendsOpen) return; }
+            tap = GenesisPads.Known(g.File) is "team" or "four" ? GenesisPads.Known(g.File)! : ""; int cap = StepCap((s, g)); if (frHere + to.Count > cap) { frHere = Math.Min(frHere, cap - 1); frSaid = MostWord(Math.Max(1, cap - frHere)); frWarn = false; BuildFriends(); return; }
+        }
+        var o = new OpenGame { Name = g.Name, Here = frHere, Cap = StepCap((s, g)) }; bool many = o.Cap > 2;
+        var w = new FriendWant { Kind = "host", Friend = And(to.Select(f => f.Shown)), Here = frHere, Many = many, Tap = tap };
         if (to.Count > 0) w.Ready = code => Dispatcher.UIThread.Post(async () =>
         {
             friendSent = o; string bad = ""; var no = new List<Friend>();
@@ -182,7 +190,7 @@ public sealed partial class LibraryWindow
             {
                 var (why, id) = await Friends.Invite(f.Name, g.Name, s.Name, KeyOf(g), code); if (why != null) { bad = why; no.Add(f); continue; }
                 if (friendSent != o) { _ = Friends.Uninvite(f.Name, id); return; }   // (the game is closed already)
-                o.To.Add((f.Name, f.Shown, id)); if (many) _ = Friends.Link(f.Name, id, "players " + o.Cap);
+                o.To.Add((f.Name, f.Shown, id)); if (many) _ = Friends.Link(f.Name, id, $"players {o.Cap} {tap}");
             }
             if (o.To.Count == 0) friendSent = null;
             string ok = And(o.To.Select(x => x.shown), false), okEn = And(o.To.Select(x => x.shown), true), miss = And(no.Select(f => f.Shown), false), missEn = And(no.Select(f => f.Shown), true);
@@ -201,7 +209,7 @@ public sealed partial class LibraryWindow
         frBusy = true; BuildFriends(); var why = await Friends.Answer(i, true); frBusy = false;
         if (why != null) { HideFriends(); Notify(why == "net" ? Lang.Tr("ما قدرت أوصل للإنترنت. جرّب مرة ثانية.", "Couldn't reach the internet. Try again.") : Lang.Tr("الدعوة راحت. اطلب من صاحبك يدعوك مرة ثانية.", "The invite is gone. Ask your friend to invite you again."), warn: true); return; }
         int here = frHere; string take = here > 1 ? await AskPlaces(i, here) : ""; bool less = here > 1 && take == "";
-        HideFriends(); Play(r.s, r.g, new FriendWant { Kind = "join", Friend = i.Shown, Code = i.Code, Here = take == "" ? 1 : take.Split(' ').Length, Take = take, Many = manyIn.Remove(i.Id) });
+        HideFriends(); Play(r.s, r.g, new FriendWant { Kind = "join", Friend = i.Shown, Code = i.Code, Here = take == "" ? 1 : take.Split(' ').Length, Take = take, Many = manyIn.Remove(i.Id, out var tapIn), Tap = tapIn ?? "" });
         if (less) Notify(Lang.Tr("مكان واحد بس فاضي في اللعبة لجهازك، فتلعب أنت.", "The game has only one place left for your PC, so you play."), ms: 7000);
     }
 
@@ -330,6 +338,7 @@ public sealed partial class LibraryWindow
         StackPanel? listBox = null;
         StackPanel Scroll(double less) { var inner = listBox = new StackPanel { Spacing = 8 }; sp.Children.Add(new ScrollViewer { MaxHeight = Math.Max(150, room - less - (side ? 20 : 0) + (side && frPage == "list" ? 80 : side && frPage == "games" ? 60 : 0)), Content = inner, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden }); return inner; }
         void Said() { if (frSaid != "") sp.Children.Add(L.Tx(frSaid, Ds.Label, frWarn ? L.Warn : L.Text, Ds.Medium, true)); }
+        void Warn(string t) { if (t != "") sp.Children.Add(L.Tx(t, Ds.Small, L.SandText, Ds.Medium, true)); }
         void Text(string t, bool small = true) => sp.Children.Add(L.Tx(t, small ? Ds.Small : Ds.Label, small ? L.Text2 : L.Text, Ds.Medium, true));
 
         if (OnStage) { if (!BuildStage(L, k)) return; Stand(); return; }   // (the room, the friends' page: LibraryOnline.cs)
@@ -388,7 +397,7 @@ public sealed partial class LibraryWindow
                 L.Head(sp, Lang.Tr("الأصدقاء", "Friends"), Friends.State == "in" ? Lang.Tr($"{Friends.Name}، {mine}", $"{Friends.Name}, {mine}") : Friends.State == "lost" ? Lang.Tr("ما قدرت أوصل لخدمة الأصدقاء. أحاول لحالي.", "Couldn't reach the friends service. Trying again by itself.") : Lang.Tr("جاري الاتصال …", "Connecting …"), Friends.State == "lost"); Said();
                 if (frMany && StageGame() is { } mg)
                 {
-                    Text($"{mg.g.Name}: {PickWord(Most(mg))}.", false); MarkLines(Scroll(560), mg); Text(WithNote(mg));
+                    Text($"{mg.g.Name}: {PickWord(Most(mg))}.", false); MarkLines(Scroll(560), mg); Text(WithNote(mg)); Warn(EndsWord(mg));
                     var mp = new List<(string id, string word, bool main, Action act)>(); AddMany(mp, mg); AddHere(mp, mg, Over(mg), true); PillRow(L, sp, mp); break;
                 }
                 var box = Scroll(450); var fl = Friends.List.OrderBy(f => f.Order).ThenBy(f => f.Name).ToList();
@@ -471,7 +480,7 @@ public sealed partial class LibraryWindow
                 else Text(NobodyWord(code), false);
                 if (net && OnScreen(gm.s, gm.g) && fl.Count > 0) sp.Children.Add(Line("how", frShare ? "0xf108" : "0xf0c0", "", frShare ? Lang.Tr("على شاشتي", "On my screen") : Lang.Tr("كل واحد من جهازه", "Each on their own PC"),
                     frShare ? Lang.Tr("اللعبة عندك بس، وهو يشوف شاشتك", "Only you need the game; they see your screen") : Lang.Tr("لازم نفس اللعبة عند الاثنين", "You both need the same game"), Lang.Tr("غيّر", "Change"), () => { frShare = OnlineKit.ScreenWay = !frShare; Trim(gm); BuildFriends(); }));
-                Text(WithNote(gm)); var mp2 = new List<(string id, string word, bool main, Action act)>(); if (fl.Count > 0) { AddHere(mp2, gm, Over(gm), true); AddMany(mp2, gm); } PillRow(L, sp, mp2);
+                Text(WithNote(gm)); Warn(EndsWord(gm)); var mp2 = new List<(string id, string word, bool main, Action act)>(); if (fl.Count > 0) { AddHere(mp2, gm, Over(gm), true); AddMany(mp2, gm); } PillRow(L, sp, mp2);
                 var ps = new List<(string, bool, Action)>(); if (Friends.State == "out") ps.Add((Lang.Tr("سجّل دخولك", "Sign in"), true, () => { frBack = "list"; Go("signin"); }));
                 if (code && !frShare && !frMany) { ps.Add((Lang.Tr("طلّع رمز", "Get a code"), false, () => OpenFor(gm.s, gm.g, new List<Friend>()))); ps.Add((Lang.Tr("ادخل رمز صاحبك", "Enter a friend's code"), false, () => JoinHand(gm.s, gm.g))); } ps.Add((Lang.Tr("رجوع", "Back"), false, FrBack)); Pills(ps.ToArray());
                 break;
@@ -487,7 +496,7 @@ public sealed partial class LibraryWindow
             {
                 if (scr is not { } sc) { HideFriends(); return; }
                 L.Head(sp, Lang.Tr($"تلعب مع {sc.Shown}", $"Playing with {sc.Shown}"), sc.Game); Text(ScreenWord(sc), false);
-                if (sc.Many) sp.Children.Add(GuestLines(L, sc)); Text(ScreenNote(sc)); PillRow(L, sp, StagePills());
+                if (sc.Many) sp.Children.Add(GuestLines(L, sc)); Text(ScreenNote(sc)); Warn(EndsWord(sc.Way)); PillRow(L, sp, StagePills());
                 keys = Lang.Tr("○ إلغاء", "○ Cancel"); break;
             }
             case "invite":
@@ -495,7 +504,7 @@ public sealed partial class LibraryWindow
                 if (frInvite is not { } i || !Friends.Invites.Contains(i)) { if (Friends.State == "in" && pageWas != 0 && !App.Args.Contains("--friends")) { HideFriends(); return; } if (frInvite == null) { HideFriends(); return; } i = frInvite; }
                 var mine = Find(i); L.Head(sp, Lang.Tr($"{i.Shown} يدعوك تلعب معه", $"{i.Shown} invites you to play"), "");
                 Text(i.Game, false); Text(SysName(i.Sys));
-                Text(InviteNote(i, mine), mine != null || i.Screen);
+                Text(InviteNote(i, mine), mine != null || i.Screen); if (!i.Screen && mine is { } mw) Warn(EndsWord(InRoom(mw)));
                 async void No() { HideFriends(); await Friends.Answer(i, false); }
                 var hp = new List<(string id, string word, bool main, Action act)>(); AddHere(hp, i.Screen ? null : mine, i.Screen, false); PillRow(L, sp, hp);
                 if (mine != null || i.Screen) Pills((Lang.Tr("ادخل", "Join"), true, () => TakeInvite(i)), (Lang.Tr("مو الحين", "Not now"), false, No)); else Pills((Lang.Tr("تمام", "OK"), true, No));
@@ -601,7 +610,7 @@ public sealed partial class LibraryWindow
         }
         if (page.StartsWith("kit")) { kitAt = page == "kitrun" ? 42 : -1; kitErr = page == "kitpad" ? "pad" : ""; kitWay = page switch { "kitn64" => "gopher64", "kit3ds" or "kit3dsrun" => "azahar", _ => "" }; if (page == "kitmany") kitFor = Callable().Take(3).ToList(); if (page == "kit3dsrun") kitAt = 42; page = "kit"; }
         if (page == "invitescreen") { var r = FriendGames().FirstOrDefault(x => !InStep(x)); frInvite = new FriendInvite { Id = "X", From = "sami_77", Shown = "Sami_77", Game = r.g?.Name ?? "Game", Sys = r.s?.Name ?? "psx", Screen = true, Until = DateTime.Now.AddMinutes(5) }; Friends.Invites.Add(frInvite); page = "invite"; }
-        else if (page == "invite") { var r = FriendGames().FirstOrDefault(InStep); if (r.g != null) { frInvite = new FriendInvite { Id = "X", From = "sami_77", Shown = "Sami_77", Game = r.g.Name, Sys = r.s.Name, Key = KeyOf(r.g), Until = DateTime.Now.AddMinutes(5) }; Friends.Invites.Add(frInvite); } }
+        else if (page == "invite") { var r = FriendGames().FirstOrDefault(x => InStep(x) && CanSys(x.s)); if (r.g != null) { frInvite = new FriendInvite { Id = "X", From = "sami_77", Shown = "Sami_77", Game = r.g.Name, Sys = r.s.Name, Key = KeyOf(r.g), Until = DateTime.Now.AddMinutes(5) }; Friends.Invites.Add(frInvite); } }
         if (page is "signup" or "login") { frKind = page; page = "form"; frName.Text = "Sami_77"; frPass.Text = "12345678"; }
         if (page == "recovery") frRecovery = "K7M2QXWPABCD2345EFGH"; if (page == "account") frDevices = new() { ("a", "OFFICE-PC", false, true), ("b", "steamdeck", false, false), ("c", "LAPTOP", true, false) };
         ShowFriends(page); FriendsPaint();

@@ -551,7 +551,7 @@ public class GameSession
         bool wasPaused = emu.Pause();
         Ui.Log("menu opened" + (wasPaused ? " (already paused)" : ""));
         later.Clear();
-        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline, manual);
+        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline, manual); menu.EndsForAll = Net is DolphinRoom or N64Room;
         menu.Closed += (_, _) =>
         {
             var m = menu!; var c = m.Chosen; menu = null; selPrev = selDirty = true;   // (a Select that closed the menu: its release does not open it again)

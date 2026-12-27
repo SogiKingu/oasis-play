@@ -357,6 +357,8 @@ public sealed class FriendWant { public string Kind = "", Friend = "", Code = ""
     public Action<string>? Ready;
     /// how many play at this PC; which places in the game are theirs, when the host said it ("2 3"); three or more play in all: the console's adapter for them
     public int Here = 1; public string Take = ""; public bool Many;
+    /// Genesis: the adapter for more controllers, the same on every PC (GenesisPads.cs)
+    public string Tap = "";
     /// a game both PCs run in step by the emulator's own way (RoomPlay.cs): what it is started with
     public FriendRoom? Room; }
 
@@ -372,7 +374,7 @@ public static class FriendTalk
         var d = Path.Combine(top, "oasis-friend-" + Environment.ProcessId);
         try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch { }
         if (OperatingSystem.IsWindows()) Directory.CreateDirectory(d); else Directory.CreateDirectory(d, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        if (w != null) File.WriteAllLines(Path.Combine(d, "want"), new[] { w.Kind, w.Friend, w.Code, w.Me, w.Room?.Line ?? "", $"{w.Here}", w.Take, w.Many ? "1" : "" });
+        if (w != null) File.WriteAllLines(Path.Combine(d, "want"), new[] { w.Kind, w.Friend, w.Code, w.Me, w.Room?.Line ?? "", $"{w.Here}", w.Take, w.Many ? "1" : "", w.Tap });
         return d;
     }
     public static void End(string? d) { try { if (d != null && Directory.Exists(d)) Directory.Delete(d, true); } catch (Exception e) { Ui.Log("friend talk: " + e.Message); } }
@@ -383,7 +385,7 @@ public static class FriendTalk
         {
             if (Dir is not { } d || !File.Exists(Path.Combine(d, "want"))) return null;
             var l = File.ReadAllLines(Path.Combine(d, "want")); File.Delete(Path.Combine(d, "want")); if (l.Length < 3 || l[0] is not ("host" or "join")) return null;
-            return new FriendWant { Kind = l[0], Friend = l[1], Code = l[2], Me = l.Length > 3 ? l[3] : "", Room = l.Length > 4 ? FriendRoom.From(l[4]) : null, Here = l.Length > 5 && int.TryParse(l[5], out var h) ? Math.Clamp(h, 1, 4) : 1, Take = l.Length > 6 ? l[6] : "", Many = l.Length > 7 && l[7] == "1", Ready = c => { var t = Path.Combine(d, "code.new"); File.WriteAllText(t, c); File.Move(t, Path.Combine(d, "code"), true); } };
+            return new FriendWant { Kind = l[0], Friend = l[1], Code = l[2], Me = l.Length > 3 ? l[3] : "", Room = l.Length > 4 ? FriendRoom.From(l[4]) : null, Here = l.Length > 5 && int.TryParse(l[5], out var h) ? Math.Clamp(h, 1, 4) : 1, Take = l.Length > 6 ? l[6] : "", Many = l.Length > 7 && l[7] == "1", Tap = l.Length > 8 && l[8] is ("team" or "four") ? l[8] : "", Ready = c => { var t = Path.Combine(d, "code.new"); File.WriteAllText(t, c); File.Move(t, Path.Combine(d, "code"), true); } };
         }
         catch (Exception e) { Ui.Log("friend talk: " + e.Message); return null; }
     }
@@ -425,25 +427,15 @@ public static class FriendPlay
         Ui.Log($"online: {want} instead of {core}"); return want;
     }
     /// more than two in one game, or more than one at this PC. RetroArch gives everybody who joins the next free controller; one with two players
-    /// asks for theirs. The consoles had an adapter for three and four, plugged in here only when so many play: SNES's Multitap; Genesis's Team
-    /// Player, and Electronic Arts' own one for its games. NES: Mesen knows by itself which game has its adapter
+    /// asks for theirs. The consoles had an adapter for three and four, plugged in here only when so many play: SNES's Multitap; Genesis's
+    /// is the one the game hears (GenesisPads.cs), in from the start, as a friend may turn out to be two. NES: Mesen knows by itself which game has its adapter
     static List<string> Several(FriendWant w, string core, string rom)
     {
         var l = new List<string>(); var mine = w.Take.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToList(); if (mine.Count == 0 && w.Kind == "host" && w.Here > 1) mine = Enumerable.Range(1, w.Here).ToList();
         if (mine.Count > 0) for (int i = 1; i <= 4; i++) l.Add($"netplay_request_device_p{i} = \"{(mine.Contains(i) ? "true" : "false")}\"");
         if (w.Many && core == "snes9x") l.Add("input_libretro_device_p2 = \"257\"");
-        if (w.Many && core == "picodrive") l.AddRange(RaRoom.Options("PicoDrive", rom, new() { ["picodrive_input1"] = Ea(rom) ? "4way play" : "team player" }, Path.Combine(RoomPlay.Folder, "genesis.opt")));
+        if (w.Tap != "" && core == "picodrive") l.AddRange(RaRoom.Options("PicoDrive", rom, new() { ["picodrive_input1"] = GenesisPads.Word(w.Tap) }, Path.Combine(RoomPlay.Folder, "genesis.opt")));
         if (l.Count > 0) Ui.Log("online: players: " + string.Join(", ", l)); return l;
-    }
-    /// a Genesis game by Electronic Arts (its maker's number is in the game's first bytes)
-    static bool Ea(string rom)
-    {
-        try
-        {
-            using Stream f = Path.GetExtension(rom).ToLowerInvariant() == ".zip" ? System.IO.Compression.ZipFile.OpenRead(rom).Entries.OrderByDescending(e => e.Length).First().Open() : File.OpenRead(rom);
-            var b = new byte[0x200]; f.ReadExactly(b); return System.Text.RegularExpressions.Regex.IsMatch(Encoding.ASCII.GetString(b, 0x110, 16), @"\(C\)T-0?50\b");
-        }
-        catch (Exception e) { Ui.Log("online: the game's maker: " + e.Message); return false; }
     }
     public static void Go(FriendWant w, string nick, string root, Action<Start?> done, string core, string rom)
     {

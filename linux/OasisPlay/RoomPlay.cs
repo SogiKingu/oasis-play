@@ -58,6 +58,8 @@ public abstract class RoomPlay : FriendWay
     public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : PspPlay.Can(emu, core, sys, file) ? "psp" : ThreeDsPlay.Can(emu, core, sys, file) ? "azahar" : DsPlay.Can(emu, core, sys, file) ? "ds" : null;
     /// two consoles side by side, each with its own save: the players find each other inside the game
     public static bool Beside(string? way) => way is "lichii" or "psp" or "azahar" or "ds";
+    /// one who leaves ends it for everybody (the same as GoesOnAlone false, for the words before there is a game)
+    public static bool EndsForAll(string? way) => way is "dolphin" or "gopher64";
     /// how many friends at once (DS: what two of them say to each other must be back within a few ms, more than two never is)
     public static int Most(string way) => way == "ds" ? 1 : 3;
     /// two beside each other at one PC can play it so (N64: gopher64 takes one at a PC; PSP, 3DS, DS: one console, one player)
