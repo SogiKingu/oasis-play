@@ -556,6 +556,13 @@ public sealed class WinGame
         if (touchSel == true) Log("Select on the touchpad: on (the menu: a quick press of Select)");
         return touchSel.Value;
     }
+    /// a Wii game: what the players have in it (WiiPads.Kinds; a GameCube game: "gc"). With a friend, each on their own PC: what the two sides settled on
+    string WiiKind()
+    {
+        if (!WiiPads.IsWii(Rom)) return "gc"; if (Room is DolphinRoom { Pads: not "" } r) return r.Pads;
+        if (gsKey == "") LoadGameSettings();
+        return WiiPads.Of(Rom, gsMine.GetValueOrDefault("wiipad"));
+    }
     void Adapter(bool homeMenu)
     {
         if (E.Adapter == "") return;
@@ -597,15 +604,22 @@ public sealed class WinGame
             }
             case "dolphin":
             {
-                // GameCube and Wii: a GameCube controller for each player; the Wii Remote off (it would use the keyboard)
+                // a GameCube controller for each player, the Wii Remote off (it would use the keyboard); a Wii game that takes no such controller: a
+                // Wii Remote for each player, the GameCube controllers off (WiiPads.cs)
+                var wii = WiiKind(); if (wii != "gc") Log("Wii controller: " + wii);
                 var cfg = Path.Combine(root, @"Emulators\Dolphin\User\Config");
                 var tpl = File.ReadAllText(Path.Combine(here, @"templates\dolphin-gcpad.txt"));
                 // Zelda Wind Waker / Twilight Princess (GameCube): the C-stick camera turns the other way and the game has no option: flipped
                 if (Regex.IsMatch(Rom, @"\\GameCube\\", I) && Regex.IsMatch(Rom, "Wind Waker|Twilight Princess", I))
                     tpl = Regex.Replace(Regex.Replace(tpl, "C-Stick/Left = `Right X-`", "C-Stick/Left = `Right X+`", I), @"C-Stick/Right = `Right X\+`", "C-Stick/Right = `Right X-`", I);
                 string gc = ReadRaw(cfg + @"\GCPadNew.ini"), dolIni = ReadRaw(cfg + @"\Dolphin.ini"), wm = ReadRaw(cfg + @"\WiimoteNew.ini");
-                for (int i = 0; i < 4; i++)   // (Launch.ps1's Wii Remote + Classic Controller way is off: $isWii = $false)
+                for (int i = 0; i < 4; i++)
                 {
+                    if (i < players.Count && wii != "gc")
+                    {
+                        var p = players[i]; var same = pads.Where(x => x.RawName.Equals(p.RawName, StringComparison.OrdinalIgnoreCase)).ToList(); int n = same.IndexOf(p);
+                        wm = SetSection(wm, $"Wiimote{i + 1}", WiiPads.Body(wii, $"SDL/{n}/{p.RawName}", !homeMenu).Replace("\n", "\r\n")); gc = SetSection(gc, $"GCPad{i + 1}", "Device = "); dolIni = SetKey(dolIni, "Core", $"SIDevice{i}", "0"); continue;
+                    }
                     if (i < players.Count)
                     {
                         var p = players[i]; var same = pads.Where(x => x.RawName.Equals(p.RawName, StringComparison.OrdinalIgnoreCase)).ToList(); int n = same.IndexOf(p);
@@ -1172,9 +1186,10 @@ public sealed class WinGame
                 await Task.Run(() => { try { proc!.WaitForExit(15000); } catch { } Thread.Sleep(500); });   // the emulator writes its settings when it closes
                 UndoGameSettings(); try { ApplyGameSettings(SaveGameSettings(w.Settings)); } catch (Exception e) { Log("game settings: " + e.Message); }
                 bool tsChanged = w.Settings.GetValueOrDefault("touchsel", "") != gsMine.GetValueOrDefault("touchsel", "");
+                bool wpChanged = w.Settings.GetValueOrDefault("wiipad", "") != gsMine.GetValueOrDefault("wiipad", "");
                 gsMine.Clear(); foreach (var (k, x) in w.Settings) gsMine[k] = x;   // (the menu's next start shows them)
                 bool hm = MenuButton() == "home", mbChanged = hm != homeMenu; homeMenu = hm;   // (this game's own menu button changed: the emulator's own Home follows it)
-                if ((tsChanged || mbChanged) && players.Count > 0) { touchSel = null; try { Adapter(homeMenu); } catch (Exception e) { Log("pads: " + e.Message); } }   // (Select on the touchpad changed: the buttons again)
+                if ((tsChanged || mbChanged || wpChanged) && players.Count > 0) { touchSel = null; try { Adapter(homeMenu); } catch (Exception e) { Log("pads: " + e.Message); } }   // (Select on the touchpad, or a Wii game's controller, changed: the buttons again)
                 w.SettingsChanged = false;
                 if (result == 2 && Emu == "retroarch") RaStart(true);   // back to the spot RetroArch kept when it closed
             }
@@ -1346,7 +1361,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             ["touchSelect"] = TouchSel(),   // (the game's Select on the touchpad: the menu is a quick press of Select)
             ["menuOnly"] = GameMenu() ?? "",   // (this game's own menu button: that way only)
             // the Game Settings page's rows (the same list as the game's page in the games window)
-            ["settingDefs"] = new JsonArray(GameSetting.For(Emu, Core).Select(s => (JsonNode)new JsonObject { ["id"] = s.Id, ["en"] = s.En, ["ar"] = s.Ar, ["basic"] = forAll.GetValueOrDefault(s.Id, ""),
+            ["settingDefs"] = new JsonArray(GameSetting.For(Emu, Core, Rom).Select(s => (JsonNode)new JsonObject { ["id"] = s.Id, ["en"] = s.En, ["ar"] = s.Ar, ["basic"] = s.Id == "wiipad" ? WiiPads.For(Rom) : forAll.GetValueOrDefault(s.Id, ""),
                 ["values"] = new JsonArray(s.Values.Select(x => (JsonNode)x).ToArray()), ["optEn"] = new JsonArray(s.OptEn.Select(x => (JsonNode)x).ToArray()), ["optAr"] = new JsonArray(s.OptAr.Select(x => (JsonNode)x).ToArray()) }).ToArray()),
         };
         File.WriteAllText(planFile, plan.ToJsonString(), new UTF8Encoding(false));

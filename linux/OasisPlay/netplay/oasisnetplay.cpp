@@ -6,6 +6,8 @@
 //   OASIS_NETPLAY          host | join   (address, port and name: Dolphin's own settings, given with -C)
 //   OASIS_NETPLAY_GAME     host: the game's file name, as in Dolphin's list
 //   OASIS_NETPLAY_PLAYERS  host: start when so many are in the room (2)
+//   OASIS_NETPLAY_PADS     empty: a GameCube game. A Wii game: "gc", GameCube controllers (Dolphin gives those out by itself), or "wii", each
+//                          player has a Wii Remote instead (the host gives them out)
 //   OASIS_NETPLAY_HERE     1 (Windows): the room is for this PC only, a tunnel brings the friend
 //   OASIS_NETPLAY_OUT      a file that gets one line for each thing that happens. With ".stop" after its name: when that file comes, the
 //                          room is left and Dolphin closes (the friend is gone). With ".pause": while that file is there the game waits
@@ -14,11 +16,13 @@
 #include <QAbstractItemView>
 #include <QAbstractProxyModel>
 #include <QApplication>
+#include <QComboBox>
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QFile>
 #include <QGenericPlugin>
+#include <QGridLayout>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
@@ -84,7 +88,7 @@ public:
 private:
   enum Step { Start, Room, Playing, Done };
   Step step = Start; const QString stop = Env("OASIS_NETPLAY_OUT") + QStringLiteral(".stop"), hold = Env("OASIS_NETPLAY_OUT") + QStringLiteral(".pause");
-  bool host; int players, seen = 0; qint64 tried = -100000, odd = 0, left = -1; bool busy = false, stopped = false, closing = false, held = false; QString last;
+  bool host; int players, seen = 0; qint64 tried = -100000, odd = 0, left = -1, shut = -1, begun = -1; bool busy = false, given = false, stopped = false, closing = false, held = false; QString last;
   QElapsedTimer clock; QTimer timer;
 
   void Say(const QString& s)
@@ -105,17 +109,17 @@ private:
     {
       auto* w = static_cast<QWidget*>(o);
       const bool box = qobject_cast<QMessageBox*>(w) != nullptr;
-      if (Is(w, "MainWindow") || Is(w, "NetPlaySetupDialog") || Is(w, "NetPlayDialog") || Is(w, "ChunkedProgressDialog") || (box && step != Playing))
+      if (Is(w, "MainWindow") || Is(w, "NetPlaySetupDialog") || Is(w, "NetPlayDialog") || Is(w, "PadMappingDialog") || Is(w, "ChunkedProgressDialog") || (box && step != Playing))
         w->setAttribute(Qt::WA_DontShowOnScreen);
       if (box && step != Playing)
         QTimer::singleShot(0, w, [this, b = static_cast<QMessageBox*>(w)] { last = b->text(); Say("message " + last); b->reject(); });
     }
     // closed on this PC (else the game ended because the other side's did)
-    if (e->type() == QEvent::Close && !closing && !stopped && (Is(o, "RenderWidget") || Is(o, "MainWindow"))) { closing = true; Say("closed here"); }
+    if (e->type() == QEvent::Close && !closing && !stopped && (Is(o, "RenderWidget") || Is(o, "MainWindow"))) { closing = true; shut = clock.elapsed(); Say("closed here"); }
     if (Is(o, "RenderWidget"))
     {
       // (the game can start between two looks, before the room was seen)
-      if (e->type() == QEvent::Show && (step == Room || step == Start)) { if (step == Start) Say(host ? "hosting" : "joined"); step = Playing; Say("started"); }
+      if (e->type() == QEvent::Show && (step == Room || step == Start)) { if (step == Start) Say(host ? "hosting" : "joined"); step = Playing; begun = clock.elapsed(); Say("started"); }
       else if ((e->type() == QEvent::Hide || e->type() == QEvent::DeferredDelete) && step == Playing) End("stopped", 0);
     }
     return false;
@@ -125,7 +129,7 @@ private:
     if (stopped) return;
     stopped = true; step = Done; Say(why); timer.stop();
     // the room closed the way its own button does, then Dolphin
-    QTimer::singleShot(0, this, [code] { if (auto* room = Top("NetPlayDialog")) QMetaObject::invokeMethod(room, "rejected"); QCoreApplication::exit(code); });
+    QTimer::singleShot(0, this, [code] { if (auto* room = Top("NetPlayDialog")) { room->hide(); QMetaObject::invokeMethod(room, "rejected"); } QCoreApplication::exit(code); });
   }
 
   // the row of our game in Dolphin's list: its number and title there ("" while the list is still filling), and which it is among the ones
@@ -150,14 +154,52 @@ private:
   }
   static constexpr int TitleColumn = 2, IdColumn = 5;
 
+  static bool InFront(QWidget* w)
+  {
+#ifdef _WIN32
+    return GetForegroundWindow() == reinterpret_cast<HWND>(w->winId());   // (Qt thinks it is when it is not)
+#else
+    return w->isActiveWindow();
+#endif
+  }
+  void Front(QWidget* w)
+  {
+    w->raise(); w->activateWindow();
+#ifdef _WIN32
+    // (Windows lets a program in the background only blink: the front window's input joined for a moment, as Shot.cs's Front does)
+    HWND h = reinterpret_cast<HWND>(w->winId()), f = GetForegroundWindow();
+    const DWORD me = GetCurrentThreadId(), t = f ? GetWindowThreadProcessId(f, nullptr) : 0; const bool join = t && t != me && AttachThreadInput(me, t, TRUE);
+    BringWindowToTop(h); SetForegroundWindow(h); if (join) AttachThreadInput(me, t, FALSE);
+#endif
+    Say("to the front");
+  }
+
   void Tick()
   {
     if (busy) return;   // (a message box of Dolphin's runs its own loop inside a step)
-    if (left >= 0) { if (clock.elapsed() - left > 3000) End("stopped late", 0); return; }
+    // the game in front, also when another window came there while the room was looked for (Dolphin has none to show until then)
+    if (begun >= 0 && clock.elapsed() - begun > 300)
+    {
+      auto* w = step == Playing && shut < 0 ? Top("RenderWidget") : nullptr;
+      if (!w || clock.elapsed() - begun > 4000) begun = -1; else if (!InFront(w)) Front(w);   // (looked at for a few seconds: the other window may come late)
+    }
+    // a Wii game is asked to turn itself off, as by the console's own button, but it goes on only with the other side's controllers and that side
+    // has stopped by then: Dolphin would wait for it most of a minute. So the room is left first, then the game is closed a second time, and
+    // Dolphin stops it itself (what the game saved is kept either way)
+    if (shut >= 0 && clock.elapsed() - shut > 500 && !Env("OASIS_NETPLAY_PADS").isEmpty())
+    {
+      shut = -1; auto* game = step == Playing ? Top("RenderWidget") : nullptr; if (!game) return;
+      Say("closed again");
+      // (hidden first: a room still shown asks its connection to stop the game when the game stops, and that one is gone by then: Dolphin crashed)
+      if (auto* room = Top("NetPlayDialog")) { room->hide(); QMetaObject::invokeMethod(room, "rejected"); }
+      QTimer::singleShot(100, this, [this] { if (auto* w = step == Playing ? Top("RenderWidget") : nullptr) w->close(); });
+      return;
+    }
+    if (left >= 0) { if (clock.elapsed() - left > 6000) End("stopped late", 0); return; }
     if (QFile::exists(stop))
     {
       // a game that runs is closed as its own window's X does, and the room after it (the window hides: End)
-      Say("told to stop"); left = clock.elapsed(); closing = true;
+      Say("told to stop"); left = shut = clock.elapsed(); closing = true;
       auto* game = step == Playing ? Top("RenderWidget") : nullptr; if (game) game->close(); else End("left", 0);
       return;
     }
@@ -205,6 +247,32 @@ private:
   }
   static QDialog* FindSetup(QWidget* main) { for (auto* d : main->findChildren<QDialog*>()) if (Is(d, "NetPlaySetupDialog")) return d; return nullptr; }
 
+  // Dolphin's own window for who has which controller: the first Wii Remote is ours, the second the friend's. Its rows: GameCube ports 1,
+  // Wii Remotes 4; in each box "None", then the players as they came in
+  void Give(QWidget* room)
+  {
+    QPushButton* open = nullptr;
+    for (auto* b : room->findChildren<QPushButton*>()) if (b->text() == Tr("NetPlayDialog", "Assign Controller Ports")) open = b;
+    if (!open || !open->isEnabled()) { End("failed no controllers", 1); return; }
+    bool ok = false;
+    QTimer::singleShot(0, this, [this, &ok] {
+      auto* w = qobject_cast<QDialog*>(QApplication::activeModalWidget()); if (!Is(w, "PadMappingDialog")) w = qobject_cast<QDialog*>(Top("PadMappingDialog"));
+      if (!w) return;
+      auto* grid = qobject_cast<QGridLayout*>(w->layout());
+      auto box = [grid](int row, int i) { auto* it = grid ? grid->itemAtPosition(row, i) : nullptr; return it ? qobject_cast<QComboBox*>(it->widget()) : nullptr; };
+      int done = 0;
+      for (int i = 0; i < 4; i++)
+      {
+        auto *gc = box(1, i), *wii = box(4, i); if (!gc || !wii || wii->count() <= players) continue;
+        gc->setCurrentIndex(0); wii->setCurrentIndex(i < players ? i + 1 : 0); done++;
+      }
+      ok = done == 4; w->accept();
+    });
+    open->click();   // (comes back when the window is closed)
+    if (!ok) { End("failed controllers", 1); return; }
+    given = true; Say("wii remotes");
+  }
+
   void Watch()
   {
     auto* room = Top("NetPlayDialog"); if (!room || !room->isVisible()) { End("failed closed", 1); return; }
@@ -220,6 +288,7 @@ private:
       if (!odd) odd = clock.elapsed(); else if (clock.elapsed() - odd > 3000) End("other-game " + other, 1);
       return;
     }
+    if (!given && Env("OASIS_NETPLAY_PADS") == u"wii") { Give(room); return; }
     for (auto* b : room->findChildren<QPushButton*>())
       if (b->text() == Tr("NetPlayDialog", "Start") && b->isEnabled()) { Say("starting"); b->click(); return; }
   }

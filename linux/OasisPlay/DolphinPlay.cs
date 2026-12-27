@@ -1,7 +1,9 @@
-// A GameCube game with a friend, each on their own PC (RoomPlay.cs), Windows and Linux the same: Dolphin's own NetPlay, opened and joined without a
+// A GameCube or Wii game with a friend, each on their own PC (RoomPlay.cs), Windows and Linux the same: Dolphin's own NetPlay, opened and joined without a
 // window or a press. Dolphin itself is the official one, unchanged; a small Qt add-on of ours (netplay/oasisnetplay.cpp, inside this
 // program) is loaded into it for this one start, by its environment only, and presses for the player what its NetPlay window has.
 //   Dolphin's room is one UDP port on this PC, and the tunnel carries it to the friend's. Dolphin itself plays on the host's save.
+//   A Wii game that knows the Wii Remote only (WiiPads.cs): the add-on gives each side one in Dolphin's room, which gives out GameCube controllers
+// only by itself. The host's side says which of the two it is; the friend's keeps its own choice of what is on the remote.
 // LibraryScreen.cs has the invite and the words. What Dolphin tells comes in a file (room.txt), read here twice a second.
 using System.Diagnostics;
 using System.Reflection;
@@ -11,10 +13,11 @@ using System.Text.RegularExpressions;
 
 namespace OasisPlay;
 
-/// what Dolphin is started with. Out: the file its add-on writes in
-public sealed record DolphinRoom(bool Host, int Port, int Buffer, string Out) : FriendRoom(Host, Port, Buffer, Out)
+/// what Dolphin is started with. Out: the file its add-on writes in. Pads: a Wii game's controller on this side (WiiPads.Kinds; "" a GameCube game)
+public sealed record DolphinRoom(bool Host, int Port, int Buffer, string Out, string Pads = "") : FriendRoom(Host, Port, Buffer, Out)
 {
     public override string Emu => "dolphin";
+    protected override string More => Pads;
     /// our menu is open: Dolphin's own pause (the add-on), it goes on talking to the friend's. 30 seconds without a word and the friend's side gives it up
     public override void Hold(bool on) { try { if (on) File.WriteAllText(Out + ".pause", ""); else File.Delete(Out + ".pause"); } catch (Exception e) { Log(e.Message); } }
 
@@ -32,27 +35,29 @@ public sealed record DolphinRoom(bool Host, int Port, int Buffer, string Out) : 
     public override Dictionary<string, string> Env(string rom) => new()
     {
         ["QT_PLUGIN_PATH"] = OperatingSystem.IsWindows() ? DolphinPlay.Addon : DolphinPlay.Addon + ":/app/lib/plugins:/usr/share/runtime/lib/plugins",
-        ["QT_QPA_GENERIC_PLUGINS"] = "oasisnetplay", ["OASIS_NETPLAY"] = Host ? "host" : "join", ["OASIS_NETPLAY_GAME"] = Path.GetFileName(DolphinPlay.Disc(rom)), ["OASIS_NETPLAY_PLAYERS"] = "2", ["OASIS_NETPLAY_OUT"] = Out, ["OASIS_NETPLAY_HERE"] = "1",
+        ["QT_QPA_GENERIC_PLUGINS"] = "oasisnetplay", ["OASIS_NETPLAY"] = Host ? "host" : "join", ["OASIS_NETPLAY_GAME"] = Path.GetFileName(DolphinPlay.Disc(rom)), ["OASIS_NETPLAY_PLAYERS"] = "2", ["OASIS_NETPLAY_OUT"] = Out, ["OASIS_NETPLAY_HERE"] = "1", ["OASIS_NETPLAY_PADS"] = Pads is "" or "gc" ? Pads : "wii",
     };
 }
 
-/// one GameCube game with a friend, either side
+/// one GameCube or Wii game with a friend, either side
 public sealed class DolphinPlay : RoomPlay
 {
-    public static bool Can(string emu, string sys) => emu == "dolphin" && sys == "gc" && RuntimeInformation.ProcessArchitecture == Architecture.X64;
-    readonly int port; string disc = "";
+    public static bool Can(string emu, string sys) => emu == "dolphin" && (sys == "gc" || sys == "wii") && RuntimeInformation.ProcessArchitecture == Architecture.X64;
+    readonly int port; string disc = "", pads = "";
     public DolphinPlay(bool host, string id, string friend, string rom) : this(host, id, friend, rom, FreePort()) { }
     DolphinPlay(bool host, string id, string friend, string rom, int port) : base("dolphin online", host, id, friend, rom, new FriendTunnel(host, 0, port)) => this.port = port;
     public override bool ClosesItself => true;
-    protected override void Look() { Mine = Version(); disc = Setup.GameScan.DiscId(Disc(rom)) ?? ""; }
-    protected override void About(JsonObject j) { j["dolphin"] = Mine; j["disc"] = disc; }
+    protected override void Look() { Mine = Version(); disc = Setup.GameScan.DiscId(Disc(rom)) ?? ""; if (WiiPads.IsWii(rom)) pads = WiiPads.Of(rom, GameSetting.Own(rom, "wiipad")); }
+    protected override void About(JsonObject j) { j["dolphin"] = Mine; j["disc"] = disc; if (pads != "") j["pads"] = pads; }
     protected override string Differs(JsonNode j)
     {
         Theirs = (string?)j["dolphin"] ?? ""; string d = (string?)j["disc"] ?? "";
+        // (GameCube controllers or Wii Remotes: both sides the host's way)
+        if (!host && pads != "" && (string?)j["pads"] is { } p && WiiPads.Kinds.Contains(p) && (p == "gc") != (pads == "gc")) pads = p;
         return Theirs != "" && Mine != "" && Theirs != Mine ? "version" : d != "" && disc != "" && d != disc ? "game" : "";
     }
     // the way there and back in 15 ms steps, two more for a slow moment, and never under Dolphin's own 5
-    protected override FriendRoom Make() { Unpack(); return new DolphinRoom(host, port, Math.Clamp((int)Math.Ceiling(way.Ping / 15.0) + 2, 5, 30), Path.Combine(Folder, "room.txt")); }
+    protected override FriendRoom Make() { Unpack(); return new DolphinRoom(host, port, Math.Clamp((int)Math.Ceiling(way.Ping / 15.0) + 2, 5, 30), Path.Combine(Folder, "room.txt"), pads); }
     /// the disc of a game of several discs (a .m3u): Dolphin's own list has the discs only
     public static string Disc(string rom) => rom.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) ? Setup.GameScan.FirstOfM3u(rom) ?? rom : rom;
     /// Dolphin's version on this PC ("2612"; "" not known: Dolphin itself says it then)

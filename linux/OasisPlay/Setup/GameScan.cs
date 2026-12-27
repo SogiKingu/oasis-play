@@ -238,9 +238,22 @@ public static class GameScan
             return IsoFile(rom, "UMD_DATA.BIN") is { } u && Regex.Match(Encoding.ASCII.GetString(u, 0, Math.Min(32, u.Length)), @"^([A-Z]{4}-\d{5})") is { Success: true } m ? m.Groups[1].Value : null;
         return null;
     }
+    /// the start of the disc in this file, however it is packed (.rvz has it as it is near its own start)
+    static byte[] DiscHead(string file)
+    {
+        using var fs = File.OpenRead(file); var h = new byte[256]; fs.ReadAtLeast(h, 256, false); var kind = Encoding.ASCII.GetString(h, 0, 4);
+        if (kind == "WBFS") { fs.Position = 1L << h[8]; fs.ReadAtLeast(h, 256, false); }   // (its list of discs is one sector, the first disc's start comes after it)
+        else if (kind == "CISO") { fs.Position = 0x8000; fs.ReadAtLeast(h, 256, false); }
+        else if (BitConverter.ToUInt32(h) == 0xB10BC001)   // .gcz: blocks, each packed or (its place has the top bit) as it is
+        {
+            long at = 32 + 12L * BitConverter.ToUInt32(h, 28); bool plain = BitConverter.ToUInt64(h, 32) >> 63 == 1; fs.Position = at + (long)(BitConverter.ToUInt64(h, 32) & long.MaxValue);
+            if (plain) fs.ReadAtLeast(h, 256, false); else using (var z = new System.IO.Compression.ZLibStream(fs, System.IO.Compression.CompressionMode.Decompress)) z.ReadAtLeast(h, 256, false);
+        }
+        return h;
+    }
     internal static string? DiscId(string file)
     {
-        try { var h = new byte[256]; using (var fs = File.OpenRead(file)) fs.Read(h, 0, 256); var m = Regex.Match(Latin.GetString(h), @"(?<![A-Za-z0-9])([GRSDHW][A-Z0-9]{3}[A-Z0-9]{2})(?=[\x00\x01])"); return m.Success ? m.Groups[1].Value : null; }
+        try { var h = DiscHead(file); var m = Regex.Match(Latin.GetString(h), @"(?<![A-Za-z0-9])([GRSDHW][A-Z0-9]{3}[A-Z0-9]{2})(?=[\x00\x01])"); return m.Success ? m.Groups[1].Value : null; }
         catch { return null; }
     }
     internal static string? FirstOfM3u(string m3u) { try { var l = File.ReadLines(m3u).Select(x => x.Trim()).FirstOrDefault(x => x != "" && x[0] != '#'); return l == null ? null : Path.Combine(Path.GetDirectoryName(m3u)!, OperatingSystem.IsWindows() ? l : l.Replace('\\', '/')); } catch { return null; } }

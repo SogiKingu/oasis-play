@@ -1,7 +1,7 @@
 // Each player's buttons in the emulator, before the game starts (same as the Windows launcher, Launch.ps1 "emulator setup"):
 // player 1's layout is ours (payload Tools/GameLauncher/templates, inside the program), and every player gets it on their own pad.
 //   DuckStation, PCSX2: [Pad1..5] with "SDL-n"; 3 or 4 players: multitap on port 1
-//   Dolphin: a GameCube pad per player ("SDL/n/<name>"), Wii Remote off
+//   Dolphin: a GameCube pad per player ("SDL/n/<name>"), Wii Remote off; a Wii game that takes no GameCube pad: a Wii Remote per player (WiiPads.cs)
 //   Lichii: [Controls] player_0..7 with the pad's GUID and port
 //   Cemu: controllerProfiles/controllerN.xml as a Wii U Pro Controller
 //   RPCS3: our input profile on a fresh RPCS3; Sony pads on its DualSense handler, the others on SDL
@@ -42,8 +42,9 @@ public static class PadSetup
         return all.Take(max).ToList();
     }
 
+    /// wii: what the players have in a Wii game (WiiPads.Kinds)
     /// touchSel: «Select على لوحة اللمس» for this game (Game settings): the game's Select / "−" on the touchpad of the pads that have one
-    public static void Apply(string emu, string core, string rom, bool touchSel = false)
+    public static void Apply(string emu, string core, string rom, bool touchSel = false, string wii = "gc")
     {
         var players = Players(emu == "retroarch" && core is "ppsspp" or "melondsds" or "azahar" ? 1 : 4);
         if (players.Count == 0) { Ui.Log("pads: none, emulator settings left as they are"); return; }
@@ -54,7 +55,7 @@ public static class PadSetup
             {
                 case "duckstation": SdlSlots(Path.Combine(H, ".local/share/duckstation/settings.ini"), "duckstation-pad.txt", players, "ControllerPorts", "MultitapMode", "Port1Only", "Disabled", touchSel); break;
                 case "pcsx2": SdlSlots(Path.Combine(H, ".config/PCSX2/inis/PCSX2.ini"), "pcsx2-pad.txt", players, "Pad", "MultitapPort1", "true", "false", touchSel); break;
-                case "dolphin": Dolphin(players, rom); break;
+                case "dolphin": Dolphin(players, rom, wii); break;
                 case "lichii": Lichii(players, touchSel); break;
                 case "cemu": Cemu(players, touchSel); break;
                 case "rpcs3": Rpcs3(players); break;
@@ -88,8 +89,8 @@ public static class PadSetup
         Write(ini, t);
     }
 
-    // GameCube pads for every player (Mario Kart Wii takes them too), Wii Remotes off so the keyboard does not play
-    static void Dolphin(List<Pad> players, string rom)
+    // GameCube pads for every player (Mario Kart Wii takes them too), Wii Remotes off so the keyboard does not play; or the other way around
+    static void Dolphin(List<Pad> players, string rom, string wii)
     {
         var cfg = Path.Combine(H, ".var/app/org.DolphinEmu.dolphin-emu/config/dolphin-emu");
         var tpl = Tpl("dolphin-gcpad.txt");
@@ -98,6 +99,11 @@ public static class PadSetup
         string gc = Read(Path.Combine(cfg, "GCPadNew.ini")), core = Read(Path.Combine(cfg, "Dolphin.ini")), wm = Read(Path.Combine(cfg, "WiimoteNew.ini"));
         for (int i = 0; i < 4; i++)
         {
+            if (i < players.Count && wii != "gc")
+            {
+                var p = players[i]; int n = Pads.List.Where(q => q.Name == p.Name).ToList().IndexOf(p);
+                wm = SetSection(wm, $"Wiimote{i + 1}", WiiPads.Body(wii, $"SDL/{n}/{p.Name}", Pads.MenuButton != "home")); gc = SetSection(gc, $"GCPad{i + 1}", "Device = "); core = SetKey(core, "Core", $"SIDevice{i}", "0"); continue;
+            }
             if (i < players.Count)
             {
                 var p = players[i]; int n = Pads.List.Where(q => q.Name == p.Name).ToList().IndexOf(p);

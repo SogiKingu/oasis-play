@@ -30,7 +30,8 @@ public class GameSetting
         new() { Id = id, En = en, Ar = ar, Values = values, OptEn = namesEn.Prepend("Default").ToArray(), OptAr = namesAr.Prepend("مثل الإعدادات").ToArray() };
 
     /// the settings an emulator has (same list as Launch.ps1 on Windows)
-    public static List<GameSetting> For(string emu, string core = "")
+    /// game: its key or its whole path (a Wii game has a row of its own)
+    public static List<GameSetting> For(string emu, string core = "", string game = "")
     {
         var l = new List<GameSetting>();
         var res = Make("res", "Resolution", "الدقة", ResV, ResN, ResN);
@@ -63,6 +64,12 @@ public class GameSetting
                     l.Add(Make("mainscreen2", "Its main screen", "الرئيسية في الشكل الثاني", new[] { "top", "bottom" }, TwoScreens.MainEn, TwoScreens.MainAr));
                 }
             }
+        }
+        // a Wii game: what the player's controller is in it (by itself: what the game takes, WiiPads.cs)
+        if (emu == "dolphin" && WiiPads.IsWii(game))
+        {
+            var w = Make("wiipad", "Wii controller", "يد Wii", WiiPads.Kinds, new[] { "GameCube controller", "Classic Controller", "Remote + Nunchuk", "Remote, sideways", "Remote" }, new[] { "يد GameCube", "يد Classic", "ريموت مع Nunchuk", "ريموت بالعرض", "ريموت" });
+            w.OptEn[0] = "Automatic"; w.OptAr[0] = "تلقائي"; l.Add(w);
         }
         // while you play (Settings > Playing has them for every game; here one game goes its own way)
         bool win = OperatingSystem.IsWindows();
@@ -215,6 +222,13 @@ public class GameSetting
         static string Bare(string p) { p = Norm(p); return p[..^Path.GetExtension(p).Length]; }
         var s = Bare(saved); var g = Bare(game); return s.Equals(g + " - AR", StringComparison.OrdinalIgnoreCase) || s.Equals(g + " - Mod", StringComparison.OrdinalIgnoreCase);
     }
+    /// one setting of this game by its file ("" the player did not pick), the key as the launchers write it
+    public static string Own(string rom, string id)
+    {
+        var key = Path.GetRelativePath(OperatingSystem.IsWindows() ? Paths.Root : Paths.Home, rom); if (OperatingSystem.IsWindows() && (key == ".." || key.StartsWith("..\\"))) key = rom;
+        var all = ReadAll(); var k = Norm(key); if (!all.TryGetValue(key, out var mine)) mine = all.FirstOrDefault(e => Norm(e.Key) == k).Value;
+        return mine != null && mine.TryGetValue(id, out var v) ? v : "";
+    }
     /// the game's texture packs switched off on its page («المودات», TexPacks.cs): kept beside its settings, not one of their rows
     public static bool TexturesOff(string game)
     {
@@ -294,7 +308,7 @@ public partial class MenuWindow : Window
     /// the menu over a running game; act: things done while it stays open (Save, Slot)
     public static MenuWindow ForGame(string emu, string core, string game, int slot, Action<string> act, Func<string, string?> notHere, Setup.CheatList? cheats = null, int[]? cheatVals = null, string cheatHint = "", bool switchPlayer = false, DateTime? deadline = null, string manual = "")
     {
-        bool has = GameSetting.For(emu, core).Count > 0;
+        bool has = GameSetting.For(emu, core, game).Count > 0;
         var rows = GameRows(slot, has, "No picture settings for this system|ما فيه إعدادات صورة لهالجهاز");
         // accounts (Settings > Players): "Switch Player" before "Close Game", and a child's time left on "Resume" (like Windows)
         if (switchPlayer) rows.Insert(rows.Count - 1, new() { Id = "Player", En = "Switch Player", Ar = "غيّر اللاعب", Hint = "Closes the game and asks who plays|يقفل اللعبة ويسألك مين يلعب" });
@@ -503,7 +517,7 @@ public partial class MenuWindow : Window
     // ---------- Game Settings page ----------
     public void OpenSettings()
     {
-        settings = GameSetting.For(Emu, Core); GameSetting.Load(Game, settings); old = settings.Select(s => s.Value).ToArray();
+        settings = GameSetting.For(Emu, Core, Game); GameSetting.Load(Game, settings); old = settings.Select(s => s.Value).ToArray();
         if (settings.Count == 0) { status = "No picture settings for this system|ما فيه إعدادات صورة لهالجهاز"; Draw(); return; }
         menuSel = Math.Max(0, menuRows.FindIndex(r => r.Id == "Settings")); onSettings = true;   // back from it = the "Game Settings" row, like Windows
         acts.Clear();

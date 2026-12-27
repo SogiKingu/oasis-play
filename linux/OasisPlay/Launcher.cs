@@ -441,14 +441,15 @@ public class GameSession
     void Run(bool resume = false)
     {
         weClosed = false;
-        var list = GameSetting.For(emu.Name, emu.Core); GameSetting.Load(GameKey, list);
+        var list = GameSetting.For(emu.Name, emu.Core, rom); GameSetting.Load(GameKey, list);
         var ts = list.FirstOrDefault(s => s.Id == "touchsel");
         touchSel = GameSetting.TouchSel(emu.Name, emu.Core, rom + " " + listed, ts is { Value: > 0 } ? ts.Saved : null); MenuWindow.SelectMenu = touchSel;
         if (touchSel) Ui.Log("Select on the touchpad: on (the menu: a quick press of Select)");
         // «زر القائمة» of this game (before PadSetup: RetroArch's and RPCS3's Home follow it): only that way opens the menu here
         var mb = list.FirstOrDefault(s => s.Id == "menubtn"); Pads.GameMenu = mb is { Value: > 0 } && GameSetting.MenuWays.Contains(mb.Saved) ? mb.Saved : null;
         if (Pads.GameMenu != null) Ui.Log($"menu button for this game: {Pads.GameMenu} only");
-        PadSetup.Apply(emu.Name, emu.Core, rom, touchSel);   // each player's buttons on their own pad (before the game's own settings, which are put back after)
+        var wii = emu.Name == "dolphin" && WiiPads.IsWii(rom) ? Net is DolphinRoom { Pads: not "" } r ? r.Pads : WiiPads.Of(rom, list.FirstOrDefault(s => s.Id == "wiipad") is { Value: > 0 } wp ? wp.Saved : null) : "gc"; if (wii != "gc") Ui.Log("Wii controller: " + wii);
+        PadSetup.Apply(emu.Name, emu.Core, rom, touchSel, wii);   // each player's buttons on their own pad (before the game's own settings, which are put back after)
         var own = list.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved);
         if (TexPacks.Has(emu.Name, emu.Core) && GameSetting.TexturesOff(GameKey)) own[TexPacks.Key] = "off";   // (its texture packs off on its page)
         FpsCounter.Set(own.GetValueOrDefault("fps")); emu.ApplySettings(own);

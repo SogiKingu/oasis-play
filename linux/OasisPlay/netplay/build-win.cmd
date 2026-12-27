@@ -8,4 +8,4 @@ set T=%TEMP%\oasisnetplay
 if not exist "%T%" mkdir "%T%"
 cd /d "%~dp0"
 "%Q%\bin\moc.exe" -I"%Q%\include" -I"%Q%\include\QtGui" oasisnetplay.cpp -o "%T%\oasisnetplay.moc" || exit /b 1
-cl /nologo /LD /MD /O2 /std:c++20 /Zc:__cplusplus /permissive- /EHsc /utf-8 /DQT_NO_DEBUG /DQT_PLUGIN /DQT_CORE_LIB /DQT_GUI_LIB /DQT_WIDGETS_LIB /DNOMINMAX /DUNICODE /I"%T%" /I"%Q%\include" /I"%Q%\include\QtCore" /I"%Q%\include\QtGui" /I"%Q%\include\QtWidgets" oasisnetplay.cpp /Fo"%T%\\" /Feoasisnetplay.dll /link /IMPLIB:"%T%\o.lib" /LIBPATH:"%Q%\lib" Qt6Core.lib Qt6Gui.lib Qt6Widgets.lib ws2_32.lib
+cl /nologo /LD /MD /O2 /std:c++20 /Zc:__cplusplus /permissive- /EHsc /utf-8 /DQT_NO_DEBUG /DQT_PLUGIN /DQT_CORE_LIB /DQT_GUI_LIB /DQT_WIDGETS_LIB /DNOMINMAX /DUNICODE /I"%T%" /I"%Q%\include" /I"%Q%\include\QtCore" /I"%Q%\include\QtGui" /I"%Q%\include\QtWidgets" oasisnetplay.cpp /Fo"%T%\\" /Feoasisnetplay.dll /link /IMPLIB:"%T%\o.lib" /LIBPATH:"%Q%\lib" Qt6Core.lib Qt6Gui.lib Qt6Widgets.lib ws2_32.lib user32.lib

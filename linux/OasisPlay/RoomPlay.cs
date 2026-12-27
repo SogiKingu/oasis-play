@@ -1,4 +1,4 @@
-// A game with a friend that runs on both PCs at once by the emulator's own way of playing with others (GameCube: DolphinPlay.cs, Nintendo 64:
+// A game with a friend that runs on both PCs at once by the emulator's own way of playing with others (GameCube, Wii: DolphinPlay.cs, Nintendo 64:
 // N64Play.cs), Windows and Linux the same. What is the same for all of them is here:
 //   The two PCs find each other as for a game over the screen (FriendTunnel): the emulator talks to this PC only (127.0.0.1), and the tunnel
 //   carries it to the friend's, encrypted. No router settings, and nothing of ours in the middle.
@@ -19,11 +19,13 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
 {
     /// the emulator that plays it, by the name the launchers know
     public abstract string Emu { get; }
-    public string Line => $"{Emu}|{(Host ? "host" : "join")}|{Port}|{Buffer}|{Out}";
+    /// what more this emulator's start needs (DolphinRoom.Pads)
+    protected virtual string More => "";
+    public string Line => $"{Emu}:{More}|{(Host ? "host" : "join")}|{Port}|{Buffer}|{Out}";
     public static FriendRoom? From(string s)
     {
         var p = s.Split('|', 5); if (p.Length != 5 || !int.TryParse(p[2], out var port) || !int.TryParse(p[3], out var b)) return null;
-        return p[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4]), "gopher64" => new N64Room(p[1] == "host", port, b, p[4]), _ => null };
+        var e = p[0].Split(':', 2); return e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], e[^1] == "dolphin" ? "" : e[^1]), "gopher64" => new N64Room(p[1] == "host", port, b, p[4]), _ => null };
     }
     protected static void Log(string m) => Ui.Log("room: " + m);
     public string Stop => Out + ".stop"; public string Up => Out + ".up";

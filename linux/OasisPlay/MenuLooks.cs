@@ -91,7 +91,7 @@ public partial class MenuWindow
         catch (Exception e) { Ui.Log("menu look: " + e.Message); }
         try   // this game's picture settings, in short ("4K · CRT"), on the Game Settings item
         {
-            var l = GameSetting.For(Emu, Core); GameSetting.Load(Game, l);
+            var l = GameSetting.For(Emu, Core, Game); GameSetting.Load(Game, l);
             // an on / off one with its name ("Rewind: Off"); more than two: the first two and how many more
             static string One(GameSetting s, bool ar) { var v = ar ? s.OptAr[s.Value] : s.OptEn[s.Value]; return s.Values is ["on", "off"] ? (ar ? s.Ar : s.En) + ": " + v : v; }
             static string Few(List<string> x) => x.Count > 2 ? string.Join(" · ", x.Take(2)) + " +" + (x.Count - 2) : string.Join(" · ", x);

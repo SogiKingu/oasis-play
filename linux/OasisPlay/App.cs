@@ -451,6 +451,7 @@ public static class Program
         }
         if (args.FirstOrDefault() == "uninstall" && args.Contains("--yes")) return Setup.Uninstall.Cli(args);   // oasis-play uninstall --choice keep|all --yes [--log <file>]: no window (tests)
         if (args.FirstOrDefault() == "n64-test") return N64Save.Test();   // test: a Nintendo 64 save there and back, and the meeting point
+        if (args.FirstOrDefault() == "wiipads-test") return WiiPads.Test(args);   // test: which controller each Wii game gets, and reading a disc's number out of each kind of file
         if (args.FirstOrDefault() == "tunnel-test") return FriendTunnel.Test(args);   // test: the way between two friends' PCs, both ends here
         if (args.FirstOrDefault() == "vpad") return VPad.Run(args);   // test: a virtual pad
         if (args.FirstOrDefault() == "steam")   // oasis-play steam [--remove] [--test <steam folder>]: Oasis Play in (or out of) the Steam library
