@@ -199,6 +199,13 @@ public static class OnlineKit
         get { try { return File.ReadAllText(WayFile).Trim() == "screen"; } catch { return false; } }
         set { try { if (value) File.WriteAllText(WayFile, "screen"); else File.Delete(WayFile); } catch (Exception e) { Ui.Log("online: way: " + e.Message); } }
     }
+    /// how playing with a friend looks (Settings > Online): "room" one screen for all of it (as it comes), "side" a panel beside the games, "page" the friends' page (LibraryOnline.cs)
+    static string LookFile => Path.Combine(GameSetting.TestStore ?? Paths.UserState, "online-look.txt"); static string? look;
+    public static string Look
+    {
+        get { if (look != null) return look; string l; try { l = App.Args.SkipWhile(a => a != "--online-look").Skip(1).FirstOrDefault() ?? File.ReadAllText(LookFile).Trim(); } catch { l = ""; } return look = l is "side" or "page" ? l : "room"; }
+        set { look = value; try { Directory.CreateDirectory(Path.GetDirectoryName(LookFile)!); File.WriteAllText(LookFile, value); } catch (Exception e) { Ui.Log("online: look: " + e.Message); } }
+    }
     static string QualityFile => Path.Combine(GameSetting.TestStore ?? Paths.UserState, "online-picture.txt");
     public static string Quality { get { try { return File.ReadAllText(QualityFile).Trim() is var q && q is "light" or "high" ? q : "normal"; } catch { return "normal"; } } set { try { Directory.CreateDirectory(Path.GetDirectoryName(QualityFile)!); File.WriteAllText(QualityFile, value); } catch (Exception e) { Log(e.Message); } } }
     public static (int w, int h, int kbps) Picture => Quality switch { "light" => (1280, 720, 5000), "high" => (1920, 1080, 20000), _ => (1920, 1080, 10000) };

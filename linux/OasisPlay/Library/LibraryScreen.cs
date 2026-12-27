@@ -94,7 +94,7 @@ public sealed partial class LibraryWindow
         var (why, id) = await Friends.Invite(m.Name, g.Name, s.Name, KeyOf(g), Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(10)), !m.Room);
         if (scr != m) { if (why == null) { called.Add(id); _ = Friends.Uninvite(m.Name, id); } return; }
         if (why != null) { ScreenOver(m, why is "busy" or "off" ? why : "net"); return; }
-        m.Id = id; m.At = DateTime.Now;
+        m.Id = id; m.At = DateTime.Now; if (SideLook && FriendsOpen && frPage == "screen") { HideFriends(); WaitShow(m); }   // (the games are free until they answer)
     }
     // ---------------- the friend
     /// room: the game here that both play, each on their own PC; null: over the screen
@@ -130,6 +130,7 @@ public sealed partial class LibraryWindow
         {
             if (p.Step == "on" && !m.Started)
             {
+                if (SideWait && !WaitFront(m)) return;   // (something is open here: ScreenTick starts it when it is closed)
                 if (running != null || m.S == null || m.G == null) { ScreenOver(m, "program"); return; }   // (a game started here meanwhile)
                 m.On = DateTime.Now; m.Started = true; HideFriends(); Play(m.S, m.G, new FriendWant { Kind = m.Host ? "host" : "join", Friend = m.Shown, Room = ((RoomPlay)p).Room }); return;
             }
@@ -179,7 +180,7 @@ public sealed partial class LibraryWindow
     /// it is over, on either side: say why, the screen back
     void ScreenOver(Shared m, string why)
     {
-        if (scr != m) return; scr = null; bool started = m.Started; m.St = "over"; m.Why = why; var p = m.Play; m.Play = null; p?.Dispose();
+        if (scr != m) return; scr = null; WaitGone(); bool started = m.Started; m.St = "over"; m.Why = why; var p = m.Play; m.Play = null; p?.Dispose();
         if (m.Host && p == null && m.Id != "" && why != "no") { called.Add(m.Id); _ = Friends.Uninvite(m.Name, m.Id); }
         if (m.Host && !m.Room) Pads.FarWatch(false);
         if (!m.Host && started && !m.Room)
@@ -227,12 +228,14 @@ public sealed partial class LibraryWindow
     static string EnOf(string why, Shared m, FriendWay? p = null) => why == "update" ? $"Your game's update is {Vers(p, true)} and {m.Shown}'s is {Vers(p, false)}; they must be the same to find each other in it." : why == "quiet" ? $"The connection to {m.Shown} was lost. You can play on." : why == "bye" ? $"{m.Shown} left. You can play on." : $"The screen for {m.Shown} stopped. You can play on.";
     /// «إلغاء» on the card, on either side
     void ScreenCancel() { if (scr is not { } m) { HideFriends(); return; } if (m.Id != "" && m.St != "ask") _ = Friends.Link(m.Name, m.Id, "bye"); HideFriends(); ScreenOver(m, ""); }
-    void ScreenStart(Shared m) { if (m.Started || m.S == null || m.G == null) return; m.Started = true; m.St = "game"; m.At = DateTime.Now; HideFriends(); Play(m.S, m.G); }
+    void ScreenStart(Shared m) { if (m.Started || m.S == null || m.G == null) return; if (SideWait && !WaitFront(m)) return; m.Started = true; m.St = "game"; m.At = DateTime.Now; HideFriends(); Play(m.S, m.G); }
 
     /// from FriendsTick (a few times a second)
     void ScreenTick(DateTime now)
     {
-        if (scr is not { } m) return;
+        if (scr is not { } m) return; WaitTick(m, now);
+        if (SideWait && !m.Started && m.St != "ask" && m.Id != "" && !(FriendsOpen && frPage is "screen" or "kit") && !WaitFront(m)) return;   // (accepted while the games were free)
+        if (SideWait && m.Room && !m.Started && m.Play is { Step: "on" }) { ScreenStep(m); return; }
         if (m.Host && m.St == "ask" && (now - m.At).TotalSeconds > 300) { ScreenOver(m, "late"); return; }
         if (m.St is "yes" or "look" && (now - m.At).TotalSeconds > (m.Way == "dolphin" ? 60 : 240)) { ScreenOver(m, "quiet"); return; }   // (the friend's side never came: its first download stopped...)
         if (m.Host && !m.Room && !m.Started && m.St is "on" or "nopad")

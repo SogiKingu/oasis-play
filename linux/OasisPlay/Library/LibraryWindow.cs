@@ -711,6 +711,8 @@ public sealed partial class LibraryWindow : Window
     {
         if (friend != null && Friends.State == "in") friend.Me = Friends.Name;
         if (s.Name == "bench") return;
+        // (another game while a friend has not answered yet, the side look: that invite is called off, or theirs would start over this one)
+        if (scr is { Started: false } wm) { string wn = wm.Shown; ScreenCancel(); Notify(Lang.Tr($"انلغت دعوتك لـ {wn}، لأنك بدأت لعبة ثانية.", $"Your invite to {wn} is called off, as you started another game."), ms: 6000); }
         WaitToPlay(s, g, r => PlayNow(s, g, r, friend));   // (its own saves first, its emulator while a new version goes in, "Who are you?": LibraryJobs.cs)
     }
     void PlayNow(LibSystem s, LibGame g, GameRun r, FriendWant? friend = null)

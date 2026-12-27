@@ -21,7 +21,7 @@ namespace OasisPlay.Library;
 public sealed class WhoLook
 {
     public readonly bool Day, Rtl = !Lang.En;
-    public readonly IBrush Text, Text2, Line, Glass, Warn, CardBg, Sand, SandFill;
+    public readonly IBrush Text, Text2, Line, Glass, Warn, CardBg, Sand, SandFill, SandText;   // (SandText: words in the accent, dark enough by day)
     public readonly Color SandColor;
     public static readonly string[] Colors = { "#FFB062", "#FF6B93", "#2F7A6E", "#8A93AA", "#6E8BFF", "#C98BFF" };
     public WhoLook(bool day, Color? sand = null)
@@ -31,6 +31,7 @@ public sealed class WhoLook
         Text = P("#F4F1EC", "#1A1D25"); Text2 = P("#B9B2A8", "#4A443D"); Line = P("#1AFFFFFF", "#1A000000"); Glass = P("#0DFFFFFF", "#0D000000");
         Warn = P("#FF8A5C", "#B4471B"); CardBg = P("#F51A1D25", "#FAFFFFFF");
         SandColor = sand ?? Ds.RingColor(day); Sand = new SolidColorBrush(SandColor);
+        SandText = day ? new SolidColorBrush(Ds.AccTextDay) : Sand;
         SandFill = new SolidColorBrush(Color.FromArgb(day ? (byte)0x1F : (byte)0x26, SandColor.R, SandColor.G, SandColor.B));
     }
     public TextBlock Tx(string s, double size, IBrush fg, FontWeight w = default, bool center = false) => new()

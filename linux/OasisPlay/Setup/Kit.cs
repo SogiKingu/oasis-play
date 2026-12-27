@@ -54,11 +54,11 @@ public partial class SettingsView
     }
 
     /// a small round button with an icon (the mockups' "جرّبها", "اضبط الأزرار")
-    internal static Border KChip(int icon, string text, Action a)
+    internal static Border KChip(int icon, string text, Action a, bool main = false)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        sp.Children.Add(Ico(icon, Ds.IconM, ShText)); sp.Children.Add(new TextBlock { Text = text, FontSize = Ds.Button, FontWeight = Ds.Medium, Foreground = ShText, VerticalAlignment = VerticalAlignment.Center });
-        var b = new Border { Height = Ds.ChipH, CornerRadius = new CornerRadius(Ds.ChipH / 2), Background = ShGlassPill, BorderBrush = ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(18, 0), Child = sp, VerticalAlignment = VerticalAlignment.Center };
+        var ink = main ? Ds.AccInk : ShText; sp.Children.Add(Ico(icon, Ds.IconM, ink)); sp.Children.Add(new TextBlock { Text = text, FontSize = Ds.Button, FontWeight = Ds.Medium, Foreground = ink, VerticalAlignment = VerticalAlignment.Center });
+        var b = new Border { Height = Ds.ChipH, CornerRadius = new CornerRadius(Ds.ChipH / 2), Background = main ? Ds.AccGrad : ShGlassPill, BorderBrush = main ? Brushes.Transparent : ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(18, 0), Child = sp, VerticalAlignment = VerticalAlignment.Center };
         AddShine(b);   // (the pills' shine: KitMotion.cs)
         KPress(b, a); return b;
     }
