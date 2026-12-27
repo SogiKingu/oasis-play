@@ -35,14 +35,19 @@ public sealed record AzaharRoom(bool Host, int Port, int Buffer, string Out, str
         var own = Path.Combine(Core, "sysdata"); if (Directory.Exists(own)) foreach (var f in Directory.EnumerateFiles(own)) File.Copy(f, Path.Combine(sys, Path.GetFileName(f)), true);
         var list = GameSetting.For("retroarch", "azahar"); GameSetting.Load(rom, list); string? Of(string id) => list.FirstOrDefault(s => s.Id == id) is { Value: > 0 } s ? s.Values[s.Value - 1] : null;
         var (layout, bottom, _, _) = TwoScreens.Now("azahar", Of, TwoScreens.ForAll());
-        File.WriteAllText(Path.Combine(User, "config", "qt-config.ini"), Config(nand, sdmc, layout, bottom, Of("res") ?? "", pad != ""), new UTF8Encoding(false)); File.WriteAllText(Out + ".touch", layout);
+        File.WriteAllText(Path.Combine(User, "config", "qt-config.ini"), Config(Rom(rom), nand, sdmc, layout, bottom, Of("res") ?? "", pad != ""), new UTF8Encoding(false)); File.WriteAllText(Out + ".touch", layout);
         Log($"azahar: {layout}{(bottom ? ", the lower screen first" : "")}, {(pad == "" ? "no controller, the keyboard" : "any controller")}, saves in {Core}");
     }
-    static string Config(string nand, string sdmc, string layout, bool bottom, string res, bool pad)
+    /// the game's file as Azahar gets it, the same letters in its settings and as what to start
+    static string Rom(string rom) => OperatingSystem.IsWindows() ? rom.Replace('\\', '/') : rom;
+    static string Config(string rom, string nand, string sdmc, string layout, bool bottom, string res, bool pad)
     {
         var o = new StringBuilder(); void Part(string n) => o.Append('[').Append(n).Append("]\n"); void Set(string k, string v) => o.Append(k).Append("\\default=false\n").Append(k).Append('=').Append(v).Append('\n');
         static string Q(string p) => "\"" + p.Replace('\\', '/').Replace("\"", "\\\"") + "\"";
         Part("UI"); foreach (var (k, v) in new[] { ("firstStart", "false"), ("confirmClose", "false"), ("fullscreen", "true"), ("showStatusBar", "false"), ("showFilterBar", "false"), ("pauseWhenInBackground", "false"), ("hideInactiveMouse", "true"), ("calloutFlags", "4294967295"), ("enable_discord_presence", "false") }) Set(k, v);
+        // (the game is a card in the console, as on a 3DS. Else Azahar takes it for one kept on the SD card and can't open the part of the file for
+        // the player who comes in, and the games that meet through Download Play, as Mario Kart 7 does, never see each other)
+        Set("Paths\\inserted_cartridge", Q(rom));
         Part("Miscellaneous"); Set("check_for_update_on_start", "false");
         Part("Data%20Storage"); Set("use_custom_storage", "true"); Set("nand_directory", Q(nand)); Set("sdmc_directory", Q(sdmc));
         // (as the core has it: Vulkan on Windows where the PC can, else OpenGL)
@@ -70,7 +75,7 @@ public sealed record AzaharRoom(bool Host, int Port, int Buffer, string Out, str
         try { if (Regex.Match(File.ReadAllText(Path.Combine(Setup.EmuDirs.Ra, "config", "Azahar", "Azahar.opt")), "(?m)^citra_resolution_factor = \"(\\d+)\"") is { Success: true } m) return m.Groups[1].Value; } catch { }
         return "4";
     }
-    public override List<string> Args(string rom, string nick) { Give(nick); return new() { "-f", rom }; }
+    public override List<string> Args(string rom, string nick) { Give(nick); return new() { "-f", Rom(rom) }; }
     public override Dictionary<string, string> Env(string rom)
     {
         var e = new Dictionary<string, string>
