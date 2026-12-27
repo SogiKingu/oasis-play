@@ -6,7 +6,6 @@
 // only by itself. The host's side says which of the two it is; the friend's keeps its own choice of what is on the remote.
 // LibraryScreen.cs has the invite and the words. What Dolphin tells comes in a file (room.txt), read here twice a second.
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -114,11 +113,5 @@ public sealed class DolphinPlay : RoomPlay
     public static string Addon => Path.Combine(Folder, "qt");
     /// Linux: the folder Dolphin's flatpak may write in
     public static string Shared => Folder;
-    static void Unpack()
-    {
-        var name = OperatingSystem.IsWindows() ? "oasisnetplay.dll" : "liboasisnetplay.so"; var dir = Path.Combine(Addon, "generic"); Directory.CreateDirectory(dir);
-        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("netplay/" + name) ?? throw new FileNotFoundException(name); var b = new byte[s.Length]; s.ReadExactly(b);
-        var f = Path.Combine(dir, name); if (File.Exists(f) && File.ReadAllBytes(f).AsSpan().SequenceEqual(b)) return;
-        File.WriteAllBytes(f + ".new", b); File.Move(f + ".new", f, true);
-    }
+    static void Unpack() => PutAddon(Addon, OperatingSystem.IsWindows() ? "oasisnetplay.dll" : "liboasisnetplay.so");
 }

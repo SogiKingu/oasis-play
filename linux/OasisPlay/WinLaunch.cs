@@ -1147,6 +1147,7 @@ public sealed class WinGame
             }
             catch (Exception e) { Log("save slot: " + e.Message); }
             var room = Emu == Room?.Emu ? Room : null;
+            if (room == null && Emu == "lichii" && !DryRun) LichiiRoom.Back();   // (a game with a friend that was cut off: Lichii gets its own back)
             if (room != null) { if (!DryRun) await Task.Run(() => room.Prepare(Rom, Pads.LeaderPad() is { } mine ? Pads.PathOf(mine) : "", gsMine.GetValueOrDefault("res", ""))); args0 = room.Args(Rom, Friend!.Me); }
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, Arguments = string.Join(' ', args0.Select(Quote)), UseShellExecute = false };
             if (room != null) { foreach (var (k, x) in room.Env(Rom)) psi.Environment[k] = x; room.Going(); }

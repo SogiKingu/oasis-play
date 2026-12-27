@@ -3,7 +3,8 @@
 //   The two PCs find each other as for a game over the screen (FriendTunnel): the emulator talks to this PC only (127.0.0.1), and the tunnel
 //   carries it to the friend's, encrypted. No router settings, and nothing of ours in the middle.
 //   Both need the same emulator and the same game: asked before anything opens, so the player reads why instead of an emulator's error.
-//   The host's save is the one played on, and gets what is saved; the friend's own is not touched.
+//   The host's save is the one played on, and gets what is saved; the friend's own is not touched. (Switch, SwitchPlay.cs: two consoles side by
+// side, each with its own save, and one can go on without the other.)
 // LibraryScreen.cs has the invite and the words.
 using System.Net;
 using System.Net.Sockets;
@@ -25,7 +26,7 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
     public static FriendRoom? From(string s)
     {
         var p = s.Split('|', 5); if (p.Length != 5 || !int.TryParse(p[2], out var port) || !int.TryParse(p[3], out var b)) return null;
-        var e = p[0].Split(':', 2); return e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], e[^1] == "dolphin" ? "" : e[^1]), "gopher64" => new N64Room(p[1] == "host", port, b, p[4]), _ => null };
+        var e = p[0].Split(':', 2); return e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], e[^1] == "dolphin" ? "" : e[^1]), "gopher64" => new N64Room(p[1] == "host", port, b, p[4]), "lichii" => new LichiiRoom(p[1] == "host", port, b, p[4], e[^1]), _ => null };
     }
     protected static void Log(string m) => Ui.Log("room: " + m);
     public string Stop => Out + ".stop"; public string Up => Out + ".up";
@@ -48,8 +49,8 @@ public abstract class RoomPlay : FriendWay
 {
     public static RoomPlay? Now;
     /// which game goes which way; null: this one does not go like this
-    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : null;
-    public static RoomPlay Make(string way, bool host, string id, string friend, string rom) => way == "gopher64" ? new N64Play(host, id, friend, rom) : new DolphinPlay(host, id, friend, rom);
+    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : null;
+    public static RoomPlay Make(string way, bool host, string id, string friend, string rom) => way == "gopher64" ? new N64Play(host, id, friend, rom) : way == "lichii" ? new SwitchPlay(host, id, friend, rom) : new DolphinPlay(host, id, friend, rom);
     protected void Log(string m) => Ui.Log(tag + ": " + m);
     protected void Ui_(Action a) => Dispatcher.UIThread.Post(() => { try { a(); } catch (Exception e) { Log(e.ToString()); } });
 
@@ -65,6 +66,8 @@ public abstract class RoomPlay : FriendWay
     public string Mine = "", Theirs = "";
     /// the emulator closes by itself when the friend is gone (Dolphin's add-on); else this program closes it at once
     public virtual bool ClosesItself => false;
+    /// the friend gone: the game here is not closed, it goes on for one (Switch)
+    public virtual bool GoesOnAlone => false;
     /// the game was really up on both
     public bool Began => started;
 
@@ -127,8 +130,17 @@ public abstract class RoomPlay : FriendWay
     public override void Dispose()
     {
         if (over) return; over = true; if (Now == this) Now = null; Log("end" + (Why != "" ? ": " + Why : ""));
-        try { if (Room != null) File.WriteAllText(Room.Stop, ""); } catch (Exception e) { Log("stop: " + e.Message); }
+        try { if (Room != null && !GoesOnAlone) File.WriteAllText(Room.Stop, ""); } catch (Exception e) { Log("stop: " + e.Message); }
         way.Dispose(); Step = "end"; try { Changed?.Invoke(); } catch (Exception e) { Log(e.Message); }
+    }
+
+    /// an add-on of ours for an emulator made with Qt, out of this program, where Qt looks for it (folder/generic)
+    protected static void PutAddon(string folder, string name)
+    {
+        var dir = Path.Combine(folder, "generic"); Directory.CreateDirectory(dir);
+        using var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("netplay/" + name) ?? throw new FileNotFoundException(name); var b = new byte[s.Length]; s.ReadExactly(b);
+        var f = Path.Combine(dir, name); if (File.Exists(f) && File.ReadAllBytes(f).AsSpan().SequenceEqual(b)) return;
+        File.WriteAllBytes(f + ".new", b); File.Move(f + ".new", f, true);
     }
 
     /// where these games' small files are (Linux: in the home folder, where Dolphin's flatpak can read it)

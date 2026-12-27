@@ -448,7 +448,20 @@ public class Lichii : KeysEmulator
         Ini = Path.Combine(Home, ".config/lichii/qt-config.ini");
         Env["QT_QPA_PLATFORM"] = "xcb";   // X11: Lichii warns about Wayland and asks at every start
     }
-    public override void Start(int slot, bool resume = false) => Launch(Exe, "-f", "-g", Rom);
+    /// a game with a friend, each on their own PC (SwitchPlay.cs)
+    public FriendRoom? Room; public string Nick = "";
+    public override string? NotHere(string id) => Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : base.NotHere(id);
+    public override void Do(string what) { if (NotHere(what) != null) { Ui.Log($"{Name}: {what}: not with a friend"); return; } base.Do(what); }
+    /// (with a friend never frozen: the game would lose the other console after a few seconds. It goes on under the menu)
+    public override bool Pause() => Room == null && base.Pause();
+    public override void Resume() { if (Room == null) base.Resume(); }
+    public override void Start(int slot, bool resume = false)
+    {
+        if (Room is not { } r) { LichiiRoom.Back(); Launch(Exe, "-f", "-g", Rom); return; }   // (Back: a game with a friend that was cut off)
+        foreach (var (k, x) in r.Env(Rom)) Env[k] = x;
+        var a = r.Args(Rom, Nick); r.Going(); Launch(Exe, a.ToArray());
+    }
+    public override void Finish() => Room?.Done(Rom);
     public override void ApplySettings(Dictionary<string, string> mine)
     {
         if (!mine.TryGetValue("res", out var res)) return;

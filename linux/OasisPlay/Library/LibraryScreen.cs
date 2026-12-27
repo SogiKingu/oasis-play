@@ -70,8 +70,22 @@ public sealed partial class LibraryWindow
     /// each on their own PC (RoomPlay.cs). way: RoomPlay.Way; Nintendo 64 needs its program first, the first time
     void HostRoom(LibSystem s, LibGame g, Friend f, string way)
     {
+        if (Lacks(g, way) is { } no) { HideFriends(); Notify(no, warn: true); return; }
         if (way == "gopher64" && !OnlineKit.HasN64) { KitFirst(false, () => HostRoom(s, g, f, way), true); return; }
         Ask(new Shared { Host = true, Way = way, Name = f.Name, Shown = f.Shown, Game = g.Name, S = s, G = g }, g, s);
+    }
+    /// what the game needs here before a friend is called to it (Switch: its system files), in words; null: nothing. Else the question about
+    /// them would come after the friend said yes, with them waiting
+    static string? Lacks(LibGame g, string way)
+    {
+        if (way != "lichii") return null;
+        try
+        {
+            var miss = OperatingSystem.IsWindows() ? WinGame.MissingFiles(g.File, Paths.Root) : GameSession.MissingFiles(g.File); if (miss.Count == 0) return null;
+            string ar = string.Join(" و", miss.Select(x => (string?)x["label"] ?? "")), en = string.Join(" and ", miss.Select(x => (string?)x["label_en"] ?? ""));
+            return Lang.Tr($"اللعبة تحتاج {ar} على هذا الجهاز. شغّلها لحالك مرة، ونقول لك وين ينحط.", $"The game needs the {en} on this PC. Start it once by yourself and we tell you where to put it.");
+        }
+        catch (Exception e) { Ui.Log("screen: what it needs: " + e.Message); return null; }
     }
     async void Ask(Shared m, LibGame g, LibSystem s)
     {
@@ -118,7 +132,8 @@ public sealed partial class LibraryWindow
                 if (running != null || m.S == null || m.G == null) { ScreenOver(m, "program"); return; }   // (a game started here meanwhile)
                 m.On = DateTime.Now; m.Started = true; HideFriends(); Play(m.S, m.G, new FriendWant { Kind = m.Host ? "host" : "join", Friend = m.Shown, Room = ((RoomPlay)p).Room }); return;
             }
-            if (p.Step == "game") OverGame(m.Host ? $"You are playing with {m.Shown}. What you save is kept on your PC." : $"You are playing with {m.Shown}. What you save is kept on their PC.", m.Host ? $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عندك." : $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عنده.", 6000);
+            if (p.Step == "game" && m.Way == "lichii") OverGame(m.Host ? $"{m.Shown} is with you. In the game choose Wireless Play, then Create Room." : $"You are with {m.Shown}. In the game choose Wireless Play, then {m.Shown}'s room.", m.Host ? $"{m.Shown} معك الحين. اختر داخل اللعبة Wireless Play ثم Create Room." : $"أنت مع {m.Shown} الحين. اختر داخل اللعبة Wireless Play ثم غرفة {m.Shown}.", 15000);
+            else if (p.Step == "game") OverGame(m.Host ? $"You are playing with {m.Shown}. What you save is kept on your PC." : $"You are playing with {m.Shown}. What you save is kept on their PC.", m.Host ? $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عندك." : $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عنده.", 6000);
             else if (FriendsOpen && frPage == "screen") BuildFriends();
             return;
         }
@@ -165,6 +180,7 @@ public sealed partial class LibraryWindow
             if (m.Child is { } kid && (DateTime.Now - m.On).TotalSeconds > 5) try { Players.AddPlayTime(kid.id, m.Game, m.On, DateTime.Now); } catch (Exception e) { Ui.Log("screen: play time: " + e.Message); }
         }
         if (m.Room && started && (why is "bye" or "quiet") && p is RoomPlay { Began: false }) why = "program";   // (their side gave up before the game was up)
+        bool alone = m.Room && started && running != null && p is RoomPlay { GoesOnAlone: true, Began: true };   // (the game here is not closed)
         string say = why switch
         {
             "" => "",
@@ -173,6 +189,8 @@ public sealed partial class LibraryWindow
             "late" => Lang.Tr($"{m.Shown} ما رد على الدعوة.", $"{m.Shown} did not answer the invite."),
             "net" => Lang.Tr("ما قدرت أرسل الدعوة. تأكد من الإنترنت.", "The invite could not be sent. Check the internet."),
             "time" => Lang.Tr("خلص وقت اللعب اليوم.", "Today's play time is over."),
+            "bye" or "quiet" when alone => (why == "bye" ? Lang.Tr($"طلع {m.Shown}.", $"{m.Shown} left.") : Lang.Tr($"انقطع الاتصال مع {m.Shown}.", $"The connection to {m.Shown} was lost.")) + " " + Lang.Tr("تقدر تكمّل لحالك.", "You can play on."),
+            "update" => Lang.Tr($"تحديث اللعبة عندك {Vers(p, true)} وعند {m.Shown} {Vers(p, false)}، ولازم يكون نفسه عشان تشوفون بعض فيها.", $"Your game's update is {Vers(p, true)} and {m.Shown}'s is {Vers(p, false)}; they must be the same to find each other in it."),
             "bye" when m.Room && started => Lang.Tr($"انقفلت اللعبة عند {m.Shown}.", $"{m.Shown}'s game is closed.") + (m.Host ? " " + Lang.Tr("اللي حفظتوه داخل اللعبة موجود عندك.", "What you saved inside the game is on your PC.") : ""),
             "bye" => m.Host ? started ? Lang.Tr($"طلع {m.Shown}. تقدر تكمّل لحالك.", $"{m.Shown} left. You can play on.") : Lang.Tr($"{m.Shown} ألغى.", $"{m.Shown} cancelled.") : started ? Lang.Tr($"انقفلت اللعبة عند {m.Shown}.", $"{m.Shown}'s game is closed.") : Lang.Tr($"{m.Shown} ألغى الدعوة.", $"{m.Shown} took the invite back."),
             "quiet" => Lang.Tr($"انقطع الاتصال مع {m.Shown}.", $"The connection to {m.Shown} was lost."),
@@ -186,12 +204,13 @@ public sealed partial class LibraryWindow
         };
         Ui.Log($"library: {(m.Room ? "room" : "screen")} over ({(m.Host ? "host" : "friend")}, {(why == "" ? "closed here" : why)})");
         bool bad = why is "nopath" or "program" or "net" or "quiet" or "version" or "game"; int ms = why is "nopath" or "program" or "version" or "game" ? 14000 : 6000;
+        if (alone) { if (say != "") OverGame(EnOf(why, m, p), say, why == "update" ? 14000 : 8000); return; }
         if (m.Room && started && running != null) { if (say != "") roomSay = (say, bad, ms); RoomClose((p as RoomPlay)?.ClosesItself ?? false); return; }   // (said when the game is gone)
         if (m.Host && running != null) { if (say != "") OverGame(EnOf(why, m), say, 8000); return; }
         if (FriendsOpen && frPage is "screen" or "kit") HideFriends(); if (say != "") Notify(say, warn: bad, ms: ms);
     }
     static string Vers(FriendWay? p, bool mine) => p is RoomPlay d ? mine ? d.Mine : d.Theirs : "";
-    static string EnOf(string why, Shared m) => why == "quiet" ? $"The connection to {m.Shown} was lost. You can play on." : why == "bye" ? $"{m.Shown} left. You can play on." : $"The screen for {m.Shown} stopped. You can play on.";
+    static string EnOf(string why, Shared m, FriendWay? p = null) => why == "update" ? $"Your game's update is {Vers(p, true)} and {m.Shown}'s is {Vers(p, false)}; they must be the same to find each other in it." : why == "quiet" ? $"The connection to {m.Shown} was lost. You can play on." : why == "bye" ? $"{m.Shown} left. You can play on." : $"The screen for {m.Shown} stopped. You can play on.";
     /// «إلغاء» on the card, on either side
     void ScreenCancel() { if (scr is not { } m) { HideFriends(); return; } if (m.Id != "" && m.St != "ask") _ = Friends.Link(m.Name, m.Id, "bye"); HideFriends(); ScreenOver(m, ""); }
     void ScreenStart(Shared m) { if (m.Started || m.S == null || m.G == null) return; m.Started = true; m.St = "game"; m.At = DateTime.Now; HideFriends(); Play(m.S, m.G); }
