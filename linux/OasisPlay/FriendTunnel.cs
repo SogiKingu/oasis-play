@@ -8,7 +8,7 @@
 //   Inside: Sunshine's and Moonlight's own ports, on this PC only (127.0.0.1): the picture, the sound and the controller as they are
 //   (UDP), and the few web requests before them (TCP) on a small "sent again until it arrives" of ours.
 //   A game both PCs run in step (RoomPlay.cs): Dolphin, one UDP port of its own and nothing else; Nintendo 64, one port the emulator talks to
-//   on each side, and one web port on the host's.
+//   on each side, and one web port on the host's; PSP, the two ports of its room, as they are lines that lose nothing.
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -48,8 +48,10 @@ public sealed class FriendTunnel : IDisposable
     /// udp: this one port and no other. host: the one the emulator listens on here; friend: the one their emulator calls, on their own PC
     /// web: a web port of this PC's (host: something listens on it; friend: it is opened for theirs), and one UDP port on each side that both
     /// emulators talk to (Peer, made here): what is sent to it on one PC comes out of it on the other
-    public FriendTunnel(bool host, int shift = 0, int udp = 0, int web = 0)
+    /// tcp: these ports and nothing else, all of them lines that lose nothing (PSP, PspPlay.cs)
+    public FriendTunnel(bool host, int shift = 0, int udp = 0, int web = 0, int[]? tcp = null)
     {
+        if (tcp != null) { Udp = Array.Empty<int>(); Tcp = tcp; }
         if (udp > 0) { Udp = new[] { udp }; Tcp = Array.Empty<int>(); }
         if (web > 0)
         {

@@ -1082,6 +1082,7 @@ public sealed class WinGame
         }
         // ---------- play online with someone on another PC: RetroArch's netplay, for the systems it plays in step
         var friendLines = new List<string>(); var netArgs = new List<string>();   // (netArgs: kept for a start again after the cheats or settings)
+        if (Emu == "retroarch" && Room is { Dir: not "" } own) friendLines = own.Lines(Rom, Friend!.Me);   // (each on their own PC, in RetroArch: PspPlay.cs)
         if (FriendPlay.Can(Emu, Core) && !resumed)
             try
             {
@@ -1148,7 +1149,7 @@ public sealed class WinGame
             catch (Exception e) { Log("save slot: " + e.Message); }
             var room = Emu == Room?.Emu ? Room : null;
             if (room == null && Emu == "lichii" && !DryRun) LichiiRoom.Back();   // (a game with a friend that was cut off: Lichii gets its own back)
-            if (room != null) { if (!DryRun) await Task.Run(() => room.Prepare(Rom, Pads.LeaderPad() is { } mine ? Pads.PathOf(mine) : "", gsMine.GetValueOrDefault("res", ""))); args0 = room.Args(Rom, Friend!.Me); }
+            if (room != null) { if (!DryRun) await Task.Run(() => room.Prepare(Rom, Pads.LeaderPad() is { } mine ? Pads.PathOf(mine) : "", gsMine.GetValueOrDefault("res", ""))); if (room.Dir == "") args0 = room.Args(Rom, Friend!.Me); }
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, Arguments = string.Join(' ', args0.Select(Quote)), UseShellExecute = false };
             if (room != null) { foreach (var (k, x) in room.Env(Rom)) psi.Environment[k] = x; room.Going(); }
             Log($"Run: {exe} {Regex.Replace(psi.Arguments, @"(-C 127\.0\.0\.1\|\d+\|)\S+", "$1(not written)")}");   // (a friend's game: its session is the way in, not for a log)
@@ -1355,7 +1356,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             ["players"] = new JsonArray(players.Select(p => (JsonNode)new JsonObject { ["guid"] = p.Guid, ["nth"] = pads.Where(x => x.Guid == p.Guid).ToList().IndexOf(p), ["name"] = p.Name }).ToArray()),
             // a friend's controllers from their own PC (ScreenPlay): they play, and never touch the menu or close the game
             ["friend"] = Pads.FarFrom != null, ["farKnown"] = Pads.FarBase != null, ["farBase"] = new JsonArray((Pads.FarBase ?? Array.Empty<string>()).Select(x => (JsonNode)x).ToArray()), ["far"] = new JsonArray(pads.Where(p => p.Far).Select(p => (JsonNode)new JsonObject { ["guid"] = p.Guid, ["nth"] = pads.Where(x => x.Guid == p.Guid).ToList().IndexOf(p) }).ToArray()),
-            ["deadline"] = until?.Ticks ?? 0, ["playerBase"] = Players.Base(Players.Current()) ?? "", ["keepsSpot"] = Emu is "retroarch" or "duckstation" or "pcsx2", ["askClose"] = !(Emu is "retroarch" or "duckstation" or "pcsx2" && Own("resume", true) && !Own("hardcore", false)), ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
+            ["deadline"] = until?.Ticks ?? 0, ["playerBase"] = Players.Base(Players.Current()) ?? "", ["keepsSpot"] = Emu != Room?.Emu && Emu is "retroarch" or "duckstation" or "pcsx2", ["askClose"] = Emu == Room?.Emu || !(Emu is "retroarch" or "duckstation" or "pcsx2" && Own("resume", true) && !Own("hardcore", false)), ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
             ["net"] = Emu == Room?.Emu ? Room.Out : "",   // (with a friend, each on their own PC: RoomPlay.cs)
             ["borderless"] = E.Borderless, ["hint"] = hint, ["stateKeys"] = new JsonArray((StateKeys.GetValueOrDefault(Emu) ?? new[] { 0, 0, 0 }).Select(x => (JsonNode)x).ToArray()),
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),

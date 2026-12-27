@@ -132,7 +132,8 @@ public sealed partial class LibraryWindow
                 if (running != null || m.S == null || m.G == null) { ScreenOver(m, "program"); return; }   // (a game started here meanwhile)
                 m.On = DateTime.Now; m.Started = true; HideFriends(); Play(m.S, m.G, new FriendWant { Kind = m.Host ? "host" : "join", Friend = m.Shown, Room = ((RoomPlay)p).Room }); return;
             }
-            if (p.Step == "game" && m.Way == "lichii") OverGame(m.Host ? $"{m.Shown} is with you. In the game choose Local Wireless or Wireless Play, and make a room." : $"You are with {m.Shown}. In the game choose Local Wireless or Wireless Play, and join {m.Shown}'s room.", m.Host ? $"{m.Shown} معك الحين. اختر داخل اللعبة Local Wireless أو Wireless Play وسوّ غرفة." : $"أنت مع {m.Shown} الحين. اختر داخل اللعبة Local Wireless أو Wireless Play وادخل غرفة {m.Shown}.", 15000);
+            var (n1, n2) = RoomPlay.Menus(m.Way);
+            if (p.Step == "game" && RoomPlay.Beside(m.Way)) OverGame(m.Host ? $"{m.Shown} is with you. In the game choose {n1} or {n2}, and make a room." : $"You are with {m.Shown}. In the game choose {n1} or {n2}, and join {m.Shown}'s room.", m.Host ? $"{m.Shown} معك الحين. اختر داخل اللعبة {n1} أو {n2} وسوّ غرفة." : $"أنت مع {m.Shown} الحين. اختر داخل اللعبة {n1} أو {n2} وادخل غرفة {m.Shown}.", 15000);
             else if (p.Step == "game") OverGame(m.Host ? $"You are playing with {m.Shown}. What you save is kept on your PC." : $"You are playing with {m.Shown}. What you save is kept on their PC.", m.Host ? $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عندك." : $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عنده.", 6000);
             else if (FriendsOpen && frPage == "screen") BuildFriends();
             return;
@@ -181,6 +182,7 @@ public sealed partial class LibraryWindow
         }
         if (m.Room && started && (why is "bye" or "quiet") && p is RoomPlay { Began: false }) why = "program";   // (their side gave up before the game was up)
         bool alone = m.Room && started && running != null && p is RoomPlay { GoesOnAlone: true, Began: true };   // (the game here is not closed)
+        bool share = m.S != null && ShareSys(m.S);   // (a handheld's game is not played over a screen: not offered instead)
         string say = why switch
         {
             "" => "",
@@ -197,8 +199,11 @@ public sealed partial class LibraryWindow
             "shell" => Lang.Tr($"قفلنا شاشتك عن {m.Shown}، لأن نافذة من ويندوز بقيت فوق اللعبة.", $"Your screen was closed to {m.Shown}, because a window of Windows stayed over the game."),
             "nopath" => Lang.Tr($"ما قدر جهازك وجهاز {m.Shown} يوصلون لبعض. شبكة واحد منكم تمنع الاتصال المباشر، مثل بعض شبكات الجوال. جرّبوا من شبكة ثانية.", $"Your PC and {m.Shown}'s couldn't reach each other. One of your networks blocks direct connections, as some mobile ones do. Try another network."),
             "version" when m.Way == "gopher64" => Lang.Tr($"نسخة Oasis Play عندك غير اللي عند {m.Shown}. حدّثوا Oasis Play عند الاثنين وجرّبوا مرة ثانية.", $"Your Oasis Play is not the same version as {m.Shown}'s. Update it on both PCs and try again."),
+            "version" when m.Way == "psp" => (p is RoomPlay { Mine: "old" } ? Lang.Tr("محاكي PSP عندك قديم، وما يعرف اللعب مع صاحبك.", "Your PSP emulator is too old to play with a friend.") : Lang.Tr($"محاكي PSP عند {m.Shown} قديم، وما يعرف اللعب مع صاحب.", $"{m.Shown}'s PSP emulator is too old to play with a friend.")) + " " + Lang.Tr("حدّثوا المحاكيات من الإعدادات وجرّبوا مرة ثانية.", "Update the emulators in Settings and try again."),
             "version" => Lang.Tr($"نسخة دولفين عندك {Vers(p, true)} وعند {m.Shown} {Vers(p, false)}، ولازم تكون نفسها. حدّثوا المحاكيات من الإعدادات، أو ادعه تلعبون على شاشتك.", $"Your Dolphin is {Vers(p, true)} and {m.Shown}'s is {Vers(p, false)}; they must be the same. Update the emulators in Settings, or play over the screen instead."),
+            "game" when !share => Lang.Tr($"اللعبة عندك غير اللي عند {m.Shown}. لازم نفس اللعبة عند الاثنين.", $"Your game is not the same as {m.Shown}'s. You both need the same game."),
             "game" => Lang.Tr($"ملف اللعبة عندك غير اللي عند {m.Shown}. لازم نفس النسخة ونفس المنطقة، أو العبوا على شاشة واحد منكم.", $"Your copy of the game is not the same as {m.Shown}'s. You need the same version and region, or play over one of your screens."),
+            _ when m.Room && !share => Lang.Tr($"ما بدأت اللعبة مع {m.Shown}. جرّبوا مرة ثانية.", $"The game with {m.Shown} did not start. Try again."),
             _ when m.Room => Lang.Tr($"ما بدأت اللعبة مع {m.Shown}. جرّبوا مرة ثانية، ولو تكررت العبوا على شاشة واحد منكم.", $"The game with {m.Shown} did not start. Try again; if it happens again, play over one of your screens."),
             _ => Lang.Tr("برنامج اللعب على الشاشة ما اشتغل. جرّب مرة ثانية، ولو تكررت افتح الإعدادات ثم الأونلاين واضغط «افحص الاتصال».", "The program for playing over the screen did not start. Try again; if it happens again open Settings, then Online, and press \"Check the connection\"."),
         };

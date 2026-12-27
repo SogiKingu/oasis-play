@@ -128,6 +128,9 @@ public class RetroArch : Emulator
     /// this player's saves folders (Players.Apply), and online with another PC: -H (open the game for them) or -C <their PC> (join theirs)
     public static List<string> PlayerLines = new(), NetArgs = new(), NetLines = new();   // (NetLines: a game with a friend, Online.cs)
 
+    /// a game with a friend, each on their own PC, by the console's own wireless (PspPlay.cs)
+    public FriendRoom? Room; public string Nick = "";
+    public override void Finish() => Room?.Done(Rom);
     public override void Start(int slot, bool resume = false)   // RetroArch goes back to its spot itself (savestate_auto_load)
     {
         if (Core == "melondsds") Setup.EmuDirs.SyncDsSave(Rom, standalone: false);   // a DS game played in melonDS too: its newest save
@@ -140,21 +143,23 @@ public class RetroArch : Emulator
             "savestate_auto_save = \"true\"", "savestate_auto_load = \"" + (resume && !On("hardcore", false) ? "true" : "false") + "\"",   // (back to the spot, or from the start: "Continue where you left off?")
             "rewind_enable = \"" + (LightCores.Contains(Core) && On("rewind", true) ? "true" : "false") + "\"",
             "pause_nonactive = \"false\"", "video_driver = \"" + (Core == "ppsspp" ? "vulkan" : "glcore") + "\"" /* (PSP with glcore on a Wayland desktop: glewInit fails and RetroArch crashes, Steam Deck 2026-12-22) */, "input_shader_next = \"nul\"" /* (M: our Ctrl+Shift+M menu key, MenuKeyboard.cs) */, "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
-            NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n", NetLines));   // + which pad each player is, + this player's saves
-        var args = new List<string> { "run", "org.libretro.RetroArch" }; args.AddRange(NetArgs);
+            "desktop_menu_enable = \"false\"",   // (its Qt window for the desktop is built at every start of the Flathub one, never shown, and at times crashes it there: RetroArch 1.22.2 with Qt 6, seen 2026-12-27)
+            NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n", Room?.Lines(Rom, Nick) ?? NetLines));   // + which pad each player is, + this player's saves
+        var args = new List<string> { "run", "org.libretro.RetroArch" }; Room?.Going(); args.AddRange(NetArgs);
         args.AddRange(new[] { "-L", Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1") args.AddRange(new[] { "--verbose", "--log-file", Path.Combine(Home, "ra.log") });
         Launch("flatpak", args.ToArray());
     }
 
-    public override string? NotHere(string id) => id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX) وPS1" : null;
+    public override string? NotHere(string id) => Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX) وPS1" : null;
 
     // paused by us: RetroArch 1.22 (Flathub) crashes when asked GET_STATUS, so its state is not asked, the toggle is counted here
     bool paused;
-    public override bool Pause() { if (!paused) { Send("PAUSE_TOGGLE"); paused = true; } return false; }
+    public override bool Pause() { if (Room == null && !paused)   /* (with a friend: never, the two PSPs would lose each other) */ { Send("PAUSE_TOGGLE"); paused = true; } return false; }
     public override void Resume() { if (paused) { Send("PAUSE_TOGGLE"); paused = false; } }
     public override void Do(string what)
     {
+        if (Room != null && NotHere(what) != null) { Ui.Log($"{Name}: {what}: not with a friend"); return; }
         var cmd = what switch { "Save" => "SAVE_STATE", "Load" => "LOAD_STATE", "Fast" => "FAST_FORWARD", "Shot" => "SCREENSHOT", "Fps" => "FPS_TOGGLE", "Mute" => "MUTE", "Restart" => "RESET", "Close" => "QUIT", _ => "" };
         if (cmd != "") Send(cmd);
         if (what == "Disc") foreach (var c in new[] { "DISK_EJECT_TOGGLE", "DISK_NEXT", "DISK_EJECT_TOGGLE" }) { Send(c); Thread.Sleep(400); }   // (eject, the next disc, close the tray)

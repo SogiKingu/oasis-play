@@ -670,7 +670,7 @@ namespace GameLauncher
             for (; SlotAt < Slot; SlotAt++) Keys2.Tap(m.SlotNext);
             for (; SlotAt > Slot; SlotAt--) Keys2.Tap(m.SlotPrev);
         }
-        public static bool Wireless;         // the same for a Switch game, where the players find each other inside the game (SwitchPlay.cs)
+        public static bool Wireless;         // the same for a Switch or PSP game, where the players find each other inside the game (SwitchPlay.cs, PspPlay.cs)
         public static bool GoesOn;           // the game runs on under the menu (Nintendo 64 with a friend, each on their own PC): it is not said to be paused
         public static int RaPtr;              // RetroArch's selected cheat (moves with CHEAT_INDEX_PLUS)
         public static string LogFile;         // launcher log (set by Launch.ps1)
@@ -757,7 +757,7 @@ namespace GameLauncher
             try { SlotPics.Session = proc.StartTime; } catch { }
             GameToFront(proc);
             bool paused = false, frozen = false, wasPaused = false;
-            string st = m.RetroArch && m.Pause != "" ? RaStatus(m.RaPort) : "";
+            string st = m.RetroArch && m.Pause != "" && m.Net == "" ? RaStatus(m.RaPort) : "";
             if (st == "PLAYING") { Keys2.Tap(m.Pause); paused = true; }
             else if (st == "PAUSED") wasPaused = true;   // paused before the menu: Resume lets it play
             else if (m.Net != "") { try { System.IO.File.WriteAllText(m.Net + ".pause", ""); } catch (Exception e) { Log("menu: " + e.Message); } }   // with a friend: Dolphin's own pause (DolphinPlay.cs), it goes on talking to the friend's
@@ -1021,7 +1021,7 @@ namespace GameLauncher
             try
             {
                 GameToFront(proc);
-                if (m.RetroArch && m.Pause != "" && RaStatus(m.RaPort) == "PLAYING") { Keys2.Tap(m.Pause); paused = true; }
+                if (m.RetroArch && m.Pause != "" && m.Net == "" && RaStatus(m.RaPort) == "PLAYING") { Keys2.Tap(m.Pause); paused = true; }
                 else frozen = NtSuspendProcess(proc.Handle) == 0;   // a pause key only flips (see Show): every other emulator is frozen
                 Thread.Sleep(200);
                 string[] en = keeps ? new[] { "Choose who plays", "Keep playing" } : new[] { "Keep playing", "Choose (game restarts!)" };

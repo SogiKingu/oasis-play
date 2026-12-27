@@ -238,6 +238,39 @@ public static class GameScan
             return IsoFile(rom, "UMD_DATA.BIN") is { } u && Regex.Match(Encoding.ASCII.GetString(u, 0, Math.Min(32, u.Length)), @"^([A-Z]{4}-\d{5})") is { Success: true } m ? m.Groups[1].Value : null;
         return null;
     }
+    /// a PSP game's number from the file itself ("ULUS10509"): a disc (.iso), a packed one (.cso), a download (.pbp)
+    internal static string? PspId(string file)
+    {
+        static string? No(string? s) => s != null && Regex.Match(s, @"^([A-Z]{4})-?(\d{5})") is { Success: true } m ? m.Groups[1].Value + m.Groups[2].Value : null;
+        try
+        {
+            switch (Path.GetExtension(file).ToLowerInvariant())
+            {
+                case ".iso": return No(IsoFile(file, "UMD_DATA.BIN") is { } u ? Encoding.ASCII.GetString(u, 0, Math.Min(32, u.Length)) : null);
+                case ".pbp":
+                {
+                    using var f = File.OpenRead(file); var h = new byte[40]; f.ReadExactly(h); if (Encoding.ASCII.GetString(h, 1, 3) != "PBP") return null;
+                    int at = BitConverter.ToInt32(h, 8), n = BitConverter.ToInt32(h, 12) - at; if (n is <= 0 or > 1 << 16) return null; var b = new byte[n]; f.Position = at; f.ReadExactly(b); return No(SfoBytes(b).GetValueOrDefault("DISC_ID"));
+                }
+                case ".cso":   // blocks of the disc, each packed or as it is, their places in a table. UMD_DATA.BIN is found through the root folder, as in IsoFile
+                {
+                    using var f = File.OpenRead(file); var h = new byte[24]; f.ReadExactly(h); if (Encoding.ASCII.GetString(h, 0, 4) != "CISO") return null;
+                    int size = BitConverter.ToInt32(h, 16), shift = h[21]; if (size is < 2048 or > 1 << 20) return null;
+                    byte[] Sector(int no)
+                    {
+                        long pos = no * 2048L; var t = new byte[8]; f.Position = 24 + pos / size * 4; f.ReadExactly(t); uint a = BitConverter.ToUInt32(t), z = BitConverter.ToUInt32(t, 4);
+                        var o = new byte[size]; f.Position = (long)(a & 0x7FFFFFFF) << shift; if (a >> 31 == 1) f.ReadExactly(o); else using (var d = new System.IO.Compression.DeflateStream(f, System.IO.Compression.CompressionMode.Decompress, true)) d.ReadAtLeast(o, size, false);
+                        return o.AsSpan((int)(pos % size), 2048).ToArray();
+                    }
+                    var v = Sector(16); int lba = BitConverter.ToInt32(v, 158); var r = Sector(lba);
+                    for (int i = 0; i < 2048 - 33 && r[i] != 0; i += r[i]) if (Encoding.ASCII.GetString(r, i + 33, Math.Min(r[i + 32], 2048 - i - 33)).Split(';')[0].Equals("UMD_DATA.BIN", StringComparison.OrdinalIgnoreCase)) return No(Encoding.ASCII.GetString(Sector(BitConverter.ToInt32(r, i + 2)), 0, 32));
+                    return null;
+                }
+            }
+        }
+        catch (Exception e) { Ui.Log("psp number: " + e.Message); }
+        return null;
+    }
     /// the start of the disc in this file, however it is packed (.rvz has it as it is near its own start)
     static byte[] DiscHead(string file)
     {

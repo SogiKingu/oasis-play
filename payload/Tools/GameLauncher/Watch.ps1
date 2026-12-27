@@ -197,7 +197,7 @@ foreach ($id in $gsDefs.Keys) {
 if (-not $gsDefs.Count) { $spec.SettingsHint = $(if ($Emu -eq 'cemu') { 'Cemu: each game has its own graphics pack, set in the setup|Cemu: كل لعبة لها حزمة رسوميات خاصة، تنضبط من برنامج التثبيت' } else { 'No picture settings for this system|ما فيه إعدادات صورة لهالجهاز' }) }
 $gsIds = @($gsDefs.Keys)
 if ($plan.net) {
-  if ($Emu -eq 'lichii') { [GameLauncher.InGameMenu]::Wireless = $true }   # Switch: not paused either, and the players find each other in the game's own menu
+  if ($Emu -in 'lichii', 'retroarch') { [GameLauncher.InGameMenu]::Wireless = $true }   # Switch, PSP: not paused either, and the players find each other in the game's own menu
   $spec.Net = [string]$plan.net; $spec.Save = $spec.Load = $spec.SlotNext = $spec.SlotPrev = $spec.FastForward = $spec.Restart = ''; $stateKeys = @(0, 0, 0)
   $spec.SettingsHint = 'Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك'; foreach ($k in 'Save', 'Load', 'Slot', 'Rewind', 'Fast', 'Restart', 'Cheats') { $spec.Hints[$k] = $spec.SettingsHint }
 }

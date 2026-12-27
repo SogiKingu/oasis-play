@@ -458,6 +458,7 @@ public static class Program
             return 0;
         }
         if (args.FirstOrDefault() == "wiipads-test") return WiiPads.Test(args);   // test: which controller each Wii game gets, and reading a disc's number out of each kind of file
+        if (args.FirstOrDefault() == "psp-room-test") return PspRoom.Test();   // test: two made-up PSPs in the room, one of them through the tunnel
         if (args.FirstOrDefault() == "tunnel-test") return FriendTunnel.Test(args);   // test: the way between two friends' PCs, both ends here
         if (args.FirstOrDefault() == "vpad") return VPad.Run(args);   // test: a virtual pad
         if (args.FirstOrDefault() == "steam")   // oasis-play steam [--remove] [--test <steam folder>]: Oasis Play in (or out of) the Steam library

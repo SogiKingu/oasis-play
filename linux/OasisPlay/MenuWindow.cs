@@ -334,7 +334,7 @@ public partial class MenuWindow : Window
         }
         else if (cheatHint != "") cr.Hint = cheatHint;
         foreach (var r in rows) { var why = notHere(r.Id); if (why != null) { r.On = false; r.Hint = why; } }   // greyed out, the hint says why (like Windows)
-        return new MenuWindow(rows) { Wireless = emu == "lichii" && notHere("Settings") != null, Game = game, Emu = emu, Core = core, Act = act, slot = slot, CheatList = cheats, CheatVals = cheatVals ?? Array.Empty<int>(), ManualDir = manual, HasStates = notHere("Save") == null };
+        return new MenuWindow(rows) { Wireless = emu is "lichii" or "retroarch" && notHere("Settings") != null, Game = game, Emu = emu, Core = core, Act = act, slot = slot, CheatList = cheats, CheatVals = cheatVals ?? Array.Empty<int>(), ManualDir = manual, HasStates = notHere("Save") == null };
     }
     public Action<string>? Act; int slot = 1;
 
