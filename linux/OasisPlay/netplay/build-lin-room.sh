@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds liboasisroom.so with an old Qt 6 (6.2, Ubuntu 22.04: it loads in the newer Qt that Lichii brings), from this folder:
+# Builds liboasisroom.so with an old Qt 6 (6.2, Ubuntu 22.04: it loads in the newer Qt that Lichii and Azahar bring), from this folder:
 #   podman run --rm -v "$PWD:/w:Z" ubuntu:22.04 bash -c 'apt-get update && apt-get install -y g++ qt6-base-dev libgl-dev libvulkan-dev && bash /w/build-lin-room.sh'
 set -e
 cd "$(dirname "$0")"; T=$(mktemp -d); I=/usr/include/x86_64-linux-gnu/qt6

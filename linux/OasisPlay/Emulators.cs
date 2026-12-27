@@ -79,9 +79,11 @@ public abstract class Emulator
 
     /// settings the emulator is started with (Lichii: X11, which it asks for on Wayland)
     protected readonly Dictionary<string, string> Env = new();
+    /// the folder it is started in, "": this program's
+    protected string Dir = "";
     protected void Launch(string exe, params string[] args)
     {
-        var psi = new ProcessStartInfo(exe) { UseShellExecute = false };
+        var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Dir };
         foreach (var e in Env) psi.Environment[e.Key] = e.Value;
         if (Pads.SteamBypassed) foreach (var v in Pads.SteamPadVars) psi.Environment.Remove(v);   // (the real controllers, as Oasis Play set them up; not Steam's virtual one)
         Paths.AppImageEnv(psi);
@@ -399,7 +401,7 @@ public class Dolphin : KeysEmulator
 /// a Nintendo 64 game with a friend, each on their own PC (N64Play.cs): only then; a game played alone is RetroArch's
 public class Gopher64 : KeysEmulator
 {
-    public FriendRoom Room = null!; string res = "";
+    public FriendRoom Room = null!; public string Nick = ""; string res = ""; protected virtual string Exe => OnlineKit.N64Exe;
     public Gopher64()
     {
         Hints["Fps"] = FpsOn; Hints["Mute"] = NoMute;
@@ -415,9 +417,15 @@ public class Gopher64 : KeysEmulator
     {
         Room.Prepare(Rom, Pads.LeaderPad() is { } p ? Pads.PathOf(p) : "", res);
         foreach (var (k, x) in Room.Env(Rom)) Env[k] = x;
-        Room.Going(); Launch(OnlineKit.N64Exe, Room.Args(Rom, "").ToArray());
+        var a = Room.Args(Rom, Nick); Room.Going(); Launch(Exe, a.ToArray());
     }
     public override void Finish() => Room.Done(Rom);
+}
+/// the same for a 3DS game (ThreeDsPlay.cs): Azahar itself
+public class AzaharOwn : Gopher64
+{
+    public AzaharOwn() { MuteKey = "ctrl+m"; Hints.Remove("Mute"); Dir = OnlineKit.AzaharHome; }
+    protected override string Exe => OnlineKit.AzaharExe;
 }
 public class Rpcs3 : KeysEmulator
 {

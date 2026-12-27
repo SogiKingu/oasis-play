@@ -116,7 +116,7 @@ public static class OnlineKit
         ? new("gopher64", "gopher64", "https://github.com/gopher64/gopher64/releases/download/v1.2.8/gopher64-windows-x86_64.exe", "3c77ae6e1296118332de941ed7ac3b9742db77c5d2af8333e531730b9a299eda", 64151872, "gopher64.exe")
         : new("gopher64", "gopher64", "https://github.com/gopher64/gopher64/releases/download/v1.2.8/gopher64-linux-x86_64", "a9cc640edad804a361df519b2a95fdfd4ac47d0486ab4a49759d6c93b91f8551", 68733880, "gopher64");
     public const string N64Version = "1.2.8";
-    public static string N64Dir => Of(N64); public static string N64Exe => Path.Combine(N64Dir, N64.Exe); public static bool HasN64 => Has(N64); public static long N64Size => N64.Size;
+    public static string N64Dir => Of(N64); public static string N64Exe => Path.Combine(N64Dir, N64.Exe); public static bool HasN64 => Has(N64);
     public static void GetN64(Action<int> say)
     {
         while (!one.Wait(200)) say(at);
@@ -130,6 +130,35 @@ public static class OnlineKit
         }
         finally { one.Release(); }
     }
+    // ---- 3DS, each on their own PC (ThreeDsPlay.cs): Azahar itself, as its makers released it; the first time such a game is played, always this version (as above)
+    static readonly Part Azahar = OperatingSystem.IsWindows()
+        ? new("Azahar", "azahar", "https://github.com/azahar-emu/azahar/releases/download/2127.1.1/azahar-windows-msvc-2127.1.1.zip", "8112649fa70d582d3df3659991b369b50278c37782cd2881d52cc462fbad22d1", 53744422, @"azahar-windows-msvc-2127.1.1\azahar.exe")
+        : new("Azahar", "azahar", "https://github.com/azahar-emu/azahar/releases/download/2127.1.1/azahar.AppImage", "0338235f2391744ec4ce11b624e5d4b1ff59b344175f91d5e7d7c2c65fd59641", 135600632, "azahar.AppImage");
+    public const string AzaharVersion = "2127.1.1";
+    public static string AzaharExe => Path.Combine(Of(Azahar), Azahar.Exe); public static bool HasAzahar => Has(Azahar);
+    /// the folder it is started in: it keeps its files in "user" there
+    public static string AzaharHome => Path.GetDirectoryName(AzaharExe)!;
+    public static void GetAzahar(Action<int> say)
+    {
+        while (!one.Wait(200)) say(at);
+        try
+        {
+            if (HasAzahar) { say(100); return; }
+            at = 0; var d = Of(Azahar); Directory.CreateDirectory(d); var file = Path.Combine(Dir, "azahar.new");
+            Net.Download(Azahar.Url, file, (done, _, _) => say(at = (int)Math.Min(100, done * 100 / Azahar.Size)), Azahar.Size, Log); Check(file, Azahar.Sha);
+            if (OperatingSystem.IsWindows()) { System.IO.Compression.ZipFile.ExtractToDirectory(file, d, true); File.Delete(file); }
+            else
+            {
+                File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute); File.Move(file, AzaharExe, true);
+            }
+            if (!File.Exists(AzaharExe)) throw new Exception("Azahar did not unpack"); File.WriteAllText(Path.Combine(d, "version.txt"), Azahar.Sha); Log("Azahar is here"); say(100);
+        }
+        finally { one.Release(); }
+    }
+    /// what a way of playing (RoomPlay.Way) needs first and is not here: "" nothing, else what to get
+    public static string Lacks(string way) => way == "gopher64" && !HasN64 || way == "azahar" && !HasAzahar ? way : "";
+    public static long SizeOf(string way) => way == "azahar" ? Azahar.Size : N64.Size;
+    public static void Get(string way, Action<int> say) { if (way == "azahar") GetAzahar(say); else { GetN64(say); QuietN64(); } }
     /// Windows: gopher64 listens for other PCs' names (mDNS, a part of its network library, and it cannot be turned off), so Windows' firewall
     /// would ask about it over the first game. It needs nothing from outside: a rule that keeps everything out answers that before,
     /// with the administrator's yes. No, or it failed: Windows asks by itself then, and whatever is answered the game goes on
@@ -155,7 +184,7 @@ public static class OnlineKit
     public static void Remove()
     {
         if (!one.Wait(0)) return;
-        try { foreach (var p in Parts.Append(N64)) try { if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
+        try { foreach (var p in Parts.Append(N64).Append(Azahar)) try { if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
         finally { one.Release(); }
     }
     /// Linux, KDE: the file that lets Sunshine take the screen (ScreenPlay.Sunshine)

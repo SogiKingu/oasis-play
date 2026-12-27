@@ -213,7 +213,7 @@ public static class N64Save
         return n + "-" + Convert.ToHexString(SHA256.HashData(rom));
     }
     /// this player's own save of the game, where RetroArch keeps it
-    static string Srm(string rom) => Path.Combine(Players.Base(Players.Current()) is { } b ? Path.Combine(b, "RetroArch", "saves") : Path.Combine(Setup.EmuDirs.Ra, "saves"), "Mupen64Plus-Next", Path.GetFileNameWithoutExtension(rom) + ".srm");
+    static string Srm(string rom) => Path.Combine(Setup.EmuDirs.RaSavesOf("Mupen64Plus-Next"), Path.GetFileNameWithoutExtension(rom) + ".srm");
 
     /// before the game: the host's save into gopher64's folder; the friend's side starts with none (it gets the host's)
     public static void Give(string rom, string dir, bool host) => Give(Rom(rom), Srm(rom), dir, host);

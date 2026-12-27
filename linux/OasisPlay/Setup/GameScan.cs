@@ -37,6 +37,15 @@ public static class EmuDirs
     public static string LiCache => W ? E(@"Lichii\user\cache") : Path.Combine(H, ".cache/lichii");
     public static string Ra => W ? E("RetroArch") : Paths.RetroArchDir;
     public static string RaSaves => Path.Combine(Ra, "saves");
+    /// where a core's saves are for this player, as RetroArch itself decides it: in a folder of the core's name or not, and in a folder of the
+    /// person's choice or not (a retroarch.cfg they had before, EmuDeck's for one, says both otherwise than ours)
+    public static string RaSavesOf(string core)
+    {
+        string t = ""; try { t = File.ReadAllText(Path.Combine(Ra, "retroarch.cfg")); } catch { }
+        string Of(string k) => Regex.Match(t, $"(?m)^{k} *= *\"([^\"\r\n]*)\"") is { Success: true } m ? m.Groups[1].Value : "";
+        var dir = Players.Base(Players.Current()) is { } b ? Path.Combine(b, "RetroArch", "saves") : Of("savefile_directory") is { Length: > 0 } own && Path.IsPathRooted(own) && Directory.Exists(own) ? own : RaSaves;
+        return Of("sort_savefiles_enable") == "false" ? dir : Path.Combine(dir, core);
+    }
     /// RetroArch's BIOS folder (its retroarch.cfg; the setup points it into <root>/BIOS/RetroArch)
     public static string RaSystem
     {

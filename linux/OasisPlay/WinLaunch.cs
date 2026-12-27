@@ -171,6 +171,8 @@ public sealed class WinGame
         ["flycast"] = new(@"Emulators\Flycast\flycast.exe", g => new() { g.Rom }, "flycast"),
         // Nintendo 64 with a friend, each on their own PC (N64Play.cs says how it is started): its window covers the screen as Cemu's
         ["gopher64"] = new(@"Tools\online\gopher64\gopher64.exe", g => new() { g.Rom }, Borderless: true),
+        // 3DS with a friend, the same (ThreeDsPlay.cs)
+        ["azahar"] = new(@"Tools\online\azahar\azahar-windows-msvc-2127.1.1\azahar.exe", g => new() { "-f", g.Rom }),
     };
     // Select+R1 save, Select+L1 load, Select+R2 fast forward: each emulator's keys (the watcher presses them)
     static readonly Dictionary<string, int[]> StateKeys = new()
@@ -349,6 +351,7 @@ public sealed class WinGame
             }
             catch (Exception e) { Log("game emulator: " + e.Message); }
         if (Emu == "retroarch" && Room is N64Room) { Emu = "gopher64"; Core = ""; Log("with a friend, each on their own PC: gopher64"); }
+        if (Emu == "retroarch" && Room is AzaharRoom) { Emu = "azahar"; Core = ""; Log("with a friend, each on their own PC: Azahar"); }
         if (Friend != null && Emu == "retroarch") Core = FriendPlay.CoreFor(Core, Rom, Path.Combine(root, @"Emulators\RetroArch\cores"));   // (a core both systems can play with)
         E = Emus[Emu];
         // the SDL2 order, asked at once (meanwhile the questions): only these emulators use it
@@ -1211,7 +1214,7 @@ public sealed class WinGame
         Script(Path.Combine(root, @"Tools\save-backup.ps1"), "-Since", playStart.ToString("s"));
         LearnId(proc, playStart);
         // a dated copy of the saves this game changed (Settings > Saves > "Restore a save")
-        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu == "gopher64" ? "retroarch" : Emu);
+        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu is "gopher64" or "azahar" ? "retroarch" : Emu);
         if (result == 4)
         {
             // the same game again: all the controllers found, "Who's playing?", the emulator set up for them

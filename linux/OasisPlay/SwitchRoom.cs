@@ -1,4 +1,4 @@
-// The room two Switch emulators meet in (SwitchPlay.cs), Windows and Linux the same. A Switch game with local wireless looks for other
+// The room two Switch emulators meet in (SwitchPlay.cs), Windows and Linux the same. (Two 3DS meet in one like it: ThreeDsPlay.cs.) A Switch game with local wireless looks for other
 // consoles beside it; Lichii (as Eden, Citron and yuzu before it) sends that through a "room". Lichii's releases can join one but have no
 // room program, so the room is here, inside this program, on the host's PC and for this PC only (127.0.0.1): the friend's comes through the
 // tunnel. It passes on what one console says to the other and reads nothing of the game in it.
@@ -30,15 +30,15 @@ public class EnetHost : IDisposable
         /// the way there and back, ms
         public int Ping => (int)Rtt;
     }
-    readonly Socket sock; readonly List<Peer> peers = new(); readonly Stopwatch clock = Stopwatch.StartNew(); readonly byte[] buf = new byte[4096]; readonly int most;
+    readonly Socket sock; readonly List<Peer> peers = new(); readonly Stopwatch clock = Stopwatch.StartNew(); readonly byte[] buf = new byte[4096]; readonly int most; readonly string tag;
     public int Port { get; }
     /// so many ms without an answer and a side is gone
     public int Patience = 12000;
-    protected static void Log(string m) => Ui.Log("switch room: " + m);
+    protected void Log(string m) => Ui.Log(tag + ": " + m);
 
-    protected EnetHost(int port, int most)
+    protected EnetHost(int port, int most, string tag)
     {
-        this.most = most; sock = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { ReceiveBufferSize = 1 << 20, SendBufferSize = 1 << 20 };
+        this.most = most; this.tag = tag; sock = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { ReceiveBufferSize = 1 << 20, SendBufferSize = 1 << 20 };
         if (OperatingSystem.IsWindows()) try { sock.IOControl(-1744830452, new byte[4], null); } catch { }   // ("nobody there" is not an error of ours)
         sock.Bind(new IPEndPoint(IPAddress.Loopback, port)); Port = ((IPEndPoint)sock.LocalEndPoint!).Port;
     }
@@ -186,19 +186,39 @@ public class EnetHost : IDisposable
     public virtual void Dispose() => sock.Dispose();
 }
 
+/// a room's message on its way out, and one that came: its kind, then numbers big end first, a text with its length before it
+sealed class RoomOut
+{
+    readonly MemoryStream s = new(); public RoomOut(byte kind) => s.WriteByte(kind);
+    public RoomOut B(byte v) { s.WriteByte(v); return this; }
+    public RoomOut N16(int v) { Span<byte> b = stackalloc byte[2]; BinaryPrimitives.WriteUInt16BigEndian(b, (ushort)v); s.Write(b); return this; }
+    public RoomOut N32(uint v) { Span<byte> b = stackalloc byte[4]; BinaryPrimitives.WriteUInt32BigEndian(b, v); s.Write(b); return this; }
+    public RoomOut N64(ulong v) { Span<byte> b = stackalloc byte[8]; BinaryPrimitives.WriteUInt64BigEndian(b, v); s.Write(b); return this; }
+    public RoomOut Raw(byte[] v) { s.Write(v); return this; }
+    public RoomOut T(string v) { var b = Encoding.UTF8.GetBytes(v); N32((uint)b.Length); s.Write(b); return this; }
+    public byte[] Done => s.ToArray();
+}
+ref struct RoomIn
+{
+    readonly ReadOnlySpan<byte> b; int at; public RoomIn(byte[] d) { b = d; at = 1; }
+    public ReadOnlySpan<byte> Raw(int n) { var r = b.Slice(at, n); at += n; return r; }
+    public uint N32() => BinaryPrimitives.ReadUInt32BigEndian(Raw(4)); public ulong N64() => BinaryPrimitives.ReadUInt64BigEndian(Raw(8));
+    public string T() { var n = N32(); if (n > 4096) throw new ArgumentException("a text of " + n); return Encoding.UTF8.GetString(Raw((int)n)); }
+}
+
 /// the room: who is in it, and what they say to each other
-public sealed class SwitchRoom : EnetHost
+public sealed class SwitchRoom : EnetHost, IWirelessRoom
 {
     const byte Join = 1, Joined = 2, Info = 3, Game = 4, Proxy = 5, Ldn = 6, Chat = 7, WrongVersion = 10, WrongPass = 11, Closed = 12, Full = 13, Status = 14;
     const uint Version = 1; const int Players = 8;   // (as many as Mario Kart takes; a game with a friend is two)
     sealed class Member { public Peer P = null!; public string Nick = "", Game = "", GameVer = ""; public ulong GameId; public byte[] Ip = Array.Empty<byte>(); }
     readonly List<Member> members = new(); readonly string pass; volatile bool stop; readonly Thread thread;
     /// how many are in it; how much one told another (a game that found the other: Ldn; that plays with it: Proxy)
-    public volatile int Count; public long LdnNo, ProxyNo;
+    public int Count => count; public long LdnNo, ProxyNo; volatile int count;
     /// which games they have running, as Lichii says them ("0100152000022000 3.0.1")
-    public volatile string[] Games = Array.Empty<string>();
+    public string[] Games => games; volatile string[] games = Array.Empty<string>();
 
-    public SwitchRoom(int port, string pass) : base(port, Players) { this.pass = pass; thread = new Thread(Run) { IsBackground = true, Name = "switch room" }; thread.Start(); Log($"open at {Port}"); }
+    public SwitchRoom(int port, string pass) : base(port, Players, "switch room") { this.pass = pass; thread = new Thread(Run) { IsBackground = true, Name = "switch room" }; thread.Start(); Log($"open at {Port}"); }
     void Run()
     {
         try { while (!stop) Turn(4); foreach (var m in members) Send(m.P, new[] { Closed }); Bye(); }
@@ -207,24 +227,6 @@ public sealed class SwitchRoom : EnetHost
     }
     public override void Dispose() { if (stop) return; stop = true; if (!thread.Join(1500)) Log("slow to close"); base.Dispose(); Log($"closed: {LdnNo} meeting, {ProxyNo} playing"); }
 
-    sealed class Out_
-    {
-        readonly MemoryStream s = new(); public Out_(byte kind) => s.WriteByte(kind);
-        public Out_ B(byte v) { s.WriteByte(v); return this; }
-        public Out_ N16(int v) { Span<byte> b = stackalloc byte[2]; BinaryPrimitives.WriteUInt16BigEndian(b, (ushort)v); s.Write(b); return this; }
-        public Out_ N32(uint v) { Span<byte> b = stackalloc byte[4]; BinaryPrimitives.WriteUInt32BigEndian(b, v); s.Write(b); return this; }
-        public Out_ N64(ulong v) { Span<byte> b = stackalloc byte[8]; BinaryPrimitives.WriteUInt64BigEndian(b, v); s.Write(b); return this; }
-        public Out_ Raw(byte[] v) { s.Write(v); return this; }
-        public Out_ T(string v) { var b = Encoding.UTF8.GetBytes(v); N32((uint)b.Length); s.Write(b); return this; }
-        public byte[] Done => s.ToArray();
-    }
-    ref struct In_
-    {
-        readonly ReadOnlySpan<byte> b; int at; public In_(byte[] d) { b = d; at = 1; }
-        public ReadOnlySpan<byte> Raw(int n) { var r = b.Slice(at, n); at += n; return r; }
-        public uint N32() => BinaryPrimitives.ReadUInt32BigEndian(Raw(4)); public ulong N64() => BinaryPrimitives.ReadUInt64BigEndian(Raw(8));
-        public string T() { var n = N32(); if (n > 4096) throw new ArgumentException("a text of " + n); return Encoding.UTF8.GetString(Raw((int)n)); }
-    }
     protected override void Got(Peer p, byte[] d)
     {
         if (d.Length == 0) return; var m = members.FirstOrDefault(x => x.P == p);
@@ -232,7 +234,7 @@ public sealed class SwitchRoom : EnetHost
         if (m == null) return;   // (not let in: nothing of it goes on)
         switch (d[0])
         {
-            case Game: { var r = new In_(d); m.Game = r.T(); m.GameId = r.N64(); m.GameVer = r.T(); Log($"{m.Nick} has {m.GameId:X16} {m.GameVer}"); Tell(); break; }
+            case Game: { var r = new RoomIn(d); m.Game = r.T(); m.GameId = r.N64(); m.GameVer = r.T(); Log($"{m.Nick} has {m.GameId:X16} {m.GameVer}"); Tell(); break; }
             // (kind, from [kind of address, address, port], to [the same], protocol, to all) and (kind, what, from, to, to all)
             case Proxy: ProxyNo++; Pass(m, d, 9, 16); break;
             case Ldn: LdnNo++; Pass(m, d, 6, 10); break;
@@ -240,21 +242,21 @@ public sealed class SwitchRoom : EnetHost
     }
     void Enter(Peer p, byte[] d)
     {
-        var r = new In_(d); var nick = r.T(); var ip = r.Raw(4).ToArray(); var ver = r.N32(); var word = r.T(); r.T();
+        var r = new RoomIn(d); var nick = r.T(); var ip = r.Raw(4).ToArray(); var ver = r.N32(); var word = r.T(); r.T();
         if (word != pass) { Send(p, new[] { WrongPass }); Log("a wrong password"); return; }
-        if (ver != Version) { Send(p, new Out_(WrongVersion).N32(Version).Done); Log("another kind of room asked for: " + ver); return; }
+        if (ver != Version) { Send(p, new RoomOut(WrongVersion).N32(Version).Done); Log("another kind of room asked for: " + ver); return; }
         // (the same name with the password: the same side again, its emulator closed without a word. The new one takes its place)
         if (members.FirstOrDefault(x => x.Nick == nick) is { } old) { Log($"{nick} is back"); members.Remove(old); Drop(old.P); }
         if (members.Count >= Players) { Send(p, new[] { Full }); return; }
         if (ip.All(x => x == 0xFF) || ip[0] != 192 || ip[1] != 168 || members.Any(x => x.Ip.SequenceEqual(ip))) ip = Enumerable.Range(1, 200).Select(i => new byte[] { 192, 168, 1, (byte)i }).First(a => members.All(x => !x.Ip.SequenceEqual(a)));
-        foreach (var x in members) Send(x.P, new Out_(Status).B(1).T(nick).T("").Done);
-        members.Add(new Member { P = p, Nick = nick, Ip = ip }); Tell(); Send(p, new Out_(Joined).Raw(ip).Done); Log($"{nick} is in, {string.Join('.', ip)}");
+        foreach (var x in members) Send(x.P, new RoomOut(Status).B(1).T(nick).T("").Done);
+        members.Add(new Member { P = p, Nick = nick, Ip = ip }); Tell(); Send(p, new RoomOut(Joined).Raw(ip).Done); Log($"{nick} is in, {string.Join('.', ip)}");
     }
     void Tell()
     {
-        var o = new Out_(Info).T("Oasis Play").T("").N32(Players).N16(Port).T("").T("").N32((uint)members.Count);
+        var o = new RoomOut(Info).T("Oasis Play").T("").N32(Players).N16(Port).T("").T("").N32((uint)members.Count);
         foreach (var x in members) o.T(x.Nick).Raw(x.Ip).T(x.Game).N64(x.GameId).T(x.GameVer).T("").T("").T("");
-        var b = o.Done; foreach (var x in members) Send(x.P, b); Count = members.Count; Games = members.Where(x => x.GameId != 0).Select(x => $"{x.GameId:X16} {x.GameVer}").ToArray();
+        var b = o.Done; foreach (var x in members) Send(x.P, b); count = members.Count; games = members.Where(x => x.GameId != 0).Select(x => $"{x.GameId:X16} {x.GameVer}").ToArray();
     }
     /// on to the one it is for, or to all the others, as it came
     void Pass(Member from, byte[] d, int to, int all)
@@ -265,6 +267,6 @@ public sealed class SwitchRoom : EnetHost
     protected override void Left(Peer p)
     {
         if (members.FirstOrDefault(x => x.P == p) is not { } m) return; members.Remove(m); Log($"{m.Nick} left"); if (stop) return;
-        foreach (var x in members) Send(x.P, new Out_(Status).B(2).T(m.Nick).T("").Done); Tell();
+        foreach (var x in members) Send(x.P, new RoomOut(Status).B(2).T(m.Nick).T("").Done); Tell();
     }
 }

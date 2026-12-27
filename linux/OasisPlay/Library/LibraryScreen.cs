@@ -18,7 +18,7 @@ public sealed partial class LibraryWindow
     }
     Shared? scr; (string say, bool warn, int ms)? roomSay; bool frShare; DateTime leaveAt = DateTime.MaxValue;
     // the setup: how far (-1: not started), what went wrong, what follows it
-    int kitAt = -1; string kitErr = ""; bool kitJoin, kitN64; Action? kitThen; string kitBack = "list";
+    int kitAt = -1; string kitErr = ""; bool kitJoin; string kitWay = ""; Action? kitThen; string kitBack = "list";
 
     /// systems held in the hands: one small screen each, a second player had a second one and a cable
     static readonly HashSet<string> OneScreen = new() { "gb", "gbc", "gba", "nds", "ds", "n3ds", "3ds", "psp", "psvita", "gamegear", "ngp", "ngpc", "wonderswan", "wonderswancolor", "atarilynx", "virtualboy", "pokemini", "bench", "multiplayer" };
@@ -46,15 +46,16 @@ public sealed partial class LibraryWindow
     }
 
     // ---------------- the first time
-    void KitFirst(bool join, Action then, bool n64 = false) { kitJoin = join; kitN64 = n64; kitThen = then; kitErr = ""; kitBack = frPage is "kit" or "screen" ? "list" : frPage; if (!FriendsOpen) ShowFriends("kit"); else Go("kit"); }
+    /// way: the program of one system's own way (OnlineKit.Lacks), "": the two for playing over the screen
+    void KitFirst(bool join, Action then, string way = "") { kitJoin = join; kitWay = way; kitThen = then; kitErr = ""; kitBack = frPage is "kit" or "screen" ? "list" : frPage; if (!FriendsOpen) ShowFriends("kit"); else Go("kit"); }
     void KitGo()
     {
-        if (kitAt >= 0) return; kitAt = 0; kitErr = ""; BuildFriends(); bool join = kitJoin, n64 = kitN64;
+        if (kitAt >= 0) return; kitAt = 0; kitErr = ""; BuildFriends(); bool join = kitJoin; var way = kitWay;
         Task.Run(() =>
         {
             string err = ""; int said = 0;
             void Say(int p) { if (p != said) { said = p; Dispatcher.UIThread.Post(() => { if (kitAt >= 0) { kitAt = p; if (FriendsOpen && frPage == "kit") BuildFriends(); } }); } }
-            try { if (n64) { OnlineKit.GetN64(Say); OnlineKit.QuietN64(); } else OnlineKit.Get(Say, join); if (!n64 && !join && !OnlineKit.GetPadDriver()) err = "pad"; }
+            try { if (way != "") OnlineKit.Get(way, Say); else OnlineKit.Get(Say, join); if (way == "" && !join && !OnlineKit.GetPadDriver()) err = "pad"; }
             catch (Exception e) { Ui.Log("online parts: " + e.Message); err = "net"; }
             Dispatcher.UIThread.Post(() => { kitAt = -1; kitErr = err; if (err == "" && kitThen is { } t) { kitThen = null; t(); } else if (FriendsOpen && frPage == "kit") BuildFriends(); });
         });
@@ -67,11 +68,11 @@ public sealed partial class LibraryWindow
         if (!OnlineKit.Ready) { KitFirst(false, () => HostScreen(s, g, f)); return; }
         Ask(new Shared { Host = true, Name = f.Name, Shown = f.Shown, Game = g.Name, S = s, G = g }, g, s);
     }
-    /// each on their own PC (RoomPlay.cs). way: RoomPlay.Way; Nintendo 64 needs its program first, the first time
+    /// each on their own PC (RoomPlay.cs). way: RoomPlay.Way; Nintendo 64 and 3DS need their program first, the first time
     void HostRoom(LibSystem s, LibGame g, Friend f, string way)
     {
         if (Lacks(g, way) is { } no) { HideFriends(); Notify(no, warn: true); return; }
-        if (way == "gopher64" && !OnlineKit.HasN64) { KitFirst(false, () => HostRoom(s, g, f, way), true); return; }
+        if (OnlineKit.Lacks(way) is { Length: > 0 } get) { KitFirst(false, () => HostRoom(s, g, f, way), get); return; }
         Ask(new Shared { Host = true, Way = way, Name = f.Name, Shown = f.Shown, Game = g.Name, S = s, G = g }, g, s);
     }
     /// what the game needs here before a friend is called to it (Switch: its system files), in words; null: nothing. Else the question about
@@ -108,7 +109,7 @@ public sealed partial class LibraryWindow
         if (room is { } r)
         {
             m.Way = way; m.S = r.s; m.G = r.g; m.Child = null;   // (the game's own start counts a child's time)
-            if (way == "gopher64" && !OnlineKit.HasN64) { KitFirst(true, () => { if (scr == m) { Go("screen"); ScreenGo(m); } }, true); KitGo(); } else { Go("screen"); ScreenGo(m); }
+            if (OnlineKit.Lacks(way) is { Length: > 0 } get) { KitFirst(true, () => { if (scr == m) { Go("screen"); ScreenGo(m); } }, get); KitGo(); } else { Go("screen"); ScreenGo(m); }
             return;
         }
         // (yes is said first, so the friend knows and waits; the program for it, the first time, comes meanwhile)
@@ -198,7 +199,7 @@ public sealed partial class LibraryWindow
             "quiet" => Lang.Tr($"انقطع الاتصال مع {m.Shown}.", $"The connection to {m.Shown} was lost."),
             "shell" => Lang.Tr($"قفلنا شاشتك عن {m.Shown}، لأن نافذة من ويندوز بقيت فوق اللعبة.", $"Your screen was closed to {m.Shown}, because a window of Windows stayed over the game."),
             "nopath" => Lang.Tr($"ما قدر جهازك وجهاز {m.Shown} يوصلون لبعض. شبكة واحد منكم تمنع الاتصال المباشر، مثل بعض شبكات الجوال. جرّبوا من شبكة ثانية.", $"Your PC and {m.Shown}'s couldn't reach each other. One of your networks blocks direct connections, as some mobile ones do. Try another network."),
-            "version" when m.Way == "gopher64" => Lang.Tr($"نسخة Oasis Play عندك غير اللي عند {m.Shown}. حدّثوا Oasis Play عند الاثنين وجرّبوا مرة ثانية.", $"Your Oasis Play is not the same version as {m.Shown}'s. Update it on both PCs and try again."),
+            "version" when m.Way is "gopher64" or "azahar" => Lang.Tr($"نسخة Oasis Play عندك غير اللي عند {m.Shown}. حدّثوا Oasis Play عند الاثنين وجرّبوا مرة ثانية.", $"Your Oasis Play is not the same version as {m.Shown}'s. Update it on both PCs and try again."),
             "version" when m.Way == "psp" => (p is RoomPlay { Mine: "old" } ? Lang.Tr("محاكي PSP عندك قديم، وما يعرف اللعب مع صاحبك.", "Your PSP emulator is too old to play with a friend.") : Lang.Tr($"محاكي PSP عند {m.Shown} قديم، وما يعرف اللعب مع صاحب.", $"{m.Shown}'s PSP emulator is too old to play with a friend.")) + " " + Lang.Tr("حدّثوا المحاكيات من الإعدادات وجرّبوا مرة ثانية.", "Update the emulators in Settings and try again."),
             "version" => Lang.Tr($"نسخة دولفين عندك {Vers(p, true)} وعند {m.Shown} {Vers(p, false)}، ولازم تكون نفسها. حدّثوا المحاكيات من الإعدادات، أو ادعه تلعبون على شاشتك.", $"Your Dolphin is {Vers(p, true)} and {m.Shown}'s is {Vers(p, false)}; they must be the same. Update the emulators in Settings, or play over the screen instead."),
             "game" when !share => Lang.Tr($"اللعبة عندك غير اللي عند {m.Shown}. لازم نفس اللعبة عند الاثنين.", $"Your game is not the same as {m.Shown}'s. You both need the same game."),

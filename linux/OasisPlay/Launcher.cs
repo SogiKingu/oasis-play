@@ -51,6 +51,7 @@ public class GameSession
         emuName = emu; this.core = core; this.emu = Emulator.For(emu, core, this.rom);
         if (room is DolphinRoom && this.emu is Dolphin d) { d.Room = room; d.Nick = want!.Me; }
         else if (room is N64Room) this.emu = new Gopher64 { Name = room.Emu, Rom = this.rom, Room = room };
+        else if (room is AzaharRoom) this.emu = new AzaharOwn { Name = room.Emu, Rom = this.rom, Room = room, Nick = want!.Me };
         else if (room is LichiiRoom && this.emu is Lichii l) { l.Room = room; l.Nick = want!.Me; }
         else if (room is AdhocRoom && this.emu is RetroArch ra) { ra.Room = room; ra.Nick = want!.Me; }
     }

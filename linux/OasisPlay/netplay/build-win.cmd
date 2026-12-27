@@ -1,5 +1,5 @@
 @echo off
-rem Builds oasisnetplay.dll (Dolphin) or oasisroom.dll (Lichii) with Visual Studio's build tools and the Qt that Dolphin itself is built with:
+rem Builds oasisnetplay.dll (Dolphin) or oasisroom.dll (Lichii, Azahar) with Visual Studio's build tools and the Qt that Dolphin itself is built with:
 rem   build-win.cmd <dolphin's source>\Externals\Qt\Qt6.8.3\x64 [oasisroom]
 rem (that folder: github.com/dolphin-emu/qt-windows; the add-on loads in this Qt 6 or a newer one)
 call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul

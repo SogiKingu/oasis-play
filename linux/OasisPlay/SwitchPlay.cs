@@ -69,7 +69,7 @@ public sealed record LichiiRoom(bool Host, int Port, int Buffer, string Out, str
 }
 
 /// one Switch game with a friend, either side
-public sealed class SwitchPlay : RoomPlay
+public sealed class SwitchPlay : BesidePlay
 {
     /// the games with local wireless play: their name (Plain) by their title ID, and the ID by the name for a file that does not say it (.xci)
     /// or says another region's
@@ -97,48 +97,12 @@ public sealed class SwitchPlay : RoomPlay
         if (Games.Value.ids.ContainsKey(id)) return id; if (id != "" && !id.EndsWith("000")) return "";   // (an update or an add-on, not a game)
         return Games.Value.names.GetValueOrDefault(Plain(Regex.Replace(Path.GetFileNameWithoutExtension(file), @"\[[^\]]*\]|\([^)]*\)", "")), "");
     }
-    readonly int port; readonly string pass; string game = ""; SwitchRoom? room; volatile bool both; volatile string other = "";
-    public SwitchPlay(bool host, string id, string friend, string rom) : this(host, id, friend, rom, FreePort()) { }
-    SwitchPlay(bool host, string id, string friend, string rom, int port) : base("switch online", host, id, friend, rom, new FriendTunnel(host, 0, port))
-    {
-        this.port = port; pass = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("room " + id)))[..16];   // (both know the invite's number, nobody else on this PC does)
-        way.Word += w => { if (w == "both") both = true; else if (w.StartsWith("update ")) other = w[7..]; };
-    }
-    public override bool GoesOnAlone => true;
+    string game = "";
+    public SwitchPlay(bool host, string id, string friend, string rom) : base("switch online", host, id, friend, rom) { }
     protected override void Look() => game = Id(rom);
     protected override void About(JsonObject j) => j["title"] = game;
     protected override string Differs(JsonNode j) => (string?)j["title"] is { Length: > 0 } t && t != game && Games.Value.ids.GetValueOrDefault(t) != Games.Value.ids.GetValueOrDefault(game) ? "game" : "";
-    protected override FriendRoom Make() { Unpack(); if (host) room = new SwitchRoom(port, pass); return new LichiiRoom(host, port, 0, Path.Combine(Folder, "switch.txt"), pass); }
-    protected override void Watch()
-    {
-        var sw = Stopwatch.StartNew(); bool said = false; int read = 0, told = 0;
-        while (!over)
-        {
-            Thread.Sleep(250); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; for (int i = 0; i < 3; i++) way.Tell("bye"); return; }
-            // what the add-on tells
-            try
-            {
-                if (File.Exists(Room.Out))
-                {
-                    string[] l; using (var fs = new FileStream(Room.Out, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) l = new StreamReader(fs).ReadToEnd().Split('\n');
-                    for (; read < l.Length - 1; read++) { var w = l[read].Trim(); Log("  " + w); w = w[(w.IndexOf(' ') + 1)..]; if (w.StartsWith("failed")) { Ui_(() => End("program")); return; } }
-                }
-            }
-            catch (IOException) { }
-            // both games are up when both have told the room which one they run, with its update
-            if (room is { Count: >= 2 } r && r.Games is { Length: >= 2 } g)
-            {
-                if (g[0].Split(' ')[0] != g[1].Split(' ')[0]) { Log("another game there: " + string.Join(", ", g)); for (int i = 0; i < 3; i++) way.Tell("game"); gone = "game"; Ui_(() => End("game")); return; }   // (the same name, another region's)
-                if (g[0] != g[1]) { Mine = Ver(g[0]); Theirs = Ver(g[1]); for (int i = 0; i < 3; i++) way.Tell($"update {Theirs} {Mine}"); started = true; Ui_(() => End("update")); return; }
-                if (told < 160 && told++ % 8 == 0) way.Tell("both"); both = true;   // (again and again for a while: one word can be lost on the way)
-            }
-            if (other != "") { var p = other.Split(' '); Mine = p[0]; Theirs = p[^1]; started = true; Ui_(() => End("update")); return; }
-            if (!said && both) { said = started = true; Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open"); Playing(); }
-            if (!started && sw.Elapsed.TotalSeconds > 180) { Log("the game did not start in three minutes"); Ui_(() => End("program")); return; }
-        }
-    }
-    static string Ver(string g) => g[(g.IndexOf(' ') + 1)..];
-    public override void Dispose() { base.Dispose(); if (room is { } r) { room = null; Task.Run(r.Dispose); } }
+    protected override (FriendRoom, IWirelessRoom?) Make(int port, string pass) { Unpack(); return (new LichiiRoom(host, port, 0, Path.Combine(Folder, "switch.txt"), pass), host ? new SwitchRoom(port, pass) : null); }
 
     // ---------------- the add-on, out of this program
     /// the folder Qt looks in (it has generic/ inside); not Dolphin's, so neither emulator loads the other's

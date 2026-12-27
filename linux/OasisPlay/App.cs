@@ -451,10 +451,10 @@ public static class Program
         }
         if (args.FirstOrDefault() == "uninstall" && args.Contains("--yes")) return Setup.Uninstall.Cli(args);   // oasis-play uninstall --choice keep|all --yes [--log <file>]: no window (tests)
         if (args.FirstOrDefault() == "n64-test") return N64Save.Test();   // test: a Nintendo 64 save there and back, and the meeting point
-        if (args.FirstOrDefault() == "switchroom-test")   // test: switchroom-test <port> [seconds]: the Switch room alone, for two emulators started by hand
+        if (args.FirstOrDefault() is "switchroom-test" or "3dsroom-test")   // test: switchroom-test <port> [seconds]: the room alone, for two emulators started by hand (password: oasis)
         {
-            using var room = new SwitchRoom(int.Parse(args[1]), "oasis"); var end = DateTime.UtcNow.AddSeconds(args.Length > 2 ? int.Parse(args[2]) : 600); string was = "";
-            while (DateTime.UtcNow < end) { Thread.Sleep(1000); var now = $"in {room.Count}, games [{string.Join(", ", room.Games)}], meeting {room.LdnNo}, playing {room.ProxyNo}"; if (now != was) Console.WriteLine($"{DateTime.Now:HH:mm:ss} {now}"); was = now; }
+            using IWirelessRoom room = args[0] == "3dsroom-test" ? new ThreeDsRoom(int.Parse(args[1]), "oasis") : new SwitchRoom(int.Parse(args[1]), "oasis"); var end = DateTime.UtcNow.AddSeconds(args.Length > 2 ? int.Parse(args[2]) : 600); string was = "";
+            while (DateTime.UtcNow < end) { Thread.Sleep(1000); var now = $"in {room.Count}, games [{string.Join(", ", room.Games)}]"; if (now != was) Console.WriteLine(was = now); }
             return 0;
         }
         if (args.FirstOrDefault() == "wiipads-test") return WiiPads.Test(args);   // test: which controller each Wii game gets, and reading a disc's number out of each kind of file
