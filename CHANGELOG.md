@@ -1,5 +1,81 @@
 # What's new · وش الجديد
 
+## 0.33.0
+
+<div dir="rtl" align="right">
+
+### العربية
+
+لـ**ويندوز** و**لينكس**.
+
+**✨ الجديد**
+- «العب مع صاحبك»: تعزم صاحبك من قائمة الأصدقاء، وكل واحد يلعب من جهازه بدون ما تكتبون كود
+- قائمة أصدقاء باسم مستخدم: تشوف مين متصل ومين يلعب، وتسجل الدخول من جوالك أو بيد التحكم
+- كل واحد من جهازه: NES و SNES و Sega Genesis و Master System و Nintendo 64 و GameCube و Wii، وألعاب Switch و 3DS و PSP و DS اللي فيها لعب محلي لاسلكي. ألعاب DS تحتاج تكونون في نفس البيت أو قريبين مرة
+- «على شاشتي»: باقي الأجهزة المنزلية، مثل PlayStation 2 و Wii U، تلعبها مع صاحبك من شاشة جهازك، وهو يشوفها عنده ويلعب بيد التحكم حقته
+- أكثر من صاحب: تعزم إلى ثلاثة في نفس اللعبة، ومعكم لاعبين جنبكم، على حسب اللعبة كم تتحمل
+- الإعدادات فيها خانة «الأونلاين»: حسابك، وفحص الاتصال، وثلاث أشكال تختار منها
+- PlayStation 3 أونلاين: تسوي حساب RPCN وتسجل دخولك من خانة «الأونلاين»، بدون ما تفتح المحاكي
+- أجهزة جديدة: Atari 2600 و Atari 7800 و Arcade. ألعاب الأركيد تطلع باسمها الكامل، وإذا ناقصها ملف يقول لك وش هو ووين تحطه
+- فيديوهات الألعاب صار لها صوت، وتقدر تكتمه
+- كل ألعاب Wii تشتغل بيد التحكم حقتك: كل لعبة تاخذ اليد اللي تناسبها، وتقدر تغيرها من صفحتها
+- «الغلاف غلط؟» فيه «كل الأغلفة»: تختار الغلاف اللي تبغاه، وتقدر تكتب اسم اللعبة وتدور
+- إنجازاتك في RetroAchievements تطلع في الإعدادات، وزر تسجيل الدخول يجاوبك على طول
+
+**🔧 تحسينات**
+- الشريط اللي فوق أخف: كل زر صار تحت الشي اللي يخصه، وشعار Oasis Play يفتح قائمته
+- أشكال «منصة» و«رفوف» و«عجلة» صار لها شاشة ألعاب خاصة فيها، وحركات جديدة بين الشاشات
+- صورة من داخل اللعبة في صفحتها، تضغط عليها وتكبر
+- البرنامج كله بيد التحكم: حتى اختيار الملفات والمجلدات، والكيبورد يطلع لحاله لما تحتاج تكتب
+- الإعدادات تسألك قبل ما تضيع تغييرات ما حفظتها، و«ابدأ اللعبة من جديد» تسألك قبل
+- ذاكرة أقل، وأكثرها ينفضى لما تشتغل اللعبة
+- لينكس: أنوية RetroArch تتحدث لحالها مثل ويندوز
+
+**🐛 إصلاحات**
+- البرنامج كان ياخذ من الذاكرة أكثر وأكثر إذا خليته مفتوح ساعات
+- أغلفة وفيديوهات كانت للعبة ثانية: تنعرف وتتصلح، واللي مو متأكدين منها نسألك عنها
+- لعبتين بنفس الشكل، مثل قرصين Resident Evil 2، صار مكتوب تحت كل وحدة وش هي
+- لينكس: RetroArch كان ممكن يقفل لحاله وهو يفتح
+- ويندوز: ألعاب Wii U و PlayStation 3 اللي هي مجلد صار لها اسمها وصورتها في القائمة وأنت تلعب
+- انشال Nextendo لأن خدمته قفلت
+
+</div>
+
+### English
+
+For **Windows** and **Linux**.
+
+**✨ New**
+- "Play with a friend": invite a friend from your friends list, and each of you plays on your own PC, with no code to type
+- A friends list with a username: see who is online and who is playing; sign in with your phone or the controller
+- Each on your own PC: NES, SNES, Sega Genesis, Master System, Nintendo 64, GameCube and Wii, and the Switch, 3DS, PSP and DS games with local wireless play. DS games need you in the same home or very close
+- "On my screen": the other home consoles, such as PlayStation 2 and Wii U, played with a friend on your PC's screen: they see it on theirs and play with their own controller
+- More than one friend: invite up to three to the same game, with players beside you too, as many as the game takes
+- Settings has an "Online" page: your account, a connection check, and three looks to choose from
+- PlayStation 3 online: make your RPCN account and sign in from the "Online" page, without opening the emulator
+- New systems: Atari 2600, Atari 7800 and Arcade. Arcade games show their full names, and one that lacks a file tells you which one and where to put it
+- Games' videos have sound now, and you can mute it
+- Every Wii game works with your own controller: each game gets the one that suits it, and you can change it on its page
+- "Wrong cover?" has "All covers": pick the one you want, or type the game's name and search
+- Your RetroAchievements show in Settings, and the sign-in button answers at once
+
+**🔧 Improvements**
+- A lighter top bar: every button is under what it belongs to, and the Oasis Play logo opens its own menu
+- The Stage, Shelves and Wheel views have their own games screens, with new motion between screens
+- A picture from inside the game on its page: press it and it grows
+- The whole program with the controller: files and folders too, and the keyboard comes up by itself when you need to type
+- Settings ask before changes you have not saved are lost, and "Restart" asks first
+- Less memory, most of it given back while a game runs
+- Linux: RetroArch's cores update by themselves, as on Windows
+
+**🐛 Fixes**
+- The program took more and more memory when left open for hours
+- Covers and videos that belonged to another game: found and put right, and the ones we are not sure of are asked about
+- Two games that look the same, such as the two discs of Resident Evil 2, now say under each which one it is
+- Linux: RetroArch could close by itself while it opened
+- Windows: Wii U and PlayStation 3 games that are folders have their name and picture in the in-game menu
+- Nextendo is gone, because its service closed
+
 ## 0.32.0
 
 <div dir="rtl" align="right">

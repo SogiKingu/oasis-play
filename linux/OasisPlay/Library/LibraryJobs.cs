@@ -527,7 +527,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
         @"Setup\Install.ps1", @"Setup\SetupShell.ps1", @"Setup\Kit.ps1", @"Setup\SettingsShell.ps1", @"Setup\FoundPage.ps1", @"Setup\ArabicPatch.ps1",
         @"Setup\Backup.ps1", @"Setup\BugReport.ps1", @"Setup\CodePad.ps1", @"Setup\GameFiles.ps1", @"Setup\ImportSaves.ps1", @"Setup\PadNav.ps1",
         @"Setup\PlayMode.ps1", @"Setup\Players.ps1", @"Setup\RegionBox.ps1", @"Setup\Repair.ps1", @"Setup\Storage.ps1", @"Setup\make-pics.ps1",
-        @"Setup\make-ra-pic.ps1", @"Setup\pics\",
+        @"Setup\make-ra-pic.ps1", @"Setup\pics\", @"Setup\Open-Nextendo.ps1",
         @"GameLauncher\updater\Update-ESDE.ps1", @"GameLauncher\apply-font.ps1", @"GameLauncher\esde\", @"GameLauncher\season.ps1",
         @"GameLauncher\smart-app-control.ps1", @"GameLauncher\fit-screen.ps1", @"GameLauncher\get-game-info.ps1",
         @"GameLauncher\icons\oasis-play-admin.ico", @"GameLauncher\icons\oasis-play-day.png", @"GameLauncher\icons\oasis-play-setup.png",
