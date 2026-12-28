@@ -226,6 +226,7 @@ public static class N64Save
     public static void Give(string rom, string dir, bool host) => Give(Rom(rom), Srm(rom), dir, host);
     public static void Give(byte[] rom, string srm, string dir, bool host)
     {
+        if (File.Exists(Note)) Keep("it could not be put back");   // (never lost: this folder is emptied now)
         if (Directory.Exists(dir)) Directory.Delete(dir, true); Directory.CreateDirectory(dir); if (!host) return;
         var name = Path.Combine(dir, Name(rom));
         if (File.Exists(srm))
@@ -237,11 +238,22 @@ public static class N64Save
             int n = !Blank(b.AsSpan(PakAt + Pak, Pak)) ? 2 : !Blank(b.AsSpan(PakAt, Pak)) ? 1 : 0; if (n > 0) File.WriteAllBytes(name + ".mpk", b.AsSpan(PakAt, n * Pak).ToArray());
         }
         // (what is there now is remembered: only what the game writes goes back)
-        File.WriteAllText(Note, new JsonObject { ["srm"] = srm, ["name"] = name, ["had"] = new JsonObject(new[] { ".eep", ".sra", ".fla", ".mpk" }.Where(x => File.Exists(name + x)).Select(x => KeyValuePair.Create(x, (JsonNode?)Hash(name + x)))) }.ToJsonString());
+        File.WriteAllText(Note, new JsonObject { ["srm"] = srm, ["was"] = File.Exists(srm) ? Hash(srm) : "", ["key"] = OldSpot.Key(srm), ["name"] = name, ["had"] = new JsonObject(new[] { ".eep", ".sra", ".fla", ".mpk" }.Where(x => File.Exists(name + x)).Select(x => KeyValuePair.Create(x, (JsonNode?)Hash(name + x)))) }.ToJsonString());
         Log($"given: {(File.Exists(srm) ? string.Join(" ", Directory.GetFiles(dir).Select(Path.GetExtension)) : "none yet")}");
     }
     static string Hash(string f) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f)));
-    /// after the game: what it saved into the host's own file (the one before is kept beside these games' files)
+    /// a save of a game with a friend that is not put back: into a folder of its own beside these games' files, with the time
+    static void Keep(string why)
+    {
+        var j = JsonNode.Parse(File.ReadAllText(Note))!; string name = (string)j["name"]!, d = Path.Combine(RoomPlay.Folder, "n64-kept", $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}");
+        var l = Directory.Exists(Path.GetDirectoryName(name)) ? Directory.GetFiles(Path.GetDirectoryName(name)!) : Array.Empty<string>();
+        if (l.Length > 0) { Directory.CreateDirectory(d); foreach (var f in l) File.Copy(f, Path.Combine(d, Path.GetFileName(f)), true); Log($"{why}: kept in {d}"); }
+        File.Delete(Note);
+    }
+    /// is there a save that did not come back yet
+    public static bool Waiting => File.Exists(Note);
+    /// after the game: what it saved into the host's own file (the one before is kept beside these games' files). Also before every start of a
+    /// Nintendo 64 game, for one that was cut off (the PC went off): else it would be played on from the older save, and that one lost later
     public static void Back()
     {
         if (!File.Exists(Note)) return;
@@ -252,11 +264,13 @@ public static class N64Save
             if (got.Count > 0)
             {
                 byte[] b;
-                if (File.Exists(srm)) { b = File.ReadAllBytes(srm); if (b.Length < All) { Log("RetroArch's file is another kind: left alone"); return; } File.Copy(srm, Path.Combine(RoomPlay.Folder, "n64-before.srm"), true); }
+                // (played alone since: that save is the newer one, and stays)
+                if ((string?)j["was"] is { } was && was != (File.Exists(srm) ? Hash(srm) : "")) { Keep("the game was saved again since"); return; }
+                if (File.Exists(srm)) { b = File.ReadAllBytes(srm); if (b.Length < All) { Keep("RetroArch's file is another kind"); return; } File.Copy(srm, Path.Combine(RoomPlay.Folder, "n64-before.srm"), true); }
                 else { b = new byte[All]; Array.Fill(b, (byte)0xFF); b.AsSpan(PakAt, 4 * Pak).Clear(); }
                 void Part(string ext, int at, int len, bool turn) { if (!got.Contains(ext)) return; var p = File.ReadAllBytes(name + ext); if (p.Length < len && ext != ".mpk") { Log($"{ext}: {p.Length} bytes, left alone"); return; } if (p.Length > len && !Blank(p.AsSpan(len)) && ext != ".mpk") { Log($"{ext}: {p.Length} bytes, more than RetroArch keeps, left alone"); return; } p = p.AsSpan(0, Math.Min(len, p.Length)).ToArray(); if (turn) Turn(p); p.CopyTo(b, at); }
                 Part(".eep", 0, Eep, false); Part(".mpk", PakAt, 4 * Pak, false); Part(".sra", SraAt, Sra, true); Part(".fla", FlaAt, Fla, true);
-                Directory.CreateDirectory(Path.GetDirectoryName(srm)!); File.WriteAllBytes(srm + ".new", b); File.Move(srm + ".new", srm, true);
+                Directory.CreateDirectory(Path.GetDirectoryName(srm)!); File.WriteAllBytes(srm + ".new", b); File.Move(srm + ".new", srm, true); if ((string?)j["key"] is { } key) OldSpot.Saved(key);
             }
             Log($"back: {(got.Count > 0 ? string.Join(" ", got) : "nothing new")}"); File.Delete(Note);
         }
@@ -282,6 +296,11 @@ public static class N64Save
         var was = File.GetLastWriteTimeUtc(srm); Back(); Ok("nothing saved: the file is not touched", File.GetLastWriteTimeUtc(srm) == was && !File.Exists(Note));
         Give(rom, srm, dir, true); sra[5] ^= 0x55; File.WriteAllBytes(name + ".sra", sra); var fla = new byte[Fla]; rnd.NextBytes(fla); File.WriteAllBytes(name + ".fla", fla); Back(); var c = File.ReadAllBytes(srm);
         var w = (byte[])b.Clone(); w[SraAt + 6] ^= 0x55; Turn(fla); fla.CopyTo(w, FlaAt); Ok("only what was saved comes back", c.SequenceEqual(w)); Ok("the one before is kept", File.ReadAllBytes(Path.Combine(RoomPlay.Folder, "n64-before.srm")).SequenceEqual(b));
+        // cut off, then played alone before it could come back: the newer one stays, the other is kept. And one that never came back is not emptied away
+        var kept = Path.Combine(RoomPlay.Folder, "n64-kept"); if (Directory.Exists(kept)) Directory.Delete(kept, true); File.WriteAllBytes(srm, b); Give(rom, srm, dir, true); File.WriteAllBytes(name + ".sra", sra); var alone = (byte[])b.Clone(); alone[3] ^= 1; File.WriteAllBytes(srm, alone); Back();
+        Ok("a newer save stays, the friend game's is kept", File.ReadAllBytes(srm).SequenceEqual(alone) && Directory.GetFiles(kept, "*.sra", SearchOption.AllDirectories) is { Length: 1 } k1 && File.ReadAllBytes(k1[0]).SequenceEqual(sra) && !Waiting);
+        Directory.Delete(kept, true); Give(rom, srm, dir, true); File.WriteAllBytes(name + ".sra", sra); Give(rom, srm, dir, true); Ok("one that could not come back is kept before the next game", Directory.GetFiles(kept, "*.sra", SearchOption.AllDirectories).Length == 1); Back();
+        string st = Path.Combine(d, "a.state.auto"); File.WriteAllText(st, ""); OldSpot.Saved(OldSpot.Key(srm)); bool older = OldSpot.Is(z, st); File.SetLastWriteTimeUtc(st, DateTime.UtcNow.AddSeconds(5)); Ok("a spot from before the friend's game is not offered, a newer one is", older && !OldSpot.Is(z, st));
         File.Delete(srm); Give(rom, srm, dir, true); File.WriteAllBytes(name + ".eep", b[..Eep]); Back(); Ok("the first save of a game", File.Exists(srm) && File.ReadAllBytes(srm) is { Length: All } s1 && s1.AsSpan(0, Eep).SequenceEqual(b.AsSpan(0, Eep)));
         Give(rom, srm, dir, false); Ok("the friend's side starts with none, and nothing of it is kept", Directory.GetFiles(dir).Length == 0 && !File.Exists(Note));
         // the meeting point

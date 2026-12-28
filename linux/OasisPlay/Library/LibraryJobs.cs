@@ -150,7 +150,7 @@ public sealed partial class LibraryWindow
         // saves and its emulator's update are per game, WaitToPlay)
         bool who = false; try { who = Players.AccountsOn(); } catch { }
         if (who) blocking["who"] = Lang.Tr("اختار مين يلعب …", "Pick who is playing …");
-        SacNotice(); NewsNotice(); PadCheckNotice(); FindUpdate();
+        SacNotice(); NewsNotice(); PadCheckNotice(); FindUpdate(); Players.RpcnMove();   // (before the saves go up)
         if (OperatingSystem.IsWindows())
         {
             // the saves: the whole sync on a thread of its own (a game fetches its own first meanwhile: Setup/SaveSync.cs)

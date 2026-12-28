@@ -289,7 +289,7 @@ function global:Set-CemuUser($cemuDir, $p) {
 # ---------- online accounts per player: RPCS3's RPCN, Cemu's Pretendo
 # "shareOnline" in players.json (Settings > Players; on when missing): every player plays online with the first player's (main's) sign-ins.
 # Off: each player signs in with their own (Settings > Players > Online accounts); until they do, they play without online.
-#   RPCS3 has one sign-in for all its users (config\rpcn.yml): each player's is kept in Players\<id>\Online\rpcn.yml, put in place before their game
+#   RPCS3 has one sign-in for all its users (config\rpcn.yml): each player's is kept in Tools\sign-in\<id>\rpcn.yml (not with their saves: those are copied to the cloud), put in place before their game
 #   Cemu has one per user (its account.dat): sharing copies main's sign-in lines into the player's
 # Players\online-accounts.json: whose RPCN sign-in RPCS3 has now ("rpcs3")
 function global:Get-OnlineState($root) {
@@ -308,7 +308,9 @@ function global:Get-OnlineUser($o, $p) { if (-not $p -or $p.id -eq 'main' -or $o
 # (the setup's choice, Tools\emu-settings.json) only with a sign-in: without one RPCS3 starts the game offline. Returns: signed in
 function global:Use-Rpcs3Online($root, $user) {
   $cfg = Join-Path $root 'Emulators\RPCS3\config'; $live = Join-Path $cfg 'rpcn.yml'
-  $keep = { param($id) Join-Path $root "Players\$id\Online\rpcn.yml" }
+  # (up to 0.32 it was in the player's folder: moved, as Players.cs does)
+  $keep = { param($id) $n = Join-Path $root "Tools\sign-in\$id\rpcn.yml"; $o = Join-Path $root "Players\$id\Online\rpcn.yml"
+    if ((Test-Path -LiteralPath $o) -and -not (Test-Path -LiteralPath $n)) { New-Item -ItemType Directory -Force (Split-Path $n) | Out-Null; Move-Item -LiteralPath $o $n }; $n }
   $st = Get-OnlineState $root; $have = $(if ($st.rpcs3) { [string]$st.rpcs3 } else { 'main' })
   if ($have -ne $user) {
     if (Test-Path -LiteralPath $live) { $k = & $keep $have; New-Item -ItemType Directory -Force (Split-Path $k) | Out-Null; Copy-Item -LiteralPath $live $k -Force }

@@ -16,7 +16,9 @@ public abstract record RaRoom(bool Host, int Port, int Buffer, string Out) : Fri
     /// before RetroArch's other arguments
     public override List<string> Args(string rom, string nick) => new();
     public override Dictionary<string, string> Env(string rom) => new();
-    public override void Done(string rom) { try { File.WriteAllText(Out + ".gone", ""); } catch (Exception e) { Log(e.Message); } }
+    public override void Done(string rom) { try { File.WriteAllText(Out + ".gone", ""); } catch (Exception e) { Log(e.Message); } Saved(rom, Saves(rom)); }
+    /// the files this game saves in
+    protected virtual IEnumerable<string> Saves(string rom) => FilesIn(Setup.EmuDirs.RaSavesOf(Core)).Where(f => Path.GetFileNameWithoutExtension(f) == Path.GetFileNameWithoutExtension(rom));
     /// the files for this start, and RetroArch's lines after all the others
     public override List<string> Lines(string rom, string nick)
     {

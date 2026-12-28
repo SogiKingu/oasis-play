@@ -393,14 +393,14 @@ public static class FriendTalk
     public static void Say(string d, string en, string ar, int ms) { try { File.AppendAllText(Path.Combine(d, "say"), $"{ms}\t{en}\t{ar}\n"); } catch { } }
     /// the window: the game is to be closed (the friend is gone and the emulator did not go by itself)
     public static void Close(string d) { try { File.WriteAllText(Path.Combine(d, "close"), ""); } catch { } }
-    /// the launcher: the window's words, over the game; close: the game is to be closed
-    public static void Listen(Action? close = null)
+    /// the launcher: the window's words, over the game; close: the game is to be closed (false: not running yet, asked again)
+    public static void Listen(Func<bool>? close = null)
     {
         if (Dir is not { } d) return; int done = 0; var f = Path.Combine(d, "say");
         var t = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         t.Tick += (_, _) =>
         {
-            try { if (close != null && File.Exists(Path.Combine(d, "close"))) { File.Delete(Path.Combine(d, "close")); close(); } } catch { }
+            try { if (close != null && File.Exists(Path.Combine(d, "close")) && close()) File.Delete(Path.Combine(d, "close")); } catch { }
             try { if (!File.Exists(f)) return; var l = File.ReadAllLines(f); for (; done < l.Length; done++) { var p = l[done].Split('\t'); if (p.Length == 3 && int.TryParse(p[0], out var ms)) Pickers.Notice(p[1], p[2], Math.Clamp(ms, 1000, 30000)); } }
             catch { }
         };

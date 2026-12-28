@@ -36,13 +36,20 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#else
+#include <elf.h>
+#include <link.h>
+#include <netinet/in.h>
+#include <sys/mman.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #endif
 
 namespace
 {
-#ifdef _WIN32
 // The friend reaches the room through our own tunnel, from this same PC. Dolphin opens it to every network, and Windows then asks the
 // player about its firewall: here it is opened to this PC only, so there is nothing to ask and nothing open to others.
+#ifdef _WIN32
 int WSAAPI BindHere(SOCKET s, const sockaddr* a, int n)
 {
   sockaddr_in here;
@@ -65,6 +72,52 @@ bool KeepRoomHere()
   }
   return false;
 }
+#else
+int BindHere(int s, const sockaddr* a, socklen_t n)
+{
+  sockaddr_in here;
+  if (a && a->sa_family == AF_INET && n >= sizeof here) { std::memcpy(&here, a, sizeof here); if (here.sin_addr.s_addr == INADDR_ANY) here.sin_addr.s_addr = htonl(INADDR_LOOPBACK); return ::bind(s, reinterpret_cast<sockaddr*>(&here), sizeof here); }
+  return ::bind(s, a, n);
+}
+// (the program's own table of functions: its line for bind)
+bool KeepRoomHere()
+{
+  return dl_iterate_phdr([](dl_phdr_info* p, size_t, void*) -> int {
+    // (the first one is the program itself)
+    const auto base = p->dlpi_addr; const ElfW(Dyn)* d = nullptr; const ElfW(Phdr)* ro = nullptr;
+    for (int i = 0; i < p->dlpi_phnum; i++) { if (p->dlpi_phdr[i].p_type == PT_DYNAMIC) d = reinterpret_cast<const ElfW(Dyn)*>(base + p->dlpi_phdr[i].p_vaddr); if (p->dlpi_phdr[i].p_type == PT_GNU_RELRO) ro = &p->dlpi_phdr[i]; }
+    if (!d) return -1;
+    const auto at = [base](ElfW(Addr) x) { return x < base ? x + base : x; };
+    ElfW(Addr) sym = 0, str = 0, jmp = 0, rela = 0; size_t jmpn = 0, relan = 0;
+    for (; d->d_tag != DT_NULL; d++)
+      switch (d->d_tag)
+      {
+      case DT_SYMTAB: sym = at(d->d_un.d_ptr); break;
+      case DT_STRTAB: str = at(d->d_un.d_ptr); break;
+      case DT_JMPREL: jmp = at(d->d_un.d_ptr); break;
+      case DT_PLTRELSZ: jmpn = d->d_un.d_val; break;
+      case DT_RELA: rela = at(d->d_un.d_ptr); break;
+      case DT_RELASZ: relan = d->d_un.d_val; break;
+      }
+    if (!sym || !str) return -1;
+    bool done = false;
+    const auto look = [&](ElfW(Addr) t, size_t size) {
+      if (!t) return;
+      for (auto* r = reinterpret_cast<const ElfW(Rela)*>(t); size >= sizeof *r; r++, size -= sizeof *r)
+      {
+        const auto type = ELF64_R_TYPE(r->r_info); if (type != R_X86_64_JUMP_SLOT && type != R_X86_64_GLOB_DAT) continue;
+        const auto& s = reinterpret_cast<const ElfW(Sym)*>(sym)[ELF64_R_SYM(r->r_info)]; if (std::strcmp(reinterpret_cast<const char*>(str) + s.st_name, "bind") != 0) continue;
+        const auto slot = base + r->r_offset; const size_t page = sysconf(_SC_PAGESIZE); auto* pg = reinterpret_cast<void*>(slot & ~(page - 1));
+        if (mprotect(pg, page, PROT_READ | PROT_WRITE) != 0) continue;
+        *reinterpret_cast<ElfW(Addr)*>(slot) = reinterpret_cast<ElfW(Addr)>(&BindHere); done = true;
+        // (read only again where it was)
+        if (ro && slot >= base + ro->p_vaddr && slot < base + ro->p_vaddr + ro->p_memsz) mprotect(pg, page, PROT_READ);
+      }
+    };
+    look(jmp, jmpn); look(rela, relan);
+    return done ? 1 : -1;
+  }, nullptr) == 1;
+}
 #endif
 
 bool Is(const QObject* o, const char* cls) { return o && !std::strcmp(o->metaObject()->className(), cls); }
@@ -81,15 +134,13 @@ public:
     clock.start(); qApp->installEventFilter(this);
     connect(&timer, &QTimer::timeout, this, &NetPlay::Tick); timer.start(100);
     Say("loaded");
-#ifdef _WIN32
-    if (Env("OASIS_NETPLAY_HERE") == u"1") Say(KeepRoomHere() ? "room on this pc only" : "room open to the network");
-#endif
+    if (Env("OASIS_NETPLAY_HERE") == u"1") { bare = !KeepRoomHere(); Say(bare ? "room open to the network" : "room on this pc only"); }
   }
 
 private:
   enum Step { Start, Room, Playing, Done };
   Step step = Start; const QString stop = Env("OASIS_NETPLAY_OUT") + QStringLiteral(".stop"), hold = Env("OASIS_NETPLAY_OUT") + QStringLiteral(".pause");
-  bool host; int players, seen = 0; qint64 tried = -100000, odd = 0, left = -1, shut = -1, begun = -1; bool busy = false, given = false, stopped = false, closing = false, held = false; QString last;
+  bool host; int players, seen = 0; qint64 tried = -100000, odd = 0, left = -1, shut = -1, begun = -1; bool busy = false, given = false, stopped = false, closing = false, held = false, bare = false; QString last;
   QElapsedTimer clock; QTimer timer;
 
   void Say(const QString& s)
@@ -177,6 +228,7 @@ private:
 
   void Tick()
   {
+    if (bare && host && step == Start) { End("failed the room would be open to the network", 1); return; }
     if (busy) return;   // (a message box of Dolphin's runs its own loop inside a step)
     // the game in front, also when another window came there while the room was looked for (Dolphin has none to show until then)
     if (begun >= 0 && clock.elapsed() - begun > 300)

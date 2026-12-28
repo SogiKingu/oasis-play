@@ -126,7 +126,7 @@ public sealed class PspRoom : IDisposable
                 break;
             case 2:   // a call
             {
-                Line? l = null; for (int t = 0; t < Wait && !stop && (l = Of(listens, they)) == null; t += 20) Thread.Sleep(20);
+                Line? l = null; for (long t = Environment.TickCount64; Environment.TickCount64 - t < Wait && !stop && (l = Of(listens, they)) == null;) Thread.Sleep(20);   // (by the clock: a sleep of 20 is 31 on Windows)
                 if (l == null) { line.Dispose(); return; }
                 var key = me + they; Put(calls, key, line);
                 try { l.Send(Who(h.AsSpan(4), h.AsSpan(12)), true); if (line.Taken.Wait(Wait)) Talk(s, line); }

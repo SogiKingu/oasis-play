@@ -224,9 +224,11 @@ public sealed partial class LibraryWindow
             () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (scr == m) ScreenOver(m, "shell"); }));
     }
     /// the friend is gone: Dolphin's add-on closes it by itself; when it does not, this program does after six seconds. The others: now
-    void RoomClose(bool itself)
+    void RoomClose(bool itself, int again = 0)
     {
-        if (running is not { } p || p.Id == Environment.ProcessId) return; var talk = friendTalk;
+        if (running is not { } p) return; var talk = friendTalk;
+        // (the emulator is about to start: once it is there)
+        if (p.Id == Environment.ProcessId) { if (again < 60) DispatcherTimer.RunOnce(() => RoomClose(itself, again + 1), TimeSpan.FromMilliseconds(500)); return; }
         DispatcherTimer.RunOnce(() =>
         {
             try

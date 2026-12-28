@@ -88,7 +88,7 @@ public sealed record AzaharRoom(bool Host, int Port, int Buffer, string Out, str
         if (OperatingSystem.IsLinux()) e["QT_QPA_PLATFORM"] = "xcb";   // (our menu is an X11 window: it stays over the game)
         return e;
     }
-    public override void Done(string rom) { try { File.WriteAllText(Out + ".gone", ""); } catch (Exception e) { Log(e.Message); } Back(); }
+    public override void Done(string rom) { try { File.WriteAllText(Out + ".gone", ""); } catch (Exception e) { Log(e.Message); } Back(); Saved(rom, FilesIn(Path.Combine(Core, "sdmc", "Nintendo 3DS")).Where(f => f.Replace('\\', '/').Contains("/data/"))); }
 
     // ---------------- the console's name, which the games show to the friend: one still called as Azahar calls every console is called as the
     // player is among friends, for this game only

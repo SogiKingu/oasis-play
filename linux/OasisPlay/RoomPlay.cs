@@ -35,7 +35,11 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
     public string Stop => Out + ".stop"; public string Up => Out + ".up";
     public bool Stopped => File.Exists(Stop);
     /// the emulator is being started now (after the questions before a game, if there were any)
-    public void Going() { try { File.WriteAllText(Up, ""); } catch (Exception e) { Log(e.Message); } }
+    public void Going() { began = DateTime.UtcNow; try { File.WriteAllText(Up, ""); } catch (Exception e) { Log(e.Message); } }
+    DateTime began = DateTime.MaxValue;
+    /// after the game, when one of these saves was written in it: see OldSpot
+    protected void Saved(string rom, IEnumerable<string> files) { try { if (files.Any(f => File.GetLastWriteTimeUtc(f) >= began)) OldSpot.Saved(OldSpot.Key(rom)); } catch (Exception e) { Log(e.Message); } }
+    protected static IEnumerable<string> FilesIn(string dir) => Directory.Exists(dir) ? Directory.EnumerateFiles(dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }) : Array.Empty<string>();
     /// our menu is open over the game. Never frozen: the friend's side would give it up
     public virtual void Hold(bool on) { }
     /// before the start, after the players and the game's settings: pad: the controller's path as SDL says it; res: the game's own resolution
@@ -48,6 +52,21 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
     public virtual List<string> Lines(string rom, string nick) => new();
     /// the emulator is gone
     public virtual void Done(string rom) { }
+}
+
+/// "Continue where you left off?" goes back to the last game played alone. When the game was saved with a friend after that, going back would
+/// undo it (and the next save go over it), so that older spot is not offered. It is not deleted: only the time is written down here
+public static class OldSpot
+{
+    static string At => Path.Combine(RoomPlay.Folder, "old-spots.json");
+    static JsonObject All() { try { if (File.Exists(At)) return JsonNode.Parse(File.ReadAllText(At)) as JsonObject ?? new(); } catch (Exception e) { Ui.Log("old spots: " + e.Message); } return new(); }
+    /// this player's game
+    public static string Key(string rom) => Players.Current().id + "|" + Path.GetFileNameWithoutExtension(rom);
+    public static void Saved(string key)
+    {
+        try { var j = All(); j[key] = DateTime.UtcNow.ToString("o"); File.WriteAllText(At, j.ToJsonString()); Ui.Log("saved with a friend: the older spot is not offered"); } catch (Exception e) { Ui.Log("old spots: " + e.Message); }
+    }
+    public static bool Is(string rom, string state) => (string?)All()[Key(rom)] is { } s && DateTime.TryParse(s, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) && File.GetLastWriteTimeUtc(state) < t;
 }
 
 /// one game with friends, each on their own PC, either side. Everything it tells comes on the UI thread

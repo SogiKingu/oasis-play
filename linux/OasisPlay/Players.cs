@@ -358,7 +358,7 @@ public static class Players
     // ---------- online accounts per player (like Windows, players.ps1): RPCS3's RPCN, Cemu's Pretendo
     // ShareOnline (players.json "shareOnline", on when missing): every player plays online with the first player's (main's) sign-ins.
     // Off: each player signs in with their own (Settings > Players > Online accounts); until they do, they play without online.
-    //   RPCS3 has one sign-in for all its users (rpcn.yml): each player's is kept in <root>/Players/<id>/Online/rpcn.yml, put in place before their game
+    //   RPCS3 has one sign-in for all its users (rpcn.yml): each player's is kept in <root>/Tools/sign-in/<id>/rpcn.yml (not with their saves: those are copied to the cloud), put in place before their game
     //   Cemu has one per user (its account.dat): sharing copies main's sign-in lines into the player's
     // <root>/Players/online-accounts.json: whose RPCN sign-in RPCS3 has now ("rpcs3")
     public static bool ShareOnline = true;
@@ -373,7 +373,15 @@ public static class Players
     /// whose sign-ins this player plays online with: main's (the first player, or sharing on), or their own
     public static string OnlineUser(Player? p) => p == null || p.id == "main" || ShareOnline ? "main" : p.id;
 
-    static string RpcnKept(string id) => Path.Combine(Paths.Root, "Players", id, "Online", "rpcn.yml");
+    static string RpcnKept(string id)
+    {
+        var d = Path.Combine(Paths.Root, "Tools", "sign-in", id); var old = Path.Combine(Paths.Root, "Players", id, "Online");
+        // (up to 0.32 it was in the player's folder, and went to the cloud with their saves)
+        foreach (var n in new[] { "rpcn.yml", "rpcn-new.yml" }) try { var o = Path.Combine(old, n); if (!File.Exists(o)) continue; Directory.CreateDirectory(d); if (File.Exists(Path.Combine(d, n))) File.Delete(o); else File.Move(o, Path.Combine(d, n)); if (!Directory.EnumerateFileSystemEntries(old).Any()) Directory.Delete(old); } catch (Exception e) { Ui.Log("sign-in: " + e.Message); }
+        return Path.Combine(d, "rpcn.yml");
+    }
+    /// at the program's start: the sign-ins out of the players' folders
+    public static void RpcnMove() { try { var p = Path.Combine(Paths.Root, "Players"); if (Directory.Exists(p)) foreach (var d in Directory.GetDirectories(p)) RpcnKept(Path.GetFileName(d)); } catch (Exception e) { Ui.Log("sign-in: " + e.Message); } }
     static bool RpcnSigned(string f) => File.Exists(f) && System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"(?m)^NPID:[ \t]*""?[^""\s]");
     /// RPCS3: the sign-in of this user in rpcn.yml (the one there goes back to its owner first); none yet = an empty one. RPCN stays on
     /// (the setup's choice, Tools/emu-settings.json) only with a sign-in: without one RPCS3 starts the game offline. Returns: signed in

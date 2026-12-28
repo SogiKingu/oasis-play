@@ -19,6 +19,7 @@ public sealed record AdhocRoom(bool Host, int Port, int Buffer, string Out) : Ra
 {
     protected override string More => "psp";
     protected override string Core => "PPSSPP";
+    protected override IEnumerable<string> Saves(string rom) => FilesIn(Path.Combine(Setup.EmuDirs.RaSavesOf(Core), "PSP", "SAVEDATA"));
     public override string Dir => Path.Combine(RoomPlay.Folder, "psp");
     string Sys => Path.Combine(Dir, "system");
     void Clear() { try { if (Directory.Exists(Sys)) Directory.Delete(Sys, true); } catch (Exception e) { Log(e.Message); } }

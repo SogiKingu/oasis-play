@@ -300,12 +300,13 @@ public class GameSession
         if (!On("resume", true) || On("hardcore", false)) return null;
         if (emuName != "retroarch") return (string?)ResumeMap()[ResumeKey] is { } f && File.Exists(f) ? f : null;
         var d = StatesDir(Path.Combine(Setup.EmuDirs.Ra, "states")); var name = Path.GetFileNameWithoutExtension(rom) + ".state.auto";
-        return Directory.Exists(d) ? Directory.EnumerateFiles(d, "*.state.auto", Deep).FirstOrDefault(x => Path.GetFileName(x) == name) : null;   // (compared, not searched for: a name can have [ ] or *)
+        return Directory.Exists(d) ? Directory.EnumerateFiles(d, "*.state.auto", Deep).FirstOrDefault(x => Path.GetFileName(x) == name && !OldSpot.Is(rom, x)) : null;   // (compared, not searched for: a name can have [ ] or *)
     }
     FriendWant? want;   // (a game with a friend, picked in the games window: Online.cs)
     void Continue()
     {
-        want ??= FriendTalk.Want(); FriendTalk.Listen(() => { if (emu.Running) { Ui.Log("the friend is gone: closing the game"); menu?.Close(); Shut(); } }); if (want != null) { resumeNow = false; Online(); return; }   // (the host's game is the one both play)
+        want ??= FriendTalk.Want(); FriendTalk.Listen(() => { if (!emu.Running) return false; Ui.Log("the friend is gone: closing the game"); menu?.Close(); Shut(); return true; }); if (want != null) { resumeNow = false; Online(); return; }   // (the host's game is the one both play)
+        if (emuName == "retroarch" && core == "mupen64plus_next") N64Save.Back();   // (a game with a friend that was cut off: its save)
         string? spot = null; try { spot = Spot(); } catch (Exception x) { Ui.Log("resume: " + x.Message); }
         if (spot == null) { Online(); return; }
         Pickers.PickVersion(new() { ("", "Continue", "كمّل من وين وقفت"), ("", "Start over", "ابدأ من جديد") }, i =>
@@ -463,6 +464,7 @@ public class GameSession
         FpsCounter.Set(own.GetValueOrDefault("fps")); emu.ApplySettings(own);
         Slot = slotAt = 1;   // every emulator starts on its first slot, after a restart for cheats or settings too
         DiscNames.Fix(rom);   // (a .cue from Windows that names its .bin in other letters: DiscNames.cs)
+        if (Net is { Stopped: true }) { Ui.Log("the friend left before the start"); weClosed = true; return; }   // (nothing runs: Tick ends it)
         emu.Start(Slot, resume);
     }
 

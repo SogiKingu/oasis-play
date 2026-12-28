@@ -1065,6 +1065,7 @@ public sealed class WinGame
         var extra = new List<string>(); int result = 0; string? playerState = null;
         if (resumeState != "" && File.Exists(resumeState)) extra = Emu == "dolphin" ? new() { "-s", resumeState } : new() { "-statefile", resumeState };
 
+        if (Emu == "retroarch" && Core == "mupen64plus_next" && !DryRun) await Task.Run(N64Save.Back);   // (a game with a friend that was cut off: its save)
         // ---------- continue where you left off (RetroArch, DuckStation and PCSX2 keep the spot when the game is closed)
         var resumeFile = Path.Combine(here, @"runtime\resume.json");
         JsonObject resumeMap = new(); try { if (File.Exists(resumeFile)) resumeMap = JsonNode.Parse(File.ReadAllText(resumeFile)) as JsonObject ?? new(); } catch { }
@@ -1073,7 +1074,7 @@ public sealed class WinGame
         bool canResume = false;
         if (resumeState == "")
         {
-            if (Emu == "retroarch") { var b = Path.GetFileNameWithoutExtension(Rom); try { canResume = Directory.Exists(raStates) && Directory.EnumerateFiles(raStates, b + ".state.auto", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchType = MatchType.Win32 }).Any(); } catch { } }
+            if (Emu == "retroarch") { var b = Path.GetFileNameWithoutExtension(Rom); try { canResume = Directory.Exists(raStates) && Directory.EnumerateFiles(raStates, b + ".state.auto", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchType = MatchType.Win32 }).Any(f => !OldSpot.Is(Rom, f)); } catch { } }
             else if (Emu == "duckstation") canResume = Prop(resumeMap, resumeKey) != null;
             else if (Emu == "pcsx2") canResume = Prop(resumeMap, pcsx2Key) is { } rp && File.Exists(rp.ToString());
         }
@@ -1156,9 +1157,10 @@ public sealed class WinGame
             var room = Emu == Room?.Emu ? Room : null;
             if (room == null && Emu == "lichii" && !DryRun) LichiiRoom.Back();   // (a game with a friend that was cut off: Lichii gets its own back)
             if (room != null) { if (!DryRun) await Task.Run(() => room.Prepare(Rom, Pads.LeaderPad() is { } mine ? Pads.PathOf(mine) : "", gsMine.GetValueOrDefault("res", ""))); if (room.Dir == "") args0 = room.Args(Rom, Friend!.Me); }
+            if (room is { Stopped: true } && !DryRun) { Log("the friend left before the start"); await Task.Run(() => room.Done(Rom)); break; }
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, Arguments = string.Join(' ', args0.Select(Quote)), UseShellExecute = false };
             if (room != null) { foreach (var (k, x) in room.Env(Rom)) psi.Environment[k] = x; room.Going(); }
-            Log($"Run: {exe} {Regex.Replace(psi.Arguments, @"(-C 127\.0\.0\.1\|\d+\|)\S+", "$1(not written)")}");   // (a friend's game: its session is the way in, not for a log)
+            Log($"Run: {exe} {Regex.Replace(psi.Arguments, @"(-C 127\.0\.0\.1\|\d+\||ws://\S+?\?)\S+", "$1(not written)")}");   // (a friend's game: its session is the way in, not for a log)
             if (!DryRun && !File.Exists(exe))
             {
                 Log("emulator not found: " + exe);
