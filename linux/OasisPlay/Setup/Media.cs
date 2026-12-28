@@ -341,7 +341,12 @@ public static class Media
             foreach (var (from, to) in Types.Where(t => t.Item2 != "covers")) if (GetPicture(LibretroUrl(best, from), Path.Combine(dir, to + ".png"))) got.Add(to);
             return (got, best.name, failed);
         }
-        foreach (var (from, to) in Types) if (all4.Any(p => GetPicture(LibretroUrl(p, from), Path.Combine(dir, to + ".png")))) got.Add(to);
+        foreach (var (from, to) in Types)
+            foreach (var p in all4)
+            {
+                var r = Fetch(LibretroUrl(p, from), Path.Combine(dir, to + ".png")); if (r == true) { got.Add(to); break; }
+                if (r == null) return (got, best.name, true);   // (no answer: not "it has none", and the rest would not come either)
+            }
         return (got, best.name, failed);
     }
 }

@@ -701,10 +701,10 @@ public static class GameList
     /// one game's pictures from LaunchBox, only from its own system (the kinds in need), into a folder of their own (<dir>/<kind><type>),
     /// looked for by these names. say(en, ar): what it is doing. Returns the kinds it got, what it was found as ("" none), and whether
     /// the database could not be had (no internet). exact: only the same name, not one that starts the same (OldCovers)
-    public static (List<string> got, string found, bool failed) OneGamePictures(string sys, IEnumerable<string> names, IEnumerable<string> need, string dir, Action<string, string>? say = null, bool exact = false)
+    public static (List<string> got, string found, bool failed) OneGamePictures(string sys, IEnumerable<string> names, IEnumerable<string> need, string dir, Action<string, string>? say = null, bool exact = false, int days = 7)
     {
         var got = new List<string>(); var pls = Platforms.GetValueOrDefault(sys); if (pls == null) return (got, "", false);
-        try { LbIndex.Make(say); } catch (Exception x) { Ui.Log("pictures: LaunchBox: " + x.Message); return (got, "", true); }
+        try { LbIndex.Make(say, days); } catch (Exception x) { Ui.Log("pictures: LaunchBox: " + x.Message); return (got, "", true); }
         say?.Invoke("Looking for the game in the database", "جاري البحث عن اللعبة في قاعدة المعلومات");
         var index = new LbIndex.Names(sys); if ((exact ? index.Exact(names) ?? index.Also(names) : index.Find(names)) is not { } hit) return (got, "", false);
         Directory.CreateDirectory(dir); bool failed = false;

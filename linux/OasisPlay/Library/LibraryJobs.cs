@@ -198,7 +198,7 @@ public sealed partial class LibraryWindow
         }
         try { lock (Setup.GameList.Gate) Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played
         blocking.TryRemove("who", out _); Read();
-        OasisPlay.Start.After(); Timing.Mark("jobs: all done"); if (!FakeJob("bios")) MoreBios(); if (!FakeJob("videos")) OldVideos(); if (!FakeJob("covers")) OldCovers();
+        OasisPlay.Start.After(); Timing.Mark("jobs: all done"); if (!FakeJob("bios")) MoreBios(); if (!FakeJob("videos")) OldVideos(); if (!FakeJob("covers")) OldCovers(); NewCovers(6);
     }
     /// once: the wrong covers left from before 0.27.3 put right behind the games (Setup/OldCovers.cs); it waits while a game is played
     void OldCovers() => new Thread(() =>
@@ -217,6 +217,30 @@ public sealed partial class LibraryWindow
         }
         catch (Exception e) { Ui.Log("old covers: " + e.Message); }
     }) { IsBackground = true, Name = "old covers", Priority = ThreadPriority.BelowNormal }.Start();
+    int coversAsked;   // (0: not looking, 1: looking, 2: asked again meanwhile: once more after it)
+    /// the covers of games that have none (Setup/NewCovers.cs): after the start's jobs, a save that added a system, and «دوّر على ألعاب
+    /// جديدة». It waits while a game is played or the install steps run; what came shows by itself, and a notice says how many
+    void NewCovers(int after)
+    {
+        if (FakeJob("covers") || Interlocked.Exchange(ref coversAsked, 2) != 0) return;
+        new Thread(() =>
+        {
+            bool closed = false; Dispatcher.UIThread.Post(() => Closed += (_, _) => closed = true);
+            bool Wait() { while (!closed && (running != null || Starting || Setup.SaveJob.FullRunning)) Thread.Sleep(1000); return !closed; }
+            var shown = DateTime.Now; void Show() { shown = DateTime.Now; Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); }); }
+            try
+            {
+                for (int i = 0; i < after && !closed; i++) Thread.Sleep(1000);
+                int n = 0;
+                do { Interlocked.Exchange(ref coversAsked, 1); if (!Wait()) return; n += Setup.NewCovers.Run(Ui.Log, Wait, () => { if ((DateTime.Now - shown).TotalSeconds > 6) Show(); }); }
+                while (Interlocked.CompareExchange(ref coversAsked, 0, 1) != 1);
+                if (n == 0 || closed) return;
+                Show(); var c = Lang.Num(n, "غلاف واحد", "غلافين", "أغلفة", "غلاف", "cover", "covers");
+                Notify(Lang.Tr($"نزّلنا {c} لألعاب ما كان لها غلاف", $"Downloaded {c} for games that had none"), ms: 6000);
+            }
+            catch (Exception e) { Interlocked.Exchange(ref coversAsked, 0); Ui.Log("new covers: " + e.Message); }
+        }) { IsBackground = true, Name = "new covers", Priority = ThreadPriority.BelowNormal }.Start();
+    }
     /// once after the update: the BIOS files the program used before has and are not here (Setup/BiosImport.cs), and later what a new
     /// version's new system needs out of BIOS/Other; it waits while a game is played, and says what came
     void MoreBios() => new Thread(() =>
@@ -447,7 +471,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
                 if (st == "ready" && Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") is "now" or "close")
                     Dispatcher.UIThread.Post(() => { if (Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") == "now") UpdateNow(); else Close(); });
             }) { IsBackground = true, Name = "Oasis Play update", Priority = ThreadPriority.BelowNormal }.Start();
-        Timing.Mark("jobs: all done"); if (!Fake("bios")) MoreBios(); if (!Fake("videos")) OldVideos(); if (!Fake("covers")) OldCovers();
+        Timing.Mark("jobs: all done"); if (!Fake("bios")) MoreBios(); if (!Fake("videos")) OldVideos(); if (!Fake("covers")) OldCovers(); NewCovers(6);
     }
 
     /// Update-Emulators.ps1 -GuardOnly, hidden: every game waits while it rewrites the emulators' settings (its status line says what)

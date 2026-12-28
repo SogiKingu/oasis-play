@@ -170,7 +170,8 @@ public static class CoverFind
 
     /// this cover for this game: the cover, and that game's own screenshot and title screen, in place of what it has (kept in Backup). false:
     /// no internet, nothing changed. A kind that game has no picture of: what is there stays when keepOthers, else it goes
-    public static bool Put(string sys, string rel, Choice c, bool keepOthers = false)
+    /// missing: only the kinds the game has no picture of (NewCovers.cs)
+    public static bool Put(string sys, string rel, Choice c, bool keepOthers = false, bool missing = false)
     {
         var tmp = Path.Combine(Path.GetTempPath(), "oasis-pictures-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(tmp);
         try
@@ -179,12 +180,14 @@ public static class CoverFind
             File.Copy(pic, Path.Combine(tmp, "covers" + Type(pic))); var kinds = new List<string> { "covers" };
             foreach (var (kind, urls) in new[] { ("screenshots", c.Shots), ("titlescreens", c.Titles) })
             {
+                if (missing && CoverFix.Has(sys, rel, kind)) continue;
                 bool got = false, failed = false;
                 foreach (var u in urls.Take(6)) { var r = Media.FetchUrl(u, Path.Combine(tmp, kind + ".new")); if (r == true) { got = true; break; } failed |= r == null; }
                 if (got) { var f = Path.Combine(tmp, kind + ".new"); File.Move(f, Path.Combine(tmp, kind + Type(f))); }
                 if (got || !keepOthers && !failed) kinds.Add(kind);
             }
-            CoverFix.Swap(sys, rel, kinds, tmp); Ui.Log($"cover: {sys}/{rel}: now \"{c.Name}\" {c.Cover}"); return true;
+            lock (CoverFix.Gate) { if (missing) kinds.RemoveAll(k => CoverFix.Has(sys, rel, k)); CoverFix.Swap(sys, rel, kinds, tmp); }
+            Ui.Log($"cover: {sys}/{rel}: now \"{c.Name}\" {c.Cover}"); return true;
         }
         finally { try { Directory.Delete(tmp, true); } catch { } }
     }

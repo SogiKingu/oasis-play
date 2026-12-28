@@ -38,8 +38,15 @@ public static class CoverFix
     }
 
     /// the pictures looked for again and put in place of the old ones. say(en, ar): what it is doing
-    public static Result Again(string sys, string rel, Action<string, string>? say = null)
+    public static Result Again(string sys, string rel, Action<string, string>? say = null) => Look(sys, rel, say, false);
+    /// a game with no cover: looked for the same way, and only the kinds it has no picture of are put in (NewCovers.cs). The game database is
+    /// not downloaded again for it while the one here is not older than a month and a half
+    public static Result Missing(string sys, string rel) => Look(sys, rel, null, true);
+    /// is there a picture of this kind for the game (a real one, not a failed download)
+    internal static bool Has(string sys, string rel, string kind) => Media.HasPicture(Path.Combine(MediaDir, sys, kind, Path.GetDirectoryName(rel) ?? ""), Path.GetFileNameWithoutExtension(rel));
+    static Result Look(string sys, string rel, Action<string, string>? say, bool missing)
     {
+        int days = missing ? 45 : 7;
         var leaf = Path.GetFileName(rel);
         string? listName = null;
         try { listName = (string?)XDocument.Load(Path.Combine(EsData, "gamelists", sys, "gamelist.xml")).Root!.Elements("game").FirstOrDefault(e => ((string?)e.Element("path") ?? "").TrimStart('.', '/') == rel)?.Element("name"); } catch { }
@@ -56,19 +63,25 @@ public static class CoverFix
                 Dictionary<string, List<(string repo, string name)>>? index = null; bool no = false; if (Media.HasLibrary(sys)) (index, no) = Media.Library(sys);
                 if (!no && GameList.Platforms.ContainsKey(sys) && CoverFind.AskLaunchBox(names, index))
                 {
-                    LbIndex.Make(say); var to = CoverFind.Right(names, index, new LbIndex.Names(sys));
-                    if (to.Count > 0 && to[0].Class != "") foreach (var c in CoverFind.Cleanest(to).Take(4)) if (CoverFind.Put(sys, rel, c)) return new(new() { "covers" }, c.Name, false, null);
+                    LbIndex.Make(say, days); var to = CoverFind.Right(names, index, new LbIndex.Names(sys));
+                    if (to.Count > 0 && to[0].Class != "") foreach (var c in CoverFind.Cleanest(to).Take(4)) if (CoverFind.Put(sys, rel, c, missing: missing)) return new(new() { "covers" }, c.Name, false, null);
                 }
             }
             catch (Exception x) { Ui.Log($"cover fix: {sys}/{rel}: {x.Message}"); }   // (no internet: said below)
             var (got, found, failed) = Media.OneGame(sys, names, tmp);
+            if (missing && failed && got.Count == 0) return new(got, found, true, null);   // (no internet: next time, not after one more long wait)
             var need = Kinds.Where(k => !got.Contains(k)).ToList();
-            if (need.Count > 0)
+            if (need.Count > 0 && (!missing || need.Contains("covers")))
             {
-                var (more, lbFound, lbFailed) = GameList.OneGamePictures(sys, names, need, tmp, say);
+                var (more, lbFound, lbFailed) = GameList.OneGamePictures(sys, names, need, tmp, say, days: days);
                 got.AddRange(more); if (found == "" && lbFound != "") found = lbFound; failed |= lbFailed;
             }
             Ui.Log($"cover fix: {sys}/{rel}: looked for {string.Join(" / ", names)}: {(found == "" ? "nothing" : found)} ({string.Join(",", got)}){(failed ? ", a list could not be read" : "")}");
+            if (missing)
+            {
+                if (got.Count > 0) lock (Gate) Swap(sys, rel, got.Where(k => !Has(sys, rel, k)).ToList(), tmp);
+                return new(got, found, failed && !got.Contains("covers"), null);
+            }
             if (got.Count == 0 && failed) return new(got, found, true, null);   // (no internet: the old pictures stay as they are)
             say?.Invoke("Putting the pictures in", "جاري تركيب الصور");
             var moved = Swap(sys, rel, Kinds, tmp);

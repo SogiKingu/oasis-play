@@ -36,10 +36,12 @@ public static class LbIndex
     public static bool Ready => Made.StartsWith(Form + " ");
 
     /// the lists made (the database is downloaded first when it is a week old); say(en, ar): what it is doing. Throws without internet when there is nothing at all
-    public static void Make(Action<string, string>? say = null)
+    /// days: lists made not longer ago than this are good enough (the covers looked for by themselves: no big download for one new game)
+    public static void Make(Action<string, string>? say = null, int days = 7)
     {
         lock (gate)
         {
+            if (days > 7 && Ready && (DateTime.Now - File.GetLastWriteTime(Path.Combine(Dir, "made-from.txt"))).TotalDays < days) return;
             string xml;
             try { xml = GameList.LaunchBoxXml(_ => say?.Invoke("Downloading the game database (once a week, a few minutes)", "جاري تنزيل قاعدة معلومات الألعاب (مرة في الأسبوع، كم دقيقة)")); }
             catch (Exception x) when (Ready) { Ui.Log("game database: " + x.Message + "; the lists from before are used"); return; }

@@ -198,6 +198,7 @@ public sealed partial class LibraryWindow
                 int now = v.Systems.Where(LibData.Real).Sum(s => s.Games.Count), added = now - before;
                 if (others.Count == 0) { } else if (!settingsShown) SayNewSystems(others); else if (askedOn != null && ReferenceEquals(sView?.PageNow, askedOn)) sView!.AddSystems(others); else foundLater = others;   // (another page by now: said when the games are back)
                 if (added > 0 || others.Count == 0) Notify(added > 0 ? Lang.Tr($"انضافت {Lang.Games(added)}", $"Found {Lang.Games(added)} more") : Lang.Tr("ما لقيت ألعاب جديدة", "No new games found"), ms: 6000);
+                NewCovers(0);
             });
         });
     }

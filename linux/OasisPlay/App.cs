@@ -418,6 +418,7 @@ public static class Program
         if (args.FirstOrDefault() == "steamhome") { Console.WriteLine($"Steam: {Setup.SteamHome.Dir() ?? "not found"}, Home opens Steam: {Setup.SteamHome.TakesHome()}"); if (args.ElementAtOrDefault(1) == "off") Console.WriteLine(Setup.SteamHome.Release(Console.WriteLine) ?? "done"); return 0; }   // oasis-play guard: Oasis Play's settings in every emulator again, what it did printed (help for a friend)
         if (args.FirstOrDefault() == "backup") return Setup.Backup.Cli(args);   // oasis-play backup --make <zip> | --read <zip> | --restore <zip> (Settings > Backup; ES-DE closed to restore)
         if (args.FirstOrDefault() == "oldcovers") { Console.WriteLine("put right: " + Setup.OldCovers.Run(m => { Console.WriteLine(m); Ui.Log(m); }, dry: args.Contains("--dry"))); return 0; }   // oasis-play oldcovers [--dry]: the check of the covers from before 0.27.3 (OldCovers.cs)
+        if (args.FirstOrDefault() == "newcovers") { void Say(string m) { Console.WriteLine(m); Ui.Log(m); } Console.WriteLine("came: " + Setup.NewCovers.Run(Say)); return 0; }   // oasis-play newcovers: the covers of games that have none (NewCovers.cs)
         if (args.FirstOrDefault() == "covercheck")   // oasis-play covercheck [--dry]: whose picture each cover is (CoverCheck.cs), the unsure ones listed
         {
             void Say(string m) { Console.WriteLine(m); Ui.Log(m); }
