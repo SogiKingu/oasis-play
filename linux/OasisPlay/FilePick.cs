@@ -122,7 +122,7 @@ public sealed class FilePick : Border
         where = new TextBlock { FontSize = Ds.Small * u, Foreground = Ink2, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = Start }; line.Children.Add(where);
         rows = new StackPanel { Spacing = 6 * u }; Grid.SetRow(rows, 2); g.Children.Add(rows);
         Grid.SetRow(hints, 3); g.Children.Add(hints);
-        PointerWheelChanged += (_, e) => { e.Handled = true; Move(e.Delta.Y > 0 ? -1 : 1); };
+        PointerWheelChanged += (_, e) => { e.Handled = true; if (lines.Count == 0) return; top = Math.Clamp(top + (e.Delta.Y > 0 ? -2 : 2), 0, Math.Max(0, lines.Count - Shows)); sel = Math.Clamp(sel, top, Math.Min(lines.Count, top + Shows) - 1); Fill(); };   // (the list itself moves: it moved the choice, and the list only from its last line on)
         Go(start != null && Directory.Exists(start) ? start : last != null && Directory.Exists(last) ? last : null);
     }
 

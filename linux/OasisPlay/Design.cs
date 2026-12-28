@@ -321,7 +321,8 @@ public static class Ds
             var line = KeyMode ? keys ?? KeysOf(text) : text;
             foreach (var item in System.Text.RegularExpressions.Regex.Split(line.Trim(), @"\s{3,}"))
             {
-                var one = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = Hint * k * 0.3, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                var one = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = Hint * k * 0.3, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Background = Brushes.Transparent };
+                var caps = new List<(Avalonia.Controls.Control cap, string key)>();
                 int at = 0; var tint = ColorOf(ink);
                 while (at < item.Length && (item[at] is ' ' or '[' || Prompts.NameOf(item[at]) != null))
                 {
@@ -330,7 +331,7 @@ public static class Ds
                         one.Children.Add(new Avalonia.Controls.Border { MinWidth = KeyCap * k, Height = KeyCap * k, CornerRadius = new Avalonia.CornerRadius(KeyCap * k * 0.26), Padding = new Avalonia.Thickness(Hint * k * 0.45, 0),
                             Background = new SolidColorBrush(Color.FromArgb(15, tint.R, tint.G, tint.B)), BorderBrush = new SolidColorBrush(Color.FromArgb(71, tint.R, tint.G, tint.B)), BorderThickness = new Avalonia.Thickness(Math.Max(1, k)), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                             Child = new Avalonia.Controls.TextBlock { Text = item[(at + 1)..end], FontSize = Math.Max(Hint * k * 0.74, Math.Min(12, Hint * k * 0.9)), FontWeight = Medium, Foreground = ink, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, FlowDirection = Avalonia.Media.FlowDirection.LeftToRight } });
-                        at = end + 1; continue;
+                        caps.Add((one.Children[^1], item[(at + 1)..end])); at = end + 1; continue;
                     }
                     if (item[at] == '[') break;
                     if (item[at] != ' ' && Prompts.Get(Prompts.NameOf(item[at])!) is { } bmp) one.Children.Add(new Avalonia.Controls.Image { Source = Tint(bmp, tint) ?? bmp, Width = KeyCap * k, Height = KeyCap * k, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
@@ -338,6 +339,8 @@ public static class Ds
                 }
                 var word = item[at..].Trim();
                 if (word != "") one.Children.Add(new Avalonia.Controls.TextBlock { Text = word, FontSize = Hint * k, FontWeight = Medium, Foreground = ink2, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Avalonia.Thickness(Hint * k * 0.2, 0, 0, 0) });
+                // (the mouse: a click on it does what its key does; two keys, "[←] [→]": each its own. Before, "[Esc] رجوع" was only words)
+                if (caps.Count == 1) KeyButton(one, caps[0].key, one.Children[^1] as Avalonia.Controls.TextBlock, ink, ink2); else foreach (var (cap, key) in caps) KeyButton(cap, key, null, ink, ink2);
                 if (one.Children.Count > 0) row.Children.Add(one);
             }
         }
@@ -346,6 +349,19 @@ public static class Ds
         row.AttachedToVisualTree += (_, _) => KeyModeChanged += Changed;
         row.DetachedFromVisualTree += (_, _) => KeyModeChanged -= Changed;
         return row;
+    }
+    static Avalonia.Input.Key KeyNamed(string s) => s switch
+    {
+        "Enter" => Avalonia.Input.Key.Enter, "Esc" => Avalonia.Input.Key.Escape, "Backspace" => Avalonia.Input.Key.Back, "Space" => Avalonia.Input.Key.Space, "Tab" => Avalonia.Input.Key.Tab,
+        "←" => Avalonia.Input.Key.Left, "→" => Avalonia.Input.Key.Right, "↑" => Avalonia.Input.Key.Up, "↓" => Avalonia.Input.Key.Down,
+        _ => s.Length is 1 or 2 && char.IsAsciiLetterUpper(s[0]) && Enum.TryParse<Avalonia.Input.Key>(s, out var k) ? k : Avalonia.Input.Key.None
+    };
+    static void KeyButton(Avalonia.Controls.Control c, string name, Avalonia.Controls.TextBlock? word, IBrush ink, IBrush ink2)
+    {
+        bool ctrl = name.StartsWith("Ctrl+"); var key = KeyNamed(ctrl ? name[5..] : name); if (key == Avalonia.Input.Key.None) return;
+        c.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
+        if (word != null) { c.PointerEntered += (_, _) => word.Foreground = ink; c.PointerExited += (_, _) => word.Foreground = ink2; }
+        c.PointerPressed += (_, e) => { if (!e.GetCurrentPoint(c).Properties.IsLeftButtonPressed) return; e.Handled = true; MouseMoved.SendKey(c, key, ctrl ? Avalonia.Input.KeyModifiers.Control : Avalonia.Input.KeyModifiers.None); };
     }
     /// the bar: HintBarH high (times k) over the whole width, a hairline on top, the keys at the end side; note: a word at the start side
     public static Avalonia.Controls.Control Bar(string keys, bool rtl, IBrush ink, IBrush ink2, IBrush bg, IBrush line, double k, Avalonia.Controls.Control? note = null)

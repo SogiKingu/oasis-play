@@ -83,7 +83,16 @@ public sealed partial class LibraryView : Control
     public enum HitKind { System, Game, Menu, MenuPanel, PageButton, Option, Button, Chip, Top, SysGame, PageTab, OptArrow, ModOpt, ModOptArrow }
     public readonly List<(Rect box, HitKind kind, int i)> Hits = new();
     void Hit(Rect box, HitKind kind, int i) { if (box.Width > 0 && box.Height > 0) Hits.Add((box, kind, i)); if (kind == HitKind.Game && i == Game && Look != "shelves") coverNow = box; }
-    public (HitKind kind, int i)? HitAt(Point p) { for (int j = Hits.Count - 1; j >= 0; j--) if (Hits[j].box.Contains(p)) return (Hits[j].kind, Hits[j].i); return null; }
+    public (HitKind kind, int i)? HitAt(Point p) => HitOn(p) is { } h ? (h.kind, h.i) : null;
+    (Rect box, HitKind kind, int i)? HitOn(Point p)
+    {
+        // (a tile or a cover drawn on under the bar at the top or the bottom is not there for the mouse: an empty place of the bar chose it,
+        // and the window could not be moved by the bar)
+        bool bar = p.Y < Ds.TopBarH * U || p.Y > H - Ds.HintBarH * U;
+        for (int j = Hits.Count - 1; j >= 0; j--) if (Hits[j].box.Contains(p) && !(bar && Hits[j].kind is HitKind.System or HitKind.SysGame or HitKind.Game)
+            && (Hits[j].kind != HitKind.Chip || ChipsBox.Contains(p))) return Hits[j];   // (a chip moved out past the end of its strip took the click of the button beside it)
+        return null;
+    }
     /// the keyboard or the mouse was used last (not a controller): the bar shows the keys, and an Exit button
     public bool KeyMode;
     /// the mouse was used last (MouseMoved.cs): no focus ring and no tile lit as chosen; what is under the pointer gets a light mark (Soft)
@@ -92,8 +101,7 @@ public sealed partial class LibraryView : Control
     (Rect box, HitKind kind, int i)? under;   // what it is on, by the last picture drawn
     (Rect box, HitKind kind, int i)? UnderNow()
     {
-        if (MouseMode && MouseAt is { } p && Busy == null) for (int j = Hits.Count - 1; j >= 0; j--) if (Hits[j].box.Contains(p)) return Hits[j];
-        return null;
+        return MouseMode && MouseAt is { } p && Busy == null ? HitOn(p) : null;
     }
     /// the pointer is on something else than the picture shows
     public bool UnderChanged() => UnderNow() != under;
@@ -244,7 +252,7 @@ public sealed partial class LibraryView : Control
         Timing.Once("library: first frame drawn");
         Images.NewFrame(); if (CardTidy) { CardTidy = false; dc.Custom(new Mem.CardTidy()); }   // (a game over the browser: LibraryWindow.Rest)
         under = UnderNow();
-        FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear(); MoreFrames = false; vidAsked = false; soundOn = null;
+        FadeOn = false; Scrolling = false; Hits.Clear(); ChipsBox = ListBox = SideBox = default; Spots.Clear(); MoreFrames = false; vidAsked = false; soundOn = null;
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         Unit = H / Ds.Unit(W, H, Handheld);   // (the one unit of every screen: Design.cs)
         dc.DrawRectangle(Br(Th.Background), null, new Rect(0, 0, W, H));

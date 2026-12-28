@@ -55,6 +55,7 @@ public sealed partial class LibraryView
             GameVideo(dc, game, box, true);
         }
         if (ShotBig) Hit(room, HitKind.PageButton, 6);   // (a click anywhere: small again)
+        if (ShotBig && KeyMode) using (dc.PushOpacity(bigK)) BackPill(dc, backTop, true);   // (and a button that says so)
         if (!video) { ShotSel = 0; return; }
         if (ShotBig && ShotSel == 0) Ring(dc, box, Ds.RBox * U, bigK);
         using var come = dc.PushOpacity(bigK); double gap = Ds.S4 * U, ph2 = Ds.PillH * U;

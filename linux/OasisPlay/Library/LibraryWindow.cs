@@ -171,7 +171,7 @@ public sealed partial class LibraryWindow : Window
             // the search: letters come as text (TextInput below), Backspace takes one off, Esc ends it; the arrows and Enter still move and play
             if (v.Query != null && free)
             {
-                if (e.Key == Key.Escape) { EndSearch(); e.Handled = true; return; }
+                if (e.Key == Key.Escape) { EndSearch(true); e.Handled = true; return; }
                 if (e.Key == Key.Back) { if (v.Query.Length > 0) SetQuery(v.Query[..^1]); e.Handled = true; return; }
                 if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter or Key.Tab)) return;
             }
@@ -205,25 +205,27 @@ public sealed partial class LibraryWindow : Window
     }
 
     // ---------------- the search (the box on top): every game whose name has the words, each with its device's logo
+    bool searchFrom;   // (opened from the screen of all the systems: closed, it goes back there; it left the person in a list of games)
     void StartSearch()
     {
         if (v.Systems.Count == 0) return;
-        v.Query ??= ""; v.Area = LibraryView.Zone.Row; v.InGames = true; v.InPage = false; SetQuery(v.Query); SetHelp();
+        if (v.Query == null) searchFrom = !v.InGames; v.Query ??= ""; v.Area = LibraryView.Zone.Row; v.InGames = true; v.InPage = false; SetQuery(v.Query); SetHelp();
     }
     /// the search with the keyboard on the screen (the controller, a finger, or a TV read from the sofa); what was written stays, its games under it
     void SearchKeys()
     {
         StartSearch(); if (v.Query == null) return;
-        ScreenKeys.For(this, v.Query, Lang.Tr("اكتب اسم اللعبة أو الجهاز", "Type a game or a system"), v.Th.Id.EndsWith("-light"), SetQuery, () => { if (v.Query == "") EndSearch(); else SetHelp(); });
+        ScreenKeys.For(this, v.Query, Lang.Tr("اكتب اسم اللعبة أو الجهاز", "Type a game or a system"), v.Th.Id.EndsWith("-light"), SetQuery, () => { if (v.Query == "") EndSearch(true); else SetHelp(); });
     }
     void SetQuery(string q)
     {
         v.Query = q; v.Found = LibData.Find(v.Systems, q); v.ListChanged();
         v.Game = 0; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); v.InvalidateVisual();
     }
-    void EndSearch()
+    /// back: the search only closed (nothing chosen), so to where it was opened
+    void EndSearch(bool back = false)
     {
-        v.Query = null; v.Found = null; v.ListChanged(); v.GamePos = v.GameTarget(); SetHelp(); v.InvalidateVisual();
+        v.Query = null; v.Found = null; if (back && searchFrom && v.SystemsLook) v.InGames = false; searchFrom = false; v.ListChanged(); v.GamePos = v.GameTarget(); SetHelp(); v.InvalidateVisual();
     }
     /// a window with no title bar of Windows' or any strip over the top bar: our own buttons there, Windows' resize edges, snap and
     /// round corners kept (Windows: the client area over the whole frame); Linux: the border only, as before
@@ -488,7 +490,7 @@ public sealed partial class LibraryWindow : Window
             else if (b == Pads.North && v.CurGame is { } fg) Favorite(s, fg);
             else if (b == Pads.East)
             {
-                if (v.Query != null) EndSearch();
+                if (v.Query != null) EndSearch(true);
                 // (favourites / multiplayer only: ○ shows all the games again first, the same game chosen; the next ○ leaves them)
                 else if (v.FavOnly || v.MultiOnly) { var keep = v.CurGame; v.FavOnly = v.MultiOnly = false; v.ListChanged(); var l = v.List; v.Game = keep != null && l.IndexOf(keep) is >= 0 and var at ? at : 0; v.GamePos = v.GameTarget(); DropFilterNote(); SetHelp(); }
                 else if (v.SystemsLook) { v.InGames = false; SetHelp(); }
@@ -679,11 +681,11 @@ public sealed partial class LibraryWindow : Window
     }
 
     /// L1 / R1 on the games: the system before / after (the chips on top), its games at once; the tiles (Settings, exit) are skipped
-    void NextSystem(int dir)
+    void NextSystem(int dir, bool round = true)
     {
         if (dir == 0) return; if (v.Query != null) { EndSearch(); return; }
         int n = v.Systems.Count, i = v.Sys;
-        for (int k = 0; k < n; k++) { i = ((i + dir) % n + n) % n; if (!v.Systems[i].Tile && v.Systems[i].Name != "bench") break; }
+        for (int k = 0; k < n; k++) { i += dir; if (!round && (i < 0 || i >= n)) return; i = (i % n + n) % n; if (!v.Systems[i].Tile && v.Systems[i].Name != "bench") break; }
         if (i == v.Sys || v.Systems[i].Tile) return;
         v.Sys = i; v.ListChanged(); v.InGames = true; v.InPage = false; v.GameSince = DateTime.Now; v.GamePos = v.GameTarget(); SetHelp();
     }
@@ -888,10 +890,13 @@ public sealed partial class LibraryWindow : Window
             : v.Query != null && v.List.Count == 0 ? new() { ("L3", Lang.Tr("الكيبورد", "Keyboard")), ("○", Lang.Tr("اقفل البحث", "Close the search")) }   // (nothing found: nothing to play)
             : v.Query != null ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("إعدادات اللعبة", "Game settings")), ("△", fav), ("L3", Lang.Tr("الكيبورد", "Keyboard")), ("○", Lang.Tr("اقفل البحث", "Close the search")) }
             // the row, as the mockup: L1 on the left, R1 on the right as on the controller (an Arabic bar is laid from the right: R1 first)
-            : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("إعدادات اللعبة", "Game settings")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("[F11]", v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) }
+            : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("إعدادات اللعبة", "Game settings")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("☰", Lang.Tr("القائمة", "Menu")) }   // (the menu, not F11: the window has its own button on top, and the menu had only the right button)
             : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("إعدادات اللعبة", "Game settings")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("☰", Lang.Tr("القائمة", "Menu")) };
         bool rowBar = !TopCardOpen && (v.InGames || v.SysZone == 0) && !v.InPage && !v.MenuOpen && v.Query == null;
         if (LibraryView.MouseMode && !v.InGames && v.Look == "shelves" && !v.MenuOpen && !TopCardOpen) v.Help.RemoveAll(h => h.button == "✕");   // (the mouse: a tile is opened by a click on it, none is the chosen one)
+        // a way back in sight: to all the systems (the views that have their screen), or from the favourites / multiplayer only to all the games
+        if (rowBar && v.InGames && v.Area == LibraryView.Zone.Row && v.StateHelp() == null && (v.SystemsLook || v.FavOnly || v.MultiOnly) && v.Help.FindIndex(h => h.button == "□") is >= 0 and var sq)
+            v.Help.Insert(sq + 1, ("○", v.FavOnly || v.MultiOnly ? Lang.Tr("كل الألعاب", "All games") : Lang.Tr("رجوع", "Back")));
         // the grid: its covers' size after the view (L2 / R2; Ctrl - / + on the keyboard); the bar leaves it out when it has no room for it
         // (LibraryView.HelpBar: measured there. It was never shown under 1400 wide: a TV with the desktop's scale at 150% or more)
         if (rowBar && v.InGames && v.Look == "grid" && v.Area == LibraryView.Zone.Row && v.StateHelp() == null && v.Help.FindIndex(h => h.button == "R3") is >= 0 and var r3)

@@ -190,7 +190,9 @@ public sealed partial class LibraryWindow
         foreach (var f in Friends.List.Where(f => !online || CanCall(f)).OrderBy(f => f.Order).ThenBy(f => f.Name).ToList()) { var d = Doing(f); bool on = frMany && frPicks.Contains(f.Name); Put("f:" + f.Name, f.Shown[..1].ToUpperInvariant(), d.color, f.Shown, on ? Lang.Tr("✓ معنا", "✓ In") : d.word, on || !frMany && mark && f.Name == frWho, f.S == "off", () => pick(f)); }
         if (!online) foreach (var (n, s) in Friends.Out.ToList()) Put("out:" + n, s[..1].ToUpperInvariant(), "", s, Lang.Tr("ننتظر يقبل طلبك", "Waiting for them to accept"), false, true, () => { frWho = n; Go("friend"); });
         if (row.Count == 0) return; frItems.Add(row);
-        host.Children.Add(new ScrollViewer { Content = sp, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
+        var line = new ScrollViewer { Content = sp, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled }; host.Children.Add(line);
+        // (the wheel moves the line sideways: with more friends than fit, the mouse could not reach the last ones)
+        line.AddHandler(PointerWheelChangedEvent, (_, e) => { double far = line.Extent.Width - line.Viewport.Width; if (far <= 1) return; e.Handled = true; line.Offset = new Vector(Math.Clamp(line.Offset.X - e.Delta.Y * 140, 0, far), 0); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
     /// the games for two or more by their covers, as many in a line as there is room
     Control GamesGrid(WhoLook L, double width, double size, Action<(LibSystem s, LibGame g)> pick, bool live = true)

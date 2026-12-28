@@ -12,8 +12,12 @@
 - شكل «رفوف»: ضغطة ماوس وحدة تفتح الجهاز، والعجلة تنزل بالصفحة. ونفسها العجلة في «شبكة»
 - أي لعبة تضيفها وما لها غلاف، البرنامج يدوّر غلافها وصورها وينزلها لحاله. والغلاف اللي شلته أنت ما يرجّعه
 - شرح الأونلاين في الإعدادات صار أوضح: أربع خطوات للعب مع صاحبك، وتختار جهازك وتشوف برسمة كيف تلعبون عليه، ومعه جدول لكل الأجهزة
+- تقدر تستخدم البرنامج كله بالماوس بس: زر رجوع في كل شاشة، وكلمات الشريط اللي تحت في النوافذ وقائمة اللعبة صارت تنضغط، وزر الرجوع اللي في الماوس نفسه يشتغل
+- البحث فيه زر يقفله وزر كيبورد تكتب فيه بالماوس، ودليل اللعبة فيه أسهم تقلّب الصفحات
 
 **🐛 إصلاحات**
+- عجلة الماوس كانت ما تحرّك الأجهزة في شكل «عجلة». الحين تشتغل فيه، وفي قوائم صفحة اللعبة وقائمة اللعبة وشريط الأجهزة
+- إذا قفلت البحث ترجع للمكان اللي كنت فيه
 - الماوس ما عاد يطلع معه الإطار البرتقالي حق يد التحكم: بس تظليل خفيف تحت المؤشر، والإطار يرجع أول ما تستخدم يد التحكم أو الكيبورد
 - لو حطيت ألعاب لجهاز ما اخترته، مثل Atari 2600 أو Arcade، البرنامج يقول لك إنه لقاها، وتضيفها بضغطة وحفظ. قبل كانت ما تطلع وبدون ما يقول السبب
 
@@ -27,8 +31,12 @@ For **Windows** and **Linux**.
 - The "Shelves" view: one mouse click opens a system, and the wheel scrolls the page. The wheel does the same in "Grid"
 - A game you add that has no cover: the program looks for its cover and pictures and downloads them by itself. A cover you took away stays away
 - Settings, Online: a clearer explanation. Four steps to play with a friend, pick your system to see in a drawing how you play on it, and a table of every system
+- The whole program can be used with the mouse only: a back button on every screen, the words in the bottom bar of the cards and the in-game menu can be clicked, and the mouse's own back button works
+- The search has a button that closes it and a keyboard to type on with the mouse, and a game's manual has arrows that turn its pages
 
 **🐛 Fixes**
+- The mouse wheel did not move the systems in the "Wheel" view. It works there now, and in the lists of a game's page, the in-game menu and the strip of systems
+- Closing the search goes back to where you were
 - The mouse no longer brings the controller's orange frame: only a light mark under the pointer, and the frame is back as soon as you use the controller or the keyboard
 - Games put in the folder of a system you did not choose, such as Atari 2600 or Arcade: the program says it found them, and you add them with one click and Save. They did not show before, with no reason given
 

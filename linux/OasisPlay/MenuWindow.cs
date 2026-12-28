@@ -377,12 +377,20 @@ public partial class MenuWindow : Window
             if (k is Avalonia.Input.Key.Up or Avalonia.Input.Key.Down or Avalonia.Input.Key.Left or Avalonia.Input.Key.Right or Avalonia.Input.Key.Enter or Avalonia.Input.Key.Escape) e.Handled = true;
             if (LookOn && k is Avalonia.Input.Key.Up or Avalonia.Input.Key.Down or Avalonia.Input.Key.Left or Avalonia.Input.Key.Right && LookPad(k switch { Avalonia.Input.Key.Up => Pads.Up, Avalonia.Input.Key.Down => Pads.Down, Avalonia.Input.Key.Left => Pads.Left, _ => Pads.Right })) return;
             if (manualView != null) { ManualPress(k switch { Avalonia.Input.Key.Escape => Pads.East, Avalonia.Input.Key.Left => Pads.Left, Avalonia.Input.Key.Right => Pads.Right, Avalonia.Input.Key.Up => Pads.Up, Avalonia.Input.Key.Down => Pads.Down, Avalonia.Input.Key.Enter => Pads.South, _ => -1 }); return; }
+            if (k is Avalonia.Input.Key.Q or Avalonia.Input.Key.E && LookOn && Idx("Slot") >= 0) { e.Handled = true; LookPad(k == Avalonia.Input.Key.E ? Pads.R1 : Pads.L1); return; }   // (the keys the bar names for L1 / R1)
             if (k == Avalonia.Input.Key.Escape) Back(); else if (k == Avalonia.Input.Key.Down) Move(1); else if (k == Avalonia.Input.Key.Up) Move(-1);
             else if (k == Avalonia.Input.Key.Left) Press(Pads.Left); else if (k == Avalonia.Input.Key.Right) Press(Pads.Right); else if (k == Avalonia.Input.Key.Enter) Press(Pads.South);
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        // the wheel: up and down as the arrows do, the manual's pages too (a page made bigger scrolls by itself)
+        AddHandler(PointerWheelChangedEvent, (object? _, Avalonia.Input.PointerWheelEventArgs e) =>
+        {
+            if (manualView != null && zoomed) return;
+            e.Handled = true; wheel -= e.Delta.Y; while (Math.Abs(wheel) >= 1) { int by = Math.Sign(wheel); wheel -= by; if (manualView == null && (by > 0 ? LookOn ? nav.Count > 0 && nav[^1].Contains(sel) : sel == rows.Count - 1 : sel == 0)) continue;   /* (it stops at the ends, it does not go round) */ MouseMoved.SendKey(this, by > 0 ? Avalonia.Input.Key.Down : Avalonia.Input.Key.Up); }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Shot.Away(this); // (offscreen hook)
     }
 
+    double wheel;   // (a touchpad's small steps, added up)
     /// the menu comes in as the games screen's own cards do (LibraryMotion.cs): from a little smaller, fading in over Ds.MsUi. Presses count
     /// meanwhile, and a press draws the menu anew: whatever is in the window now is what moves
     void ComeIn()
@@ -409,8 +417,8 @@ public partial class MenuWindow : Window
         var title = Bi(en, ar, 34, true); title.VerticalAlignment = VerticalAlignment.Center;   // with batteries the title band is taller: the badges big, clear of the line under them (as on Windows)
         titleHost.Content = new Grid { MinHeight = nb > 0 ? BH * BattBadge.Ring + 26 : 0, Children = { title, fit } };
         var foot = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
-        foot.Children.Add(Prompts.Rich(footEn, 20, Ui.B("#C8FFFFFF"), false));
-        if (!Lang.En) { var fa = Prompts.Rich(footAr, 20, Ui.B("#C8FFFFFF"), true); fa.HorizontalAlignment = HorizontalAlignment.Right; Grid.SetColumn(fa, 1); foot.Children.Add(fa); }   // English: the English half only
+        foot.Children.Add(Prompts.Bar(footEn, 20, Ui.B("#C8FFFFFF"), false));
+        if (!Lang.En) { var fa = Prompts.Bar(footAr, 20, Ui.B("#C8FFFFFF"), true); fa.HorizontalAlignment = HorizontalAlignment.Right; Grid.SetColumn(fa, 1); foot.Children.Add(fa); }   // English: the English half only
         footHost.Content = foot;
     }
 
@@ -611,6 +619,7 @@ public partial class MenuWindow : Window
         pageNum = new TextBlock { FontSize = 26, Foreground = Ui.B("#DCFFFFFF"), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center }; Grid.SetColumn(pageNum, 1);
         manualView = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Background = Ui.B("#121216") };
         manualView.Children.Add(pageScroll); Grid.SetRow(manualFoot, 1); manualView.Children.Add(manualFoot);
+        page.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand); page.PointerPressed += (_, e) => { if (!e.GetCurrentPoint(page).Properties.IsLeftButtonPressed) return; e.Handled = true; ManualPress(Pads.South); };   // (a click: bigger, or whole again)
         menuContent = Content; Content = manualView; ShowPage();
     }
     void ShowPage()
@@ -622,7 +631,7 @@ public partial class MenuWindow : Window
         pageScroll.Offset = new Vector(0, 0);
         pageNum.Text = $"{pageAt + 1} / {pages.Count}";
         manualFoot.Children.Clear(); manualFoot.Children.Add(pageNum);
-        var f = Prompts.Rich(Lang.En ? "◀ ▶ Page     ✕ " + (zoomed ? "Whole page" : "Zoom in") + "     ○ Back" : "◀ ▶ صفحة     ✕ " + (zoomed ? "الصفحة كاملة" : "تكبير") + "     ○ رجوع", 24, Ui.B("#DCFFFFFF"), !Lang.En);
+        var f = Prompts.Bar(Lang.En ? "◀ ▶ Page     ✕ " + (zoomed ? "Whole page" : "Zoom in") + "     ○ Back" : "◀ ▶ صفحة     ✕ " + (zoomed ? "الصفحة كاملة" : "تكبير") + "     ○ رجوع", 24, Ui.B("#DCFFFFFF"), !Lang.En);
         f.Margin = new Thickness(30, 0); if (!Lang.En) { Grid.SetColumn(f, 2); f.HorizontalAlignment = HorizontalAlignment.Right; }
         manualFoot.Children.Add(f);
     }
@@ -742,6 +751,8 @@ public static class Prompts
         var u = new Uri($"avares://oasis-play/Assets/prompts/{Set}/{name}.png");
         b = Avalonia.Platform.AssetLoader.Exists(u) ? new Bitmap(Avalonia.Platform.AssetLoader.Open(u)) : null; cache[key] = b; return b;
     }
+    /// a line of marks for a bar: the keys instead, each a button, once the mouse is used (Ds.Keys)
+    public static StackPanel Bar(string text, double size, IBrush fg, bool rtl) { text = System.Text.RegularExpressions.Regex.Replace(text, @"\s{3,}", "      "); return Ds.Keys(text, fg, fg, rtl, size / Ds.Hint, Ds.KeysOf(text).Replace("Ⓛ", "[Q]").Replace("Ⓡ", "[E]")); }
     /// (the buttons 1.8 times the words, as Windows' Rich in Menu.cs: 1.2 of the font's line, which is 1.5 of its size)
     public static StackPanel Rich(string text, double size, IBrush fg, bool rtl)
     {

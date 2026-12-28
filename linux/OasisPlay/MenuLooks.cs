@@ -306,8 +306,8 @@ public partial class MenuWindow
             string kAr = "✕ اختر      ○ كمّل اللعب" + (extraAr != "" ? "      " + extraAr : ""), kEn = "✕ Select      ○ Resume" + (extraEn != "" ? "      " + extraEn : "");
             var hc = status != "" ? Sand : Dim;
             var gb = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Background = Ui.B("#E60D0F13") };
-            var ke = Prompts.Rich(kEn, 21, Dim, false); ke.Margin = new Thickness(48, 0, 24, 0);
-            var ka = Prompts.Rich(kAr, 24, White, true); ka.Margin = new Thickness(24, 0, 48, 0);
+            var ke = Prompts.Bar(kEn, 21, Dim, false); ke.Margin = new Thickness(48, 0, 24, 0);
+            var ka = Prompts.Bar(kAr, 24, White, true); ka.Margin = new Thickness(24, 0, 48, 0);
             Control mid = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = Meet(hint, h[0], 20, 17, hc, Fade(hc, 190)) };
             if (Tight && text != "") ke.IsVisible = false;   // (a small screen: the English buttons step aside for a hint, or neither could be read)
             Grid.SetColumn(ke, 0); Grid.SetColumn(mid, 1); Grid.SetColumn(ka, 2); gb.Children.Add(ke); gb.Children.Add(mid); gb.Children.Add(ka);
@@ -315,7 +315,7 @@ public partial class MenuWindow
             return;
         }
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Background = Ui.B("#E60D0F13") };
-        var k = Rich(keys, 26, White); k.Margin = new Thickness(56, 0); k.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        var k = Prompts.Bar(keys, 26, White, Rtl); k.Margin = new Thickness(56, 0); k.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         var t = Rich(hint, 22, status != "" ? Sand : Dim); t.Margin = new Thickness(56, 0); t.HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         Grid.SetColumn(k, Rtl ? 1 : 0); Grid.SetColumn(t, Rtl ? 0 : 1); g.Children.Add(k); g.Children.Add(t);
         Put(b, g, 0, Foot, SW, 76);
@@ -480,6 +480,10 @@ public partial class MenuWindow
                 Put(b, t, tx, ty + ph + 10, tw, 32);
                 var w = T(when != null ? SlotPics.Ago(when.Value, Rtl) : !SlotPics.Knows(Emu) ? "" : (Rtl ? "فاضية" : "Empty"), 17, Fade(on ? Sand : Dim, (byte)(when != null ? 255 : 150))); w.HorizontalAlignment = HorizontalAlignment.Center; w.TextAlignment = TextAlignment.Center;
                 Put(b, w, tx, ty + ph + 40, tw, 28);
+                // (a click on a place chooses it: with the mouse there was no way to another one)
+                int to = n; var press = new Border { Background = Brushes.Transparent, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
+                press.PointerPressed += (_, e) => { e.Handled = true; for (int k = (to - slot + 4) % 4; k > 0; k--) SlotStep(1); };
+                Put(b, press, tx, ty, tw, ph + 72);
             }
             y2 += SH + 24;
         }
@@ -514,7 +518,9 @@ public partial class MenuWindow
             e.Handled = true; if (i >= rows.Count) return;
             sel = i; status = "";
             if (!onSettings && !onCheats && !rows[i].On) { Draw(); return; }
-            Press(Pads.South);
+            // (a value's left arrow: the one before; anywhere else on the row: the next)
+            bool before = (onSettings || onCheats) && rows[i].ValEn != "" && e.GetPosition(c) is var p && (Rtl ? p.X < 60 : p.X > c.Bounds.Width - 318 && p.X < c.Bounds.Width - 270);
+            Press(before ? Pads.Left : Pads.South);
         };
         return c;
     }
@@ -548,7 +554,7 @@ public partial class MenuWindow
             GradientStops = { new GradientStop(Color.Parse("#000D0F13"), 0), new GradientStop(Color.Parse("#E60D0F13"), 1) } } }, 0, Foot - 39, SW, 115);
         var text = status != "" ? status : rows[sel].Hint; var p = text.Split('|'); var hint = Rtl ? (p.Length > 1 ? p[1] : "") : p[0];
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions(Rtl ? "*,Auto" : "Auto,*"), FlowDirection = FlowDirection.LeftToRight };
-        var k = Rich(Rtl ? "✕ اختر      ○ ارجع للعبة      Ⓡ Ⓛ الخانة" : "✕ Select      ○ Back to game      Ⓛ Ⓡ Slot", 23, White); k.VerticalAlignment = VerticalAlignment.Center; k.Margin = Rtl ? new Thickness(60, 0, 96, 0) : new Thickness(96, 0, 60, 0);
+        var k = Prompts.Bar(Rtl ? "✕ اختر      ○ ارجع للعبة      Ⓡ Ⓛ الخانة" : "✕ Select      ○ Back to game      Ⓛ Ⓡ Slot", 23, White, Rtl); k.VerticalAlignment = VerticalAlignment.Center; k.Margin = Rtl ? new Thickness(60, 0, 96, 0) : new Thickness(96, 0, 60, 0);
         var t = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = Rich(hint, 21, status != "" ? Sand : Dim), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = Rtl ? HorizontalAlignment.Left : HorizontalAlignment.Right, Margin = Rtl ? new Thickness(96, 0, 0, 0) : new Thickness(0, 0, 96, 0) };
         Grid.SetColumn(k, Rtl ? 1 : 0); Grid.SetColumn(t, Rtl ? 0 : 1); g.Children.Add(k); g.Children.Add(t);
         Put(b, g, 0, Foot, SW, 76);
@@ -606,8 +612,8 @@ public partial class MenuWindow
         bool whole = !onSettings && !onCheats && !onClose;
         string kAr = whole ? "✕ اختر      ○ كمّل اللعب" : onClose ? "✕ اختر      ○ رجوع" : "✕ غيّر أو اختر      ○ رجوع", kEn = whole ? "✕ Select      ○ Resume" : onClose ? "✕ Select      ○ Back" : "✕ Change or select      ○ Back";
         var bar = new Grid { Background = Ui.B("#E60D0F13"), FlowDirection = FlowDirection.LeftToRight };
-        var ke = Prompts.Rich(Rtl ? kAr : kEn, Both ? 21 : 24, Both ? Dim : White, Rtl); ke.Margin = new Thickness(56, 0); ke.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; bar.Children.Add(ke);
-        if (Both) { var ka = Prompts.Rich(kAr, 24, White, true); ka.Margin = new Thickness(56, 0); ka.HorizontalAlignment = HorizontalAlignment.Right; bar.Children.Add(ka); }
+        var ke = Prompts.Bar(Rtl ? kAr : kEn, Both ? 21 : 24, Both ? Dim : White, Rtl); ke.Margin = new Thickness(56, 0); ke.HorizontalAlignment = Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left; bar.Children.Add(ke);
+        if (Both) { var ka = Prompts.Bar(kAr, 24, White, true); ka.Margin = new Thickness(56, 0); ka.HorizontalAlignment = HorizontalAlignment.Right; bar.Children.Add(ka); }
         Put(b, bar, 0, Foot, SW, 76);
         Content = MenuFit(b);
     }

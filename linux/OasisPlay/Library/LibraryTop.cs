@@ -230,12 +230,24 @@ public sealed partial class LibraryView
         var sbx = S(sx, py, sw0, ph); double dw = dice && !qon ? ph + 4 : 0;
         dc.DrawRectangle(Br(A(Th.Text, qon ? 0.1 : 0.06)), Ds.Pen(Br(qon ? Th.Selected : A(Th.Text, 0.12)), qon ? 2 * U : 1), sbx, rr, rr);
         IconAt(dc, "\uf002", Ds.IconM * U, Th.Text2, new Point(Rtl ? sbx.Right - 28 * U : sbx.X + 28 * U, sbx.Center.Y));
+        // the open search: close it, and the keyboard on the screen, in the box's end (only Esc closed it, and only a real keyboard wrote in it)
+        bool both = qon && sw0 >= 300; if (qon) dw = both ? 2 * 44 + 2 : 44;
         double qw = (sw0 - 72 - dw) * U;
         var q = qon && Query != "" ? T(Query! + "|", Ds.TopText * UT, Th.Text, qw, 1, Medium)
             : T(qon ? Lang.Tr("اكتب اسم اللعبة أو الجهاز...", "Type a game or a system...") + "|" : Lang.Tr("ابحث عن لعبة أو جهاز...", "Search a game or a system..."), Ds.TopText * UT, A(Th.Text, 0.5), qw, 1);
         dc.DrawText(q, new Point(Rtl ? sbx.Right - 52 * U - q.Width : sbx.X + 52 * U, sbx.Center.Y - q.Height / 2));
         if (KeyMode && !qon) { var k = T("Ctrl+F", Ds.Caption * UT, A(Th.Text, 0.45), 0, 1, Medium); if (q.Width + k.Width + (90 + dw) * U < sbx.Width) dc.DrawText(k, new Point(Rtl ? sbx.X + (16 + dw) * U : sbx.Right - (16 + dw) * U - k.Width, sbx.Center.Y - k.Height / 2)); }
         Hit(sbx, HitKind.Top, TopSearch); Spot(sbx, Zone.Top, TopSearch, rr);
+        if (qon)
+        {
+            void Small(int n, string glyph, int code, string tip)
+            {
+                var b = S(sx + sw0 - 4 - 44 * n - 40, sbx.Y / U + (ph - 40) / 2, 40, 40); bool on = TopOn(code);
+                if (on) dc.DrawEllipse(Br(A(Th.Text, 0.12)), null, b.Center, 20 * U, 20 * U);
+                IconAt(dc, glyph, Ds.IconM * U, on ? Th.Text : Th.Text2, b.Center); Hit(b, HitKind.Top, code); if (on) Tip(dc, tip, b, false);
+            }
+            Small(0, "\uf00d", TopSearchOff, Lang.Tr("اقفل البحث", "Close the search")); if (both) Small(1, "\uf11c", TopSearchKeys, Lang.Tr("اكتب بالماوس", "Type with the mouse")); return;
+        }
         if (dw == 0) return;
         var db = S(sx + sw0 - ph, py, ph, ph); bool don = TopOn(TopPick);
         dc.DrawRectangle(Br(A(Th.Text, 0.14)), null, new Rect(Rtl ? db.Right + 2 * U : db.X - 2 * U, db.Y + 11 * U, Math.Max(1, U), db.Height - 22 * U));
@@ -313,12 +325,20 @@ public sealed partial class LibraryView
             double w = pad * 2 + (name != null ? name.Width / U : logoW) + (count.Width > 0 ? 10 + count.Width / U : 0) + (gi != null ? gi.Width / U + 10 : 0);
             items.Add((i, w, count, name, logo));
         }
-        double room = W / U - 72, total = items.Sum(it => it.w + gap) - gap + band * 2, selAt = 0, run = 0, before = 0;
+        // the views with a screen of all the systems: back to it, a round button before the chips (it was only Esc or ○)
+        double lead = 0;
+        if (SystemsLook && Found == null)
+        {
+            double d = h + band * 2; lead = d + 12; var bb = S(36, y - band, d, d); bool on = TopOn(TopBack);
+            dc.DrawEllipse(Br(A(Th.Text, on ? 0.12 : 0.05)), Ds.Pen(Br(on ? Th.Selected : A(Th.Text, 0.09)), Math.Max(1, on ? 1.5 * U : 1)), bb.Center, d / 2 * U, d / 2 * U);
+            IconAt(dc, Rtl ? "\uf061" : "\uf060", Ds.IconM * U, Th.Text, bb.Center); Hit(bb, HitKind.Top, TopBack); if (on) Tip(dc, Lang.Tr("كل الأجهزة", "All systems"), bb, false);
+        }
+        double room = W / U - 72 - lead, total = items.Sum(it => it.w + gap) - gap + band * 2, selAt = 0, run = 0, before = 0;
         foreach (var it in items) { if (it.i == Sys) { selAt = run; break; } before = it.w + gap; run += it.w + gap; }
         bool fits = total <= room;
-        var bandBox = fits ? S((W / U - total) / 2, y - band, total, h + band * 2) : S(36, y - band, room, h + band * 2);
+        double bx = fits ? Math.Max(36 + lead, (W / U - total) / 2) : 36 + lead; var bandBox = S(bx, y - band, fits ? total : room, h + band * 2); ChipsBox = bandBox;
         dc.DrawRectangle(Br(A(Th.Text, 0.05)), Ds.Pen(Br(A(Th.Text, 0.09)), 1), bandBox, (h / 2 + band) * U, (h / 2 + band) * U);
-        double x = fits ? (W / U - total) / 2 + band : 36 + band - Math.Clamp(selAt - before - 20, 0, total - room);
+        double x = fits ? bx + band : bx + band - Math.Clamp(selAt - before - 20, 0, total - room);
         using (dc.PushClip(new RoundedRect(bandBox, (h / 2 + band) * U)))
             foreach (var (i, w, count, name, logo) in items)
             {

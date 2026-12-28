@@ -22,11 +22,33 @@ public sealed partial class LibraryView
     /// the arrow last pressed on a row (lit for a moment): its row, -1 the one before / 1 the next one, when
     public int ArrowRow = -1, ArrowDir; public DateTime ArrowAt;
     public int OptSel;                     // the chosen row of the tab
-    public bool ModSide; public int ModSideSel; int modFirst, modTop;   // the Mods tab: in the box beside the list, on the chosen mod's choices
+    public bool ModSide; public int ModSideSel; int modFirst, modTop, modEnd;   // the Mods tab: in the box beside the list, on the chosen mod's choices
     public string ModType = "";            // the Mods tab: the store's mods of one kind only ("" = every kind)
     public string Said = "";               // "saved" for a moment under the rows
     public List<string> Pages = new(); public int PageNo; public bool Zoomed; public double ZoomY; public string PagesWhy = "";   // the manual
     int optFirst;
+    // the wheel on the page: the list under the pointer moves, the chosen row stays (it moved the choice, which the mouse does not show, and
+    // the list only once the choice had passed its end). Until another row is chosen, or the keys or a controller are used
+    public Rect ListBox, SideBox, ChipsBox;   // (as drawn last: the tab's list when it is longer than its panel, a mod's choices, the chips: LibraryTop.cs)
+    (LibGame? game, PageView tab, int sel) listHeld, sideHeld; int listFit = 1;
+    bool ListHeld => MouseMode && CurGame != null && listHeld == (CurGame, TabNow, OptSel);
+    bool SideHeld => MouseMode && CurGame != null && sideHeld == (CurGame, TabNow, OptSel * 1000 + ModSideSel);
+    readonly List<(Rect box, int i)> switches = new();
+    /// a click on a row's own switch (it acts at once; a click elsewhere on the row chooses it first)
+    public bool OnSwitch(Point p, int i) => switches.Exists(s => s.i == i && s.box.Contains(p));
+    public void WheelPage(int by)
+    {
+        if (SideBox.Width > 0 && MouseAt is { } p && SideBox.Contains(p)) { sideHeld = (CurGame, TabNow, OptSel * 1000 + ModSideSel); modFirst += by; return; }
+        if (ListBox.Width <= 0) return;
+        listHeld = (CurGame, TabNow, OptSel); by *= Math.Max(1, listFit / 4); if (IsMods(TabNow)) modTop = Math.Max(0, modTop + by); else optFirst += by;
+    }
+    /// a list longer than its panel: how much of it is in sight, and where, at the panel's end edge
+    void ListMark(DrawingContext dc, Rect panel, double from, double part)
+    {
+        double w = 4 * U, m = 18 * U, tall = panel.Height - 2 * m, ph = Math.Max(28 * U, tall * part), x = Rtl ? panel.X + 5 * U : panel.Right - 5 * U - w;
+        dc.DrawRectangle(Br(A(Th.Text, 0.07)), null, new Rect(x, panel.Y + m, w, tall), w / 2, w / 2);
+        dc.DrawRectangle(Br(A(Th.Text, 0.32)), null, new Rect(x, panel.Y + m + (tall - ph) * Math.Clamp(from, 0, 1), w, ph), w / 2, w / 2);
+    }
 
     /// the tabs this game has, in the mockup's order (from the start side)
     public List<PageView> Tabs()
@@ -52,14 +74,16 @@ public sealed partial class LibraryView
     }
 
     /// «رجوع» at the end side of the page's top, as Settings have theirs (for the mouse: before, only Esc, ○ or the bar's small key left the page)
-    double BackPill(DrawingContext dc, double top)
+    double backTop = Ds.TopBarH + Ds.S7;   // (where the page has it: the bigger picture's own is over it, LibraryShot.cs)
+    double BackPill(DrawingContext dc, double top, bool over = false)
     {
+        if (View != PageView.Manual) backTop = top;
         var word = Lang.Tr("رجوع", "Back"); double w = T(word, Ds.Button * UT, Th.Text, 0, 1, Medium).Width / U + Ds.IconM + Ds.S3 + 2 * 26;
-        var b = S(W / U - Ds.Margin - w, top, w, Ds.PillH); bool hov = Hover == HoverBack;
+        var b = S(W / U - Ds.Margin - w, top, w, Ds.PillH); bool hov = Hover == HoverBack; if (over) dc.DrawRectangle(Br(Th.Background), null, b, b.Height / 2, b.Height / 2);
         PillButton(dc, b, Rtl ? "\uf061" : "\uf060", word, false, false); if (hov) dc.DrawRectangle(Br(A(Th.Text, 0.10)), null, b, b.Height / 2, b.Height / 2);
         Hit(b, HitKind.PageButton, 3); return w;
     }
-    public const int HoverBack = 50003, HoverFilm = 50004;
+    public const int HoverBefore = 50020, HoverNext = 50021, HoverBack = 50003, HoverFilm = 50004;
 
     /// a pill button: Play (the sand gradient) or an outlined one; on: the arrows are on it (a ring)
     void PillButton(DrawingContext dc, Rect b, string glyph, string word, bool play, bool on, Color? iconColor = null, bool fillIcon = false)
@@ -296,7 +320,7 @@ public sealed partial class LibraryView
     bool pageCompact;   // (a big size of the player's own: lower rows, one line under them)
     void TabRows(DrawingContext dc, Rect panel, PageView tab)
     {
-        double pad = (pageCompact ? Ds.S3 : Ds.S4) * U, rh = (pageCompact ? 54 : Ds.RowH) * U, r = Ds.RCard * U; bool focus = PageFocus == 1;
+        double pad = (pageCompact ? Ds.S3 : Ds.S4) * U, rh = (pageCompact ? 54 : Ds.RowH) * U, r = Ds.RCard * U; bool focus = PageFocus == 1; switches.Clear();
         var area = panel.Deflate(pad);
         if (tab == PageView.Manual)
         {
@@ -312,10 +336,11 @@ public sealed partial class LibraryView
         bool set = tab == PageView.Settings; int n = Options;
         double noteH = (pageCompact && set ? 0 : 40) * U, about = set ? (pageCompact ? 40 : 70) * U : 0; bool low = pageCompact && set; int fit = Math.Max(1, (int)((area.Height - noteH - about) / rh));
         int last = Math.Clamp(OptSel, 0, Math.Max(0, n - 1));
-        optFirst = n <= fit ? 0 : Math.Clamp(optFirst, Math.Max(0, last - fit + 1), Math.Min(n - fit, last));
+        optFirst = n <= fit ? 0 : ListHeld ? Math.Clamp(optFirst, 0, n - fit) : Math.Clamp(optFirst, Math.Max(0, last - fit + 1), Math.Min(n - fit, last));
         double y = area.Y; var shown = new List<(int i, double y, bool first)>();   // (first: no line over it)
         if (IsMods(tab)) ModSections(dc, new Rect(area.X, area.Y, area.Width, area.Height - noteH), last, shown, out fit);
         else for (int k = optFirst; k < Math.Min(n, optFirst + fit); k++, y += rh) shown.Add((k, y, k == optFirst));
+        listFit = Math.Max(1, shown.Count); if (n > shown.Count) { ListBox = panel; if (IsMods(tab)) ListMark(dc, panel, modEnd > 0 ? (double)modTop / modEnd : 0, (double)shown.Count / n); else ListMark(dc, panel, (double)optFirst / (n - fit), (double)fit / n); }
         foreach (var (i, ry, first) in shown)
         {
             var card = IsMods(tab) && ModList![i] is { Source: "fps60", Tag: StoreMod } cm ? cm : null;
@@ -335,7 +360,7 @@ public sealed partial class LibraryView
                 var t2 = T(ModFit(fm, false), Ds.Caption * UT, fm.Fit == 2 ? Th.Text2 : AccText, tw, 1, Medium); double th = t1.Height + 4 * U + t2.Height;
                 dc.DrawText(t1, new Point(Rtl ? cb.Right - tx - t1.Width : cb.X + tx, cy - th / 2));
                 dc.DrawText(t2, new Point(Rtl ? cb.Right - tx - t2.Width : cb.X + tx, cy - th / 2 + t1.Height + 4 * U));
-                bool onV = fm.Installed; double sw = Ds.SwitchW * U, sh = Ds.SwitchH * U, ex = Rtl ? cb.X + ip : cb.Right - ip; var st = new Rect(Rtl ? ex : ex - sw, cy - sh / 2, sw, sh);
+                bool onV = fm.Installed; double sw = Ds.SwitchW * U, sh = Ds.SwitchH * U, ex = Rtl ? cb.X + ip : cb.Right - ip; var st = new Rect(Rtl ? ex : ex - sw, cy - sh / 2, sw, sh); switches.Add((st.Inflate(14 * U), i));
                 dc.DrawRectangle(onV ? Ds.AccGrad : Br(A(Th.Text, 0.18)), null, st, sh / 2, sh / 2);
                 double kr2 = sh / 2 - 4 * U, kx2 = (onV != Rtl) ? st.Right - sh / 2 : st.X + sh / 2; dc.DrawEllipse(Br(onV ? Ds.AccInkColor : Th.Text), null, new Point(kx2, cy), kr2, kr2);
                 continue;
@@ -355,7 +380,7 @@ public sealed partial class LibraryView
             if (!set && row.optAr.Length == 2 && !choice)
             {
                 // a cheat with on and off: a switch
-                bool onV = row.value == 1; double sw = Ds.SwitchW * U, sh = Ds.SwitchH * U; var t = new Rect(Rtl ? endX : endX - sw, cy - sh / 2, sw, sh);
+                bool onV = row.value == 1; double sw = Ds.SwitchW * U, sh = Ds.SwitchH * U; var t = new Rect(Rtl ? endX : endX - sw, cy - sh / 2, sw, sh); switches.Add((t.Inflate(14 * U), i));
                 dc.DrawRectangle(onV ? Ds.AccGrad : Br(A(Th.Text, 0.18)), null, t, sh / 2, sh / 2);
                 double kr = sh / 2 - 4 * U, kx = (onV != Rtl) ? t.Right - sh / 2 : t.X + sh / 2;
                 dc.DrawEllipse(Br(onV ? Ds.AccInkColor : Th.Text), null, new Point(kx, cy), kr, kr);
@@ -610,9 +635,10 @@ public sealed partial class LibraryView
         // (inside a long section its title stays at the top, when there is room for it)
         bool pins = area.Height > ModTitleH * U + 3 * Ds.RowH * U; double Pin(int t) => pins && l.Count > 0 && l[t].Kind != 'h' && l.Take(t).Any(x => x.Kind == 'h') ? ModTitleH * U : 0;
         double Need(int a, int b) { double s = Pin(a); for (int k = a; k <= b; k++) s += h[k]; return s; }
-        modTop = Math.Clamp(modTop, 0, Math.Max(0, l.Count - 1)); if (modTop > lo) modTop = lo;
-        while (modTop < at && Need(modTop, hi) > area.Height + 1) modTop++;
+        bool own = ListHeld; modTop = Math.Clamp(modTop, 0, Math.Max(0, l.Count - 1)); if (!own && modTop > lo) modTop = lo;
+        while (!own && modTop < at && Need(modTop, hi) > area.Height + 1) modTop++;
         while (modTop > 0 && Need(modTop - 1, l.Count - 1) <= area.Height + 1) modTop--;   // (no empty room at the end)
+        modEnd = Math.Max(0, l.Count - 1); while (modEnd > 0 && Need(modEnd - 1, l.Count - 1) <= area.Height + 1) modEnd--;   // (how far it goes: ListMark)
         double y = area.Y; fit = 0;
         void Title(ModLine t)
         {
@@ -638,7 +664,8 @@ public sealed partial class LibraryView
         if (m.Summary != "") by += Para(dc, Iso(m.Summary), Ds.Small * UT, A(Th.Text, 0.72), new Rect(inner.X, by, inner.Width, 0), 2, Regular, Ds.Small * UT * 1.6) + Ds.S4 * U;
         bool live = m.Installed; double rh = 46 * U, r = Ds.RCard * U, end = side.Bottom - Ds.BoxPadY * U - (live ? 0 : 34 * U);
         int n = m.Opts.Count, sel = Math.Clamp(ModSideSel, 0, n - 1), fit = Math.Max(1, (int)((end - by) / rh));
-        modFirst = n <= fit ? 0 : Math.Clamp(modFirst, Math.Max(0, sel - fit + 1), Math.Min(n - fit, sel));
+        modFirst = n <= fit ? 0 : SideHeld ? Math.Clamp(modFirst, 0, n - fit) : Math.Clamp(modFirst, Math.Max(0, sel - fit + 1), Math.Min(n - fit, sel));
+        if (n > fit) { SideBox = side; ListMark(dc, side, (double)modFirst / (n - fit), (double)fit / n); }
         double a = live ? 1 : 0.4;
         for (int i = modFirst; i < Math.Min(n, modFirst + fit); i++, by += rh)
         {
@@ -728,7 +755,16 @@ public sealed partial class LibraryView
     // ================= the manual's pages
     void ManualPage(DrawingContext dc)
     {
-        ManualSheet(dc); if (KeyMode) BackPill(dc, Ds.S5);   // (for the mouse; with a controller nothing lies over the page)
+        ManualSheet(dc); if (!KeyMode) return; BackPill(dc, Ds.S5);   // (for the mouse; with a controller nothing lies over the page)
+        // the page before and the next one, at the sides (they turn as an English book does, whatever the language: ManualPress)
+        void Side(bool next)
+        {
+            if (Pages.Count == 0 || (next ? PageNo >= Pages.Count - 1 : PageNo <= 0)) return;
+            double r = 28 * U; var c = new Point(next ? W - 44 * U : 44 * U, H * 0.47); var b = new Rect(c.X - r, c.Y - r, 2 * r, 2 * r); bool on = Hover == (next ? HoverNext : HoverBefore);
+            dc.DrawEllipse(Br(Color.FromArgb(on ? (byte)235 : (byte)170, 24, 24, 30)), Ds.Pen(Br(A(Colors.White, on ? 0.6 : 0.25)), Math.Max(1, U)), c, r, r);
+            IconAt(dc, next ? "\uf054" : "\uf053", Ds.IconM * U, Colors.White, c); Hit(b, HitKind.PageButton, next ? 11 : 10);
+        }
+        Side(false); Side(true);
     }
     void ManualSheet(DrawingContext dc)
     {

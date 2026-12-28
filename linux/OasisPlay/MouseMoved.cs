@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace OasisPlay;
 
@@ -14,7 +15,7 @@ public static class MouseMoved
 
     /// the mouse was used last: no focus ring anywhere (the controller's and the keyboard's), only a light mark on what is under the
     /// pointer (the owner, 0.33.0: the ring stayed on a tile while the mouse went about on others). The first key or button brings it back
-    public static bool Mouse { get => mouse; set { if (mouse == value) return; mouse = value; Changed?.Invoke(); } }
+    public static bool Mouse { get => mouse; set { if (value) Ds.SetKeyMode(true); if (mouse == value) return; mouse = value; Changed?.Invoke(); } }   // (the lines of keys show the keys then: each is a button for the mouse, Ds.Keys)
     static bool mouse;
     public static event Action? Changed;
 
@@ -36,15 +37,32 @@ public static class MouseMoved
         InputElement.PointerExitedEvent.AddClassHandler<TopLevel>((top, e) => { if (ReferenceEquals(e.Source, top)) lastIn = null; }, RoutingStrategies.Direct, true);
         Window.WindowClosedEvent.AddClassHandler<Window>((_, _) => lastIn = null);
         // (not a click Steam's desktop layout makes of a controller's trigger: App.cs drops it)
+        // the wheel over a closed list of choices scrolls the page it is on (it changed the choice, unseen, where the list was used last)
+        InputElement.PointerWheelChangedEvent.AddClassHandler<Avalonia.Controls.ComboBox>((c, e) =>
+        {
+            if (c.IsDropDownOpen) return; e.Handled = true;
+            if (c.FindAncestorOfType<Avalonia.Controls.ScrollViewer>() is { } s) s.Offset = new Vector(s.Offset.X, Math.Clamp(s.Offset.Y - e.Delta.Y * 50, 0, Math.Max(0, s.Extent.Height - s.Viewport.Height)));
+        }, RoutingStrategies.Tunnel);
+        // the mouse's own back button: Esc, on every screen and in every window
+        InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((top, e) => { if (e.GetCurrentPoint(top).Properties.PointerUpdateKind != PointerUpdateKind.XButton1Pressed) return; e.Handled = true; SendKey(top, Key.Escape); }, RoutingStrategies.Tunnel);
         InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((_, e) => { if (e.Pointer.Type != PointerType.Mouse || Pads.SteamDeck || !Pads.Busy(triggersOnly: true)) Mouse = true; }, RoutingStrategies.Tunnel, true);
         InputElement.PointerWheelChangedEvent.AddClassHandler<TopLevel>((_, _) => Mouse = true, RoutingStrategies.Tunnel, true);
         // (a key that moves, chooses or writes; not Ctrl and the like beside the mouse, nor the function keys)
         InputElement.KeyDownEvent.AddClassHandler<TopLevel>((_, e) =>
         {
+            if (sending) return;   // (a click on a key's name: still the mouse)
             if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0 || e.Key is >= Key.F1 and <= Key.F24 or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift
                 or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin or Key.CapsLock or Key.NumLock or Key.PrintScreen or Key.VolumeUp or Key.VolumeDown or Key.VolumeMute) return;
             Mouse = false;
         }, RoutingStrategies.Tunnel, true);
+    }
+    static bool sending;
+    /// a click that stands for a key ("[Esc] رجوع" at the bottom of a card, the wheel in the in-game menu): the key itself, where the keyboard's would go
+    public static void SendKey(Visual at, Key key, KeyModifiers with = KeyModifiers.None)
+    {
+        if ((at as TopLevel ?? TopLevel.GetTopLevel(at)) is not { } top) return;
+        var to = top.FocusManager?.GetFocusedElement() as Interactive ?? top;
+        sending = true; try { to.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = with, Source = to }); } finally { sending = false; }
     }
     /// the window went behind (a game over it): where the pointer is next is its place, not a move
     public static void Forget() => lastIn = null;

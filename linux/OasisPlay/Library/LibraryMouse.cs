@@ -2,7 +2,8 @@
 //   a click on a system's tile (the shelves) opens it; elsewhere a click on a system or a game brings it, a click on the chosen one (or a
 //   double click) opens it, as ✕ does. No focus ring while the mouse is used: only a light mark under the pointer (MouseMoved.cs)
 //   a click in the menu, on a button of a game's page or on a row of its settings does it at once (a setting: the chosen row changes)
-//   the wheel moves the rows of the shelves' tiles and of the grid, the choice in the other views; the right button opens / closes the menu; the mouse's back button goes back
+//   the wheel moves the rows of the shelves' tiles and of the grid, the choice in the other views, the systems over the chips, the list of a
+//   game's page; the right button opens / closes the menu; the mouse's back button goes back
 //   the bar at the bottom: each item is a button (Exit closes Oasis Play)
 // What is where comes from the last picture drawn (LibraryView.Hits), so every layout and theme works the same way.
 using Avalonia;
@@ -39,7 +40,7 @@ public sealed partial class LibraryWindow
             v.MouseAt = e.Pointer.Type == PointerType.Mouse ? p : null; if (v.UnderChanged()) v.InvalidateVisual();   // (a finger leaves no mark behind)
             var at = v.HitAt(p);
             v.Cursor = at != null && running == null && v.Busy == null ? Hand : Arrow;
-            int hov = at is { kind: Hit.Button } hb ? hb.i : at is { kind: Hit.PageButton, i: 3 } ? LibraryView.HoverBack : at is { kind: Hit.PageButton, i: 4 } ? LibraryView.HoverFilm : at is { kind: Hit.PageButton, i: 5 } ? LibraryView.HoverShot : at is { kind: Hit.PageButton, i: 7 or 8 } sh ? LibraryView.HoverShot + sh.i - 6 : at is { kind: Hit.Top } ht ? 10000 + ht.i : at is { kind: Hit.OptArrow } ha ? 30000 + ha.i : at is { kind: Hit.ModOptArrow } hm ? 40000 + hm.i : -1;
+            int hov = at is { kind: Hit.Button } hb ? hb.i : at is { kind: Hit.PageButton, i: 3 } ? LibraryView.HoverBack : at is { kind: Hit.PageButton, i: 10 or 11 } hp ? LibraryView.HoverBefore + hp.i - 10 : at is { kind: Hit.PageButton, i: 4 } ? LibraryView.HoverFilm : at is { kind: Hit.PageButton, i: 5 } ? LibraryView.HoverShot : at is { kind: Hit.PageButton, i: 7 or 8 } sh ? LibraryView.HoverShot + sh.i - 6 : at is { kind: Hit.Top } ht ? 10000 + ht.i : at is { kind: Hit.OptArrow } ha ? 30000 + ha.i : at is { kind: Hit.ModOptArrow } hm ? 40000 + hm.i : -1;
             foreach (var (box, pad) in v.StateHits) if (box.Contains(p)) { hov = 20000 + pad; v.Cursor = Hand; }   // (a state's button: LibraryStates.cs)
             if (hov != v.Hover) { v.Hover = hov; v.TipQuiet = -1; v.InvalidateVisual(); }
         };
@@ -67,7 +68,7 @@ public sealed partial class LibraryWindow
         v.PointerWheelChanged += (_, e) =>
         {
             e.Handled = true; if (running != null || v.Busy != null || settingsShown) return;
-            KeysUsed(true); RowAgain();
+            KeysUsed(true); RowAgain(); v.MouseAt = e.GetPosition(v);   // (what is under the pointer is what moves)
             // Ctrl + the wheel: the grid's covers bigger (up) / smaller (down), a step a notch (LibraryViews.cs)
             if (e.KeyModifiers.HasFlag(KeyModifiers.Control)) { zoomSum += e.Delta.Y; while (Math.Abs(zoomSum) >= 1) { int by = Math.Sign(zoomSum); zoomSum -= by; CtrlWheel(by); } return; }
             wheelSum += -e.Delta.Y;
@@ -89,7 +90,11 @@ public sealed partial class LibraryWindow
     /// the wheel: by 1 the next one, -1 the one before, the way this screen moves (down a list, along a row)
     void Wheel(int by)
     {
-        if (updCard.IsVisible) return; if (v.WheelRows(by)) { Moved(); v.InvalidateVisual(); return; }   // (the shelves' tiles and the grid: a row, as a page is scrolled)
+        if (updCard.IsVisible) return;
+        if (v.InPage && !v.MenuOpen && v.View != PageView.Manual) { if (!v.ShotBig) v.WheelPage(by); v.InvalidateVisual(); return; }   // (a game's page: its list, GamePage.cs)
+        if (v.InGames && !v.MenuOpen && v.Query == null && v.MouseAt is { } mp && v.ChipsBox.Contains(mp)) { NextSystem(by, false); v.InvalidateVisual(); return; }   // (over the chips: the system before or after, its games under it)
+        if (!v.InGames && !v.MenuOpen && v.Look == "wheel") { if (by > 0 || v.Sys > 0) Press(by > 0 ? Pads.Down : Pads.Up); return; }   // (the wheel's systems go up and down: the sides, sent here before, do nothing there)
+        if (v.WheelRows(by)) { Moved(); v.InvalidateVisual(); return; }   // (the shelves' tiles and the grid: a row, as a page is scrolled)
         int next = Lang.En ? Pads.Right : Pads.Left, before = Lang.En ? Pads.Left : Pads.Right;   // (in Arabic the next one is on the left)
         bool row = !v.MenuOpen && !v.InPage;   // (the systems and the games are rows)
         if (row && v.InGames && v.OwnGames && v.Look is ("shelves" or "wheel")) { if (by > 0 || v.Look == "wheel" && v.Game > 0 || v.Look == "shelves" && v.ShelfNow > 0) Press(by > 0 ? Pads.Down : Pads.Up); return; }   // (theirs go down)
@@ -119,12 +124,14 @@ public sealed partial class LibraryWindow
             case Hit.PageButton when h.i == 4: v.PageFocus = LibraryView.FocusVideo; ShowVideo(); break;   // (the game's video, LibraryVideo.cs)
             case Hit.PageButton when h.i is 7 or 8: ShotDo(h.i - 6); break;
             case Hit.PageButton when h.i is 5 or 6: v.ModSide = false; ShowShot(h.i == 5); break;   // (the picture from inside the game: LibraryShot.cs)
-            case Hit.PageButton when h.i == 3: if (v.View == PageView.Manual) Press(Pads.East); else LeavePage(); break;   // («رجوع»)
+            case Hit.PageButton when h.i == 3: if (v.View == PageView.Manual || v.ShotBig) Press(Pads.East); else LeavePage(); break;   // («رجوع»)
+            case Hit.PageButton when h.i is 10 or 11: Press(h.i == 11 ? Pads.Right : Pads.Left); break;   // (the manual's pages)
             case Hit.PageButton: if (v.CurSystem is { } fs && v.CurGame is { } fg) Favorite(fs, fg); break;
             case Hit.PageTab: ShowTab((PageView)h.i); v.OptSel = 0; SetHelp(); break;
             case Hit.Option:
                 // a setting or a cheat: the first click chooses its row, the next ones change it (the manual's row opens it)
-                v.ModSide = false; if (v.TabNow == PageView.Manual) OpenManual(); else if (v.PageFocus == 1 && v.OptSel == h.i) ChangeOpt(1); else { v.PageFocus = 1; v.OptSel = h.i; SetHelp(); }
+                // (a cheat, or on a mod's switch itself: at once)
+                v.ModSide = false; if (v.TabNow == PageView.Manual) OpenManual(); else if (v.TabNow == PageView.Cheats || v.OnSwitch(p, h.i)) { v.PageFocus = 1; v.OptSel = h.i; ChangeOpt(1); SetHelp(); } else if (v.PageFocus == 1 && v.OptSel == h.i) ChangeOpt(1); else { v.PageFocus = 1; v.OptSel = h.i; SetHelp(); }
                 break;
             case Hit.ModOpt:   // (a mod's choice in the box beside the list: the first click chooses it, the next ones change it)
                 v.PageFocus = LibraryView.FocusRows; if (v.ModSide && v.ModSideSel == h.i) ModPick(1); else { v.ModSide = true; v.ModSideSel = h.i; } SetHelp(); break;
@@ -160,6 +167,9 @@ public sealed partial class LibraryWindow
             case LibraryView.TopGames: if (settingsShown) HideSettings(false); else if (v.InPage) LeavePage(); break;
             case LibraryView.TopSettings: Open(new LibSystem { Name = "settings" }); break;
             case LibraryView.TopPlayers: Open(new LibSystem { Name = "players" }); break;
+            case LibraryView.TopBack: if (v.FavOnly || v.MultiOnly) Press(Pads.East); Press(Pads.East); break;   // (all the systems)
+            case LibraryView.TopSearchOff: EndSearch(true); break;
+            case LibraryView.TopSearchKeys: SearchKeys(); break;
             case LibraryView.TopSearch: if (v.KeyMode && !Ds.TenFoot) StartSearch(); else SearchKeys(); break;
             case LibraryView.TopSound: SwitchSound(); break;   // (LibraryQuick.cs)
             case LibraryView.TopFriends: ShowFriends(); break;   // (LibraryFriends.cs)
