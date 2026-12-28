@@ -153,7 +153,7 @@ public static class GameList
     }
 
     // ================= the game lists
-    static readonly Dictionary<string, int> CouchMax = new() { ["psp"] = 0, ["nds"] = 0, ["n3ds"] = 0, ["gb"] = 0, ["gbc"] = 0, ["gba"] = 0, ["gamegear"] = 0, ["mastersystem"] = 2, ["msx"] = 2, ["segacd"] = 2, ["sega32x"] = 2, ["saturn"] = 2, ["snes"] = 2, ["nes"] = 2, ["genesis"] = 4, ["psx"] = 4, ["ps2"] = 4, ["ps3"] = 4, ["n64"] = 4, ["gc"] = 4, ["wii"] = 4, ["dreamcast"] = 4, ["wiiu"] = 5, ["switch"] = 8, ["switch2"] = 8 };
+    static readonly Dictionary<string, int> CouchMax = new() { ["psp"] = 0, ["nds"] = 0, ["n3ds"] = 0, ["gb"] = 0, ["gbc"] = 0, ["gba"] = 0, ["gamegear"] = 0, ["mastersystem"] = 2, ["msx"] = 2, ["atari2600"] = 2, ["atari7800"] = 2, ["arcade"] = 4, ["segacd"] = 2, ["sega32x"] = 2, ["saturn"] = 2, ["snes"] = 2, ["nes"] = 2, ["genesis"] = 4, ["psx"] = 4, ["ps2"] = 4, ["ps3"] = 4, ["n64"] = 4, ["gc"] = 4, ["wii"] = 4, ["dreamcast"] = 4, ["wiiu"] = 5, ["switch"] = 8, ["switch2"] = 8 };
     static string Group => Tr("ألعاب جماعية", "Local Multiplayer");   // the multiplayer list's name, in this PC's language (English: on one screen, not online; the theme has a picture for each name)
     static readonly string[] Groups = { "ألعاب جماعية", "Local Multiplayer" };
     /// ES-DE in this PC's language (Tools/language.txt): its menus and the theme's system names (en_US / ar_SA), and the multiplayer list's name; ES-DE closed
@@ -181,7 +181,7 @@ public static class GameList
 
     static List<string> Files(Sys s) =>
         !Directory.Exists(s.Dir) ? new() : Directory.EnumerateFiles(s.Dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
-            .Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f, StringComparer.Ordinal).ToList();
+            .Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Where(f => s.Name != Arcade.System || !Arcade.IsSystem(f)).OrderBy(f => f, StringComparer.Ordinal).ToList();   // (neogeo.zip: a system file, not a game)
 
     /// the lists again when the games changed (force: always, like the setup does); ES-DE must be closed
     /// the lists' files, one writer at a time: the start's jobs make them again while the games are open (a favourite marked meanwhile)
@@ -250,7 +250,9 @@ public static class GameList
                     || (CopyRx.IsMatch(b) && bases.Contains(CopyRx.Replace(b, "")))   // translated / modded copy: the launcher asks which version when the game is started (a copy with no game stays a game)
                     || regionHide.Contains(f.ToLowerInvariant())   // another region of a game shown once (Regions.cs)
                     || (s.Name == "ps3" && ext == ".iso" && Directory.Exists(Path.Combine(dir, b)));   // a PS3 ISO beside the same game as a folder: the folder is listed
+                if (s.Name == Arcade.System && Arcade.Double(f, bases)) hidden = true;   // another version of a game that is there too
                 var nm = ext == ".game" ? b : s.Name == "segacd" && dir != s.Dir ? Clean(Path.GetFileName(dir)) : Clean(b);
+                if (s.Name == Arcade.System) nm = Arcade.Name(f) ?? nm;   // ("tekken3.zip" is Tekken 3)
                 meta.TryGetValue($"{s.Name}|{Path.GetFileName(f)}", out var extra);
                 if (extra != null && extra.TryGetValue("name", out var mn)) nm = mn;
                 var an = Lang.En || Regex.IsMatch(nm, @"[؀-ۿ]") ? null : ArName(nm, b);   // the Arabic name people know it by (like Windows build-esde.ps1)
@@ -261,6 +263,7 @@ public static class GameList
                 // Arabic: our own description (one already in Arabic, written by hand in metadata.json, stays); the multiplayer line stays first
                 if (!Lang.En && !Regex.IsMatch(desc, @"[؀-ۿ]") && (ArDesc().map.GetValueOrDefault($"{s.Name}|{Norm(nm)}") ?? ArDesc().map.GetValueOrDefault($"{s.Name}|{Norm(b)}")) is { } ad) desc = ad;
                 var mp = MpLine(pl, extra?.GetValueOrDefault("coop")); if (mp != null) desc = desc != "" ? mp + "\n\n" + desc : mp;
+                if (Buttons(s.Name) is { } bl) desc = desc != "" ? bl + "\n\n" + desc : bl;
                 if (desc != "") g.Add(new XElement("desc", desc));
                 if (extra != null) foreach (var k in new[] { "rating", "releasedate", "developer", "publisher", "genre" }) if (extra.TryGetValue(k, out var val)) g.Add(new XElement(k, val));
                 if (pl != null) g.Add(new XElement("players", pl));
@@ -428,6 +431,14 @@ public static class GameList
         return null;
     }
 
+    /// the buttons a game cannot be started without knowing, at the top of its description (like Windows build-esde.ps1)
+    static string? Buttons(string sys) => sys switch
+    {
+        "arcade" => Tr("زر Select يدخل عملة، وبعده Start يبدأ اللعب.", "Select puts in a coin, then Start begins the game."),
+        "atari2600" => Tr("زر Start يبدأ اللعبة، وSelect يغيّر نوع اللعب.", "Start begins the game, Select changes the kind of game."),
+        "atari7800" => Tr("زر الإطلاق يبدأ اللعبة، وStart يوقفها مؤقتاً.", "The fire button begins the game, Start pauses it."),
+        _ => null,
+    };
     static string? MpLine(string? pl, string? coop)
     {
         if (pl == null || pl == "1" || coop is not ("true" or "false")) return null;
@@ -448,6 +459,7 @@ public static class GameList
         ["msx"] = new[] { "Microsoft MSX", "Microsoft MSX2", "Microsoft MSX2+" },
         ["gb"] = new[] { "Nintendo Game Boy" }, ["gbc"] = new[] { "Nintendo Game Boy Color" }, ["gba"] = new[] { "Nintendo Game Boy Advance" },
         ["mastersystem"] = new[] { "Sega Master System" }, ["gamegear"] = new[] { "Sega Game Gear" },
+        ["atari2600"] = new[] { "Atari 2600" }, ["atari7800"] = new[] { "Atari 7800" }, ["arcade"] = new[] { "Arcade" },
     };
     /// a LaunchBox platform that is this system's own (its pictures may be this system's games')
     static bool OwnPlatform(string sys, string platform) => Platforms.TryGetValue(sys, out var p) && p.Contains(platform);

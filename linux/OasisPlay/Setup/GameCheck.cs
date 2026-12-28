@@ -18,6 +18,7 @@ public static class GameCheck
         ["nds"] = new[] { "no-intro/Nintendo - Nintendo DS" }, ["n3ds"] = new[] { "no-intro/Nintendo - Nintendo 3DS" }, ["gb"] = new[] { "no-intro/Nintendo - Game Boy" }, ["gbc"] = new[] { "no-intro/Nintendo - Game Boy Color" },
         ["gba"] = new[] { "no-intro/Nintendo - Game Boy Advance" }, ["genesis"] = new[] { "no-intro/Sega - Mega Drive - Genesis" }, ["megadrive"] = new[] { "no-intro/Sega - Mega Drive - Genesis" }, ["sega32x"] = new[] { "no-intro/Sega - 32X" },
         ["mastersystem"] = new[] { "no-intro/Sega - Master System - Mark III" }, ["gamegear"] = new[] { "no-intro/Sega - Game Gear" }, ["msx"] = new[] { "no-intro/Microsoft - MSX", "no-intro/Microsoft - MSX2" },
+        ["atari2600"] = new[] { "no-intro/Atari - 2600" }, ["atari7800"] = new[] { "no-intro/Atari - 7800" },
         ["psx"] = new[] { "redump/Sony - PlayStation" }, ["ps2"] = new[] { "redump/Sony - PlayStation 2" }, ["psp"] = new[] { "redump/Sony - PlayStation Portable", "no-intro/Sony - PlayStation Portable" },
         ["gc"] = new[] { "redump/Nintendo - GameCube" }, ["wii"] = new[] { "redump/Nintendo - Wii" }, ["saturn"] = new[] { "redump/Sega - Saturn" }, ["segacd"] = new[] { "redump/Sega - Mega-CD - Sega CD" }, ["dreamcast"] = new[] { "redump/Sega - Dreamcast" },
     };

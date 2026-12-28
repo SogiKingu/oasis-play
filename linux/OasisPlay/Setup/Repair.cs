@@ -245,7 +245,7 @@ public static class Repair
                             foreach (var c in Arr(inst, "cores").Where(c => !File.Exists(Path.Combine(cd, c + "_libretro.so"))))
                             {
                                 var z = Path.Combine(Path.GetTempPath(), $"oasis-{c}.zip");
-                                try { Net.Download($"https://buildbot.libretro.com/nightly/linux/x86_64/latest/{c}_libretro.so.zip", z); System.IO.Compression.ZipFile.ExtractToDirectory(z, cd, true); } finally { try { File.Delete(z); } catch { } }
+                                try { Net.Download(EmuUpdate.CoreUrl(c), z); System.IO.Compression.ZipFile.ExtractToDirectory(z, cd, true); } finally { try { File.Delete(z); } catch { } }
                             }
                         }
                         Guard.Run(Ui.Log);   // Oasis Play's settings in every emulator

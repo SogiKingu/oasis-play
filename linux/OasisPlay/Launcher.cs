@@ -209,7 +209,9 @@ public class GameSession
         if (open) rows.Add(("Open the folder", "افتح المجلد", "Once the file is there we find it by ourselves: start the game again", "أول ما تحط الملف نلقاه لحالنا: شغّل اللعبة مرة ثانية"));
         rows.Add(("Back to the games", "ارجع للألعاب", "", ""));
         rows.Add(("Try to play anyway", "جرّب تشغّلها كذا", "The emulator will most likely stop with its own error", "غالباً المحاكي بيوقف ويطلع خطأ"));
-        Pickers.Ask(miss.Count == 1 ? $"This game needs the {L(miss[0], "label_en")}" : "This game needs system files (BIOS)", miss.Count == 1 ? $"اللعبة تحتاج {L(miss[0], "label")}" : "اللعبة تحتاج ملفات النظام (BIOS)", infoEn, infoAr, rows.ToArray(), i =>
+        string askEn = miss.Count == 1 ? $"This game needs the {L(miss[0], "label_en")}" : "This game needs system files (BIOS)", askAr = miss.Count == 1 ? $"اللعبة تحتاج {L(miss[0], "label")}" : "اللعبة تحتاج ملفات النظام (BIOS)";
+        if (Setup.Arcade.Words(miss[0], folder) is { } aw) (askEn, askAr, infoEn, infoAr) = aw;   // (an arcade game's own words)
+        Pickers.Ask(askEn, askAr, infoEn, infoAr, rows.ToArray(), i =>
         {
             if (open && i == 0) try { Directory.CreateDirectory(folder); Process.Start(new ProcessStartInfo("xdg-open") { UseShellExecute = false, ArgumentList = { folder } }); } catch (Exception x) { Ui.Log("open the BIOS folder: " + x.Message); }
             if (i != rows.Count - 1) { Pads.Shutdown(); life.Shutdown(); return; }
@@ -240,6 +242,7 @@ public class GameSession
             // (by what is inside the files and by the game's region, found under another name too: Setup/Bios.cs)
             if (Setup.Bios.Lack(it, romPath, () => have) is { } lack) miss.Add(lack);
         }
+        if (hit.Value.id == Setup.Arcade.System && Setup.Arcade.Lack(romPath) is { } arc) miss.Insert(0, arc);
         return miss;
     }
     /// a game with a friend, each on their own PC

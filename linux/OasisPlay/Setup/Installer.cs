@@ -72,6 +72,7 @@ public class Installer
                 steam = null; try { steam = (bool?)JsonNode.Parse(File.ReadAllText(Path.Combine(tools, "installed.json")))?["steam"]; } catch { }
                 try { if (SteamShortcut.Has(mine)) steam = true; } catch { }
             }
+            var coresBefore = new HashSet<string>(); try { foreach (var c in JsonNode.Parse(File.ReadAllText(Path.Combine(tools, "installed.json")))!["cores"]!.AsArray()) coresBefore.Add((string)c!); } catch { }
             var inst = new JsonObject { ["systems"] = Arr(s.Systems), ["emulators"] = Arr(s.Emulators), ["cores"] = Arr(s.Cores) };
             if (steam != null) inst["steam"] = steam;
             Write(Path.Combine(tools, "installed.json"), inst.ToJsonString(Pretty));
@@ -217,8 +218,8 @@ public class Installer
                 foreach (var c in cores)
                     try
                     {
-                        if (s.Modify && File.Exists(Path.Combine(cd, c + "_libretro.so"))) continue;   // Settings: only the new ones
-                        Unzip($"https://buildbot.libretro.com/nightly/linux/x86_64/latest/{c}_libretro.so.zip", cd); Log($"   core {c}"); }
+                        if (s.Modify && coresBefore.Contains(c) && File.Exists(Path.Combine(cd, c + "_libretro.so"))) continue;   // Settings: only the new ones (one another program left there can be old: an old arcade core does not know the newer games)
+                        Unzip(EmuUpdate.CoreUrl(c), cd); Log($"   core {c}"); }
                     catch (Exception x) { Log($"   core {c}: {x.InnerException?.Message ?? x.Message}"); }
                 // free system files some cores need (libretro's own), in the BIOS folder like Windows
                 foreach (var a in s.Assets)

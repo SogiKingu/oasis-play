@@ -26,6 +26,7 @@ function Lists-Stamp {
   'ar|' + [BitConverter]::ToString([Security.Cryptography.MD5]::Create().ComputeHash($all.ToArray())).Replace('-', '')
 }
 if ($IfChanged) { try { if ([IO.File]::ReadAllText($stampFile).Trim() -eq (Lists-Stamp)) { return } } catch {} }
+. (Join-Path $here 'arcade.ps1')
 . (Join-Path $here 'names.ps1')     # $names و $post و Clean
 
 $launcher = '"%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe"'
@@ -56,6 +57,9 @@ $systems = @(
   @('gba', 'Nintendo Game Boy Advance', 'GBA', 'gba', '.gba', 'retroarch', 'mgba'),
   @('mastersystem', 'Sega Master System', 'Master System', 'mastersystem', '.sms', 'retroarch', 'genesis_plus_gx'),
   @('gamegear', 'Sega Game Gear', 'Game Gear', 'gamegear', '.gg', 'retroarch', 'gearsystem')   # its own core: the Genesis core's 4:3 and scanlines are not for a handheld screen
+  @('atari2600', 'Atari 2600', 'Atari 2600', 'atari2600', '.a26', 'retroarch', 'stella'),
+  @('atari7800', 'Atari 7800', 'Atari 7800', 'atari7800', '.a78', 'retroarch', 'prosystem'),
+  @('arcade', 'Arcade', 'Arcade', 'arcade', '.zip .7z', 'retroarch', 'fbneo')
 )
 # only the systems chosen in the setup (Tools\installed.json); no file = all
 $pickFile = Join-Path $root 'Tools\installed.json'
@@ -203,7 +207,7 @@ foreach ($mf in 'metadata-auto.json', 'metadata.json') {
 $localPlayers = @{}
 $lpf = Join-Path $here 'local-players.json'
 if (Test-Path $lpf) { (ConvertFrom-Json ([IO.File]::ReadAllText($lpf, [Text.Encoding]::UTF8))).PSObject.Properties | Where-Object { $_.Name -ne '_about' } | ForEach-Object { $localPlayers[$_.Name] = [int]$_.Value } }
-$couchMax = @{ psp = 0; nds = 0; n3ds = 0; gb = 0; gbc = 0; gba = 0; gamegear = 0; mastersystem = 2; msx = 2; segacd = 2; sega32x = 2; saturn = 2; snes = 2; nes = 2; genesis = 4; psx = 4; ps2 = 4; ps3 = 4; n64 = 4; gc = 4; wii = 4; dreamcast = 4; wiiu = 5; switch = 8; switch2 = 8 }
+$couchMax = @{ psp = 0; nds = 0; n3ds = 0; gb = 0; gbc = 0; gba = 0; gamegear = 0; mastersystem = 2; msx = 2; atari2600 = 2; atari7800 = 2; arcade = 4; segacd = 2; sega32x = 2; saturn = 2; snes = 2; nes = 2; genesis = 4; psx = 4; ps2 = 4; ps3 = 4; n64 = 4; gc = 4; wii = 4; dreamcast = 4; wiiu = 5; switch = 8; switch2 = 8 }
 function Couch-Players($sys, $name, $info) {
   $k = "$sys|$name"; if ($localPlayers.ContainsKey($k)) { $n = $localPlayers[$k] }
   else { $n = 0; foreach ($m in [regex]::Matches([string]$info, '\d+')) { $n = [Math]::Max($n, [int]$m.Value) }; if (-not $n) { return $null }; $cap = if ($couchMax.ContainsKey($sys)) { $couchMax[$sys] } else { 4 }; $n = [Math]::Min($n, $cap) }
@@ -245,6 +249,14 @@ function Mp-Line($pl, $coop) {
   if ($global:OasisLang -eq 'en') { if ($coop -eq 'true') { "Multiplayer: together (co-op), up to $n players" } else { "Multiplayer: against each other, up to $n players" } }
   else { $who = $(if ($n -eq '2') { 'لشخصين' } else { "لين $n لاعبين" }); if ($coop -eq 'true') { "لعب جماعي: مع بعض (تعاون)، $who" } else { "لعب جماعي: ضد بعض، $who" } }
 }
+# the buttons a game cannot be started without knowing, at the top of its description (GameList.Buttons in oasis-play)
+function Buttons-Line($sys) {
+  switch ($sys) {
+    'arcade' { L 'زر Select يدخل عملة، وبعده Start يبدأ اللعب.' 'Select puts in a coin, then Start begins the game.' }
+    'atari2600' { L 'زر Start يبدأ اللعبة، وSelect يغيّر نوع اللعب.' 'Start begins the game, Select changes the kind of game.' }
+    'atari7800' { L 'زر الإطلاق يبدأ اللعبة، وStart يوقفها مؤقتاً.' 'The fire button begins the game, Start pauses it.' }
+  }
+}
 $total = 0; $hiddenCount = 0
 # favorites / play counts from the program used before (oasis-play migrate, Setup/Migrate.cs): put on the games once, by file name
 $marksFile = Join-Path $root 'Tools\marks-from-before.json'; $before = $null; $marked = 0
@@ -254,6 +266,7 @@ foreach ($s in $systems) {
   if (-not (Test-Path -LiteralPath $dir)) { continue }
   $extSet = $s[4] -split ' '
   $files = @(Get-ChildItem -LiteralPath $dir -File -Recurse | Where-Object { $extSet -contains $_.Extension.ToLower() })
+  if ($s[0] -eq 'arcade') { $files = @($files | Where-Object { -not (Test-ArcadeSystem $_.Name) }) }   # (neogeo.zip: a system file, not a game)
   $inM3u = @{}
   foreach ($m in ($files | Where-Object Extension -eq '.m3u')) {
     Get-Content -LiteralPath $m.FullName | Where-Object { $_.Trim() } | ForEach-Object { $inM3u[(Join-Path $m.DirectoryName $_.Trim()).ToLower()] = $true }
@@ -284,10 +297,12 @@ foreach ($s in $systems) {
               ($cueDirs.ContainsKey($f.DirectoryName) -and $f.Extension -ne '.cue') -or
               ($s[0] -in 'ps2', 'dreamcast' -and $f.BaseName -match '(?i)\(disc\s*[2-9]\)|disc\s*[2-9]\b') -or
               ($f.BaseName -match ' - (AR|Mod)$' -and $bases.ContainsKey(($f.BaseName -replace ' - (AR|Mod)$', ''))) -or   # translated / modded copy: the launcher asks which version when the game itself is started (a copy with no game stays a game)
+              ($s[0] -eq 'arcade' -and (Test-ArcadeDouble $f.Name $bases)) -or   # another version of a game that is there too (arcade.ps1)
               $regionHide.ContainsKey($f.FullName.ToLower()) -or   # another region of a game shown once (regions.ps1)
               ($s[0] -eq 'ps3' -and $f.Extension -eq '.iso' -and (Test-Path -LiteralPath (Join-Path $f.DirectoryName $f.BaseName) -PathType Container))   # a PS3 ISO beside the same game as a folder: the folder is listed
     $nm = if ($f.Extension -eq '.game') { $f.BaseName } elseif ($s[0] -eq 'segacd' -and $f.DirectoryName -ne $dir) { Clean $f.Directory.Name } else { Clean $f.BaseName }
     $extra = $metaMap["$($s[0])|$($f.Name)"]
+    if ($s[0] -eq 'arcade') { $arcName = Get-ArcadeName $f.Name; if ($arcName) { $nm = $arcName } }
     if ($extra -and $extra.name) { $nm = $extra.name }
     [void]$gl.AppendLine('  <game>')
     [void]$gl.AppendLine("    <path>$(Esc $rel)</path>")
@@ -299,6 +314,7 @@ foreach ($s in $systems) {
     # Arabic: our own description (one already in Arabic, written by hand in metadata.json, stays); the multiplayer line stays first
     if ($arDesc.Count -and $desc -notmatch '[؀-ۿ]') { $ad = $arDesc["$($s[0])|$(Norm $nm)"]; if (-not $ad) { $ad = $arDesc["$($s[0])|$(Norm $f.BaseName)"] }; if ($ad) { $desc = $ad } }
     if ($mp) { $desc = $(if ($desc) { "$mp`n`n$desc" } else { $mp }) }
+    $btn = Buttons-Line $s[0]; if ($btn) { $desc = $(if ($desc) { "$btn`n`n$desc" } else { $btn }) }
     if ($desc) { [void]$gl.AppendLine("    <desc>$(Esc $desc)</desc>") }
     if ($extra) { foreach ($k in 'rating', 'releasedate', 'developer', 'publisher', 'genre') { if ($extra[$k]) { [void]$gl.AppendLine("    <$k>$(Esc ([string]$extra[$k]))</$k>") } } }
     if ($pl) { [void]$gl.AppendLine("    <players>$pl</players>") }

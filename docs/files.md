@@ -23,7 +23,9 @@ Oasis Play folder/
 │   ├── Wii/                    .rvz  .iso  .wbfs
 │   ├── GameCube/               .rvz  .iso
 │   ├── NES/  SNES/  N64/  DS/  3DS/  Game Boy/  Game Boy Color/  GBA/
-│   └── Master System/  Game Gear/  Genesis/  Sega 32X/  Sega CD/  Saturn/  Dreamcast/  MSX/
+│   ├── Master System/  Game Gear/  Genesis/  Sega 32X/  Sega CD/  Saturn/  Dreamcast/  MSX/
+│   ├── Atari 2600/  Atari 7800/  .a26  .a78
+│   └── Arcade/                 .zip (the name as it is, not unzipped)
 ├── BIOS/
 │   ├── PS1/                    one PS1 BIOS, like SCPH1001.BIN (512 KB)
 │   ├── PS2/                    one PS2 BIOS .bin (about 4 MB)
@@ -69,7 +71,9 @@ Oasis Play folder/
 │   ├── Wii/                    .rvz  .iso  .wbfs
 │   ├── GameCube/               .rvz  .iso
 │   ├── NES/  SNES/  N64/  DS/  3DS/  Game Boy/  Game Boy Color/  GBA/
-│   └── Master System/  Game Gear/  Genesis/  Sega 32X/  Sega CD/  Saturn/  Dreamcast/  MSX/
+│   ├── Master System/  Game Gear/  Genesis/  Sega 32X/  Sega CD/  Saturn/  Dreamcast/  MSX/
+│   ├── Atari 2600/  Atari 7800/  .a26  .a78
+│   └── Arcade/                 .zip (the name as it is, not unzipped)
 ├── BIOS/
 │   ├── PS1/                    SCPH1001.BIN (512 KB)
 │   ├── PS2/                    PS2 BIOS .bin (~4 MB)

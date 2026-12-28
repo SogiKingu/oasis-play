@@ -32,7 +32,7 @@ if ($Linux) {
   Has (@($themes | Where-Object { $_ -notlike '*theme.json' } | ForEach-Object { "theme-files/$_" }) + 'themes/desert.json', 'themes/desert-light.json') 'Linux, theme pictures and logos'
   Has (@(Get-ChildItem "$repo/data/descriptions/*.json" | ForEach-Object { "descriptions/$($_.Name)" }) + @(Get-ChildItem "$repo/data/descriptions/launchbox/*.json" | ForEach-Object { "descriptions-lb/$($_.Name)" }) + @(Get-ChildItem "$repo/data/names/*.json" | ForEach-Object { "names/$($_.Name)" })) 'Linux, descriptions and names'
   Has (@(Rel 'payload/Emulators/PCSX2/cheats' '.' | ForEach-Object { "ready-codes/pcsx2/$_" }) + @(Rel 'payload/Emulators/Dolphin/User/GameSettings' '.' | ForEach-Object { "ready-codes/dolphin/$_" })) 'Linux, ready cheat files'
-  Has (@(Rel 'payload/Tools/GameLauncher/icons/steam' '.' | ForEach-Object { "icons/steam/$_" }) + 'icons/oasis-play.png', 'icons/oasis-play-day.ico', 'handhelds.json', 'local-players.json', 'names.ps1', 'theme-stamp.txt', 'patches/ar.json') 'Linux, icons and lists'
+  Has (@(Rel 'payload/Tools/GameLauncher/icons/steam' '.' | ForEach-Object { "icons/steam/$_" }) + 'icons/oasis-play.png', 'icons/oasis-play-day.ico', 'handhelds.json', 'local-players.json', 'names.ps1', 'arcade.txt', 'theme-stamp.txt', 'patches/ar.json') 'Linux, icons and lists'
 }
 # the buttons' pictures of the games screen's bar, in every controller's set (they are inside the program; one that is not there is drawn
 # as a plain word: L2 / LT never had one)

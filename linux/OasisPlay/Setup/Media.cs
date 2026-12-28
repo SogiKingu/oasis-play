@@ -59,6 +59,7 @@ public static class Media
         ["msx"] = new[] { "Microsoft_-_MSX", "Microsoft_-_MSX2" },
         ["gb"] = new[] { "Nintendo_-_Game_Boy" }, ["gbc"] = new[] { "Nintendo_-_Game_Boy_Color" }, ["gba"] = new[] { "Nintendo_-_Game_Boy_Advance" },
         ["mastersystem"] = new[] { "Sega_-_Master_System_-_Mark_III" }, ["gamegear"] = new[] { "Sega_-_Game_Gear" },
+        ["atari2600"] = new[] { "Atari_-_2600" }, ["atari7800"] = new[] { "Atari_-_7800" }, ["arcade"] = new[] { "FBNeo_-_Arcade_Games", "MAME" },
     };
     static readonly (string from, string to)[] Types = { ("Named_Boxarts", "covers"), ("Named_Snaps", "screenshots"), ("Named_Titles", "titlescreens") };
     internal static string Norm(string s)
@@ -71,6 +72,7 @@ public static class Media
     /// looked for by this (its pictures keep the file's own name, as ES-DE reads them)
     public static string Base(string file)
     {
+        if (Arcade.Full(file) is { } full) return full;   // ("tekken3.zip": its real name)
         var b = Path.GetFileNameWithoutExtension(file);
         for (string n; (n = Regex.Replace(b, @"\.(nkit|iso|ciso|wbfs|rvz|gcz|wia)$", "", RegexOptions.IgnoreCase)) != b; ) b = n;
         return b;

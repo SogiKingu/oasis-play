@@ -49,7 +49,7 @@ public class GameSetting
             if (core is "flycast" or "azahar") l.Add(res);
             if (core is "mupen64plus_next" or "flycast") l.Add(wide);
             if (Flat.Contains(core)) l.Add(Make("aspect", "Aspect ratio", "نسبة العرض", new[] { "4:3", "pixel", "16:9" }, new[] { "4:3", "Square pixel", "16:9" }, new[] { "4:3", "بكسل مربع", "16:9" }));
-            if (Flat.Contains(core) || core is "mupen64plus_next" or "mednafen_saturn" or "flycast")
+            if (Flat.Contains(core) || core is "mupen64plus_next" or "mednafen_saturn" or "flycast" or "fbneo")
                 l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
             if (core == "mgba") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "lcd" }, new[] { "Off", "LCD screen" }, new[] { "بدون", "شاشة LCD" }));
             // DS, 3DS: how the two screens sit on the TV, and which one is the main (big / first) one (RaOpt)
@@ -75,7 +75,7 @@ public class GameSetting
         bool win = OperatingSystem.IsWindows();
         if (emu is "retroarch" or "duckstation" or "pcsx2") l.Add(OnOff("resume", "Continue where you left off", "تكمّل من وين وقفت"));
         if (emu == "retroarch" && Light.Contains(core)) { l.Add(OnOff("rewind", "Rewind", "الترجيع")); l.Add(OnOff("runahead", "Less input delay", "تقليل تأخير الأزرار")); }
-        if (emu == "retroarch" && (Flat.Contains(core) || core == "mgba")) l.Add(OnOff("integer", "Sharp pixels", "صورة حادة بالبكسل"));
+        if (emu == "retroarch" && (Flat.Contains(core) || core is "mgba" or "fbneo")) l.Add(OnOff("integer", "Sharp pixels", "صورة حادة بالبكسل"));
         if (emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin" && RaSignedIn()) l.Add(OnOff("hardcore", "Hardcore mode", "وضع التحدي (Hardcore)"));
         // the frame counter: ours (any emulator); an old Linux has the emulators' own
         if (win || FpsCounter.Ready || emu is "retroarch" or "duckstation" or "pcsx2" or "dolphin") l.Add(OnOff("fps", "Frame counter", "عدّاد الفريمات"));
@@ -101,7 +101,7 @@ public class GameSetting
     public static readonly string[] MenuWays = { "home", "sticks", "startselect" };
     static GameSetting OnOff(string id, string en, string ar) => Make(id, en, ar, new[] { "on", "off" }, new[] { "On", "Off" }, new[] { "تشغيل", "إطفاء" });
     /// RetroArch's 2D systems (aspect ratio, sharp pixels) and the light ones (rewind and less input delay are cheap there)
-    public static readonly string[] Flat = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "gearsystem" }, Light = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem" };
+    public static readonly string[] Flat = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "gearsystem", "stella", "prosystem" }, Light = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem", "stella", "prosystem" };
     /// signed in to RetroAchievements in Settings (hardcore means nothing without it)
     public static bool RaSignedIn()
     {

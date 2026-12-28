@@ -17,13 +17,14 @@ $global:GDAlias = [ordered]@{
   genesis = 'genesis megadrive md segagenesis segamegadrive genesismegadrive'; sega32x = '32x sega32x'; segacd = 'segacd megacd segamegacd'
   saturn = 'saturn segasaturn'; dreamcast = 'dreamcast dc segadreamcast'; mastersystem = 'mastersystem sms segamastersystem markiii'
   gamegear = 'gamegear gg segagamegear'; msx = 'msx msx1 msx2 microsoftmsx'
+  atari2600 = 'atari2600 2600 vcs atarivcs a2600'; atari7800 = 'atari7800 7800 a7800'; arcade = 'arcade fbneo finalburnneo fba finalburnalpha mame'
 }
 $global:GDName = @{}; foreach ($k in $global:GDAlias.Keys) { foreach ($a in $global:GDAlias[$k] -split ' ') { $global:GDName[$a] = $k } }
 # extensions that belong to one system only
 $global:GDExt = @{ '.nes' = 'nes'; '.fds' = 'nes'; '.sfc' = 'snes'; '.smc' = 'snes'; '.n64' = 'n64'; '.z64' = 'n64'; '.v64' = 'n64'; '.gb' = 'gb'; '.gbc' = 'gbc'; '.gba' = 'gba'; '.nds' = 'nds'
   '.3ds' = 'n3ds'; '.cci' = 'n3ds'; '.cia' = 'n3ds'; '.md' = 'genesis'; '.gen' = 'genesis'; '.smd' = 'genesis'; '.32x' = 'sega32x'; '.sms' = 'mastersystem'; '.gg' = 'gamegear'
   '.gdi' = 'dreamcast'; '.cdi' = 'dreamcast'; '.rvz' = 'gc'; '.gcz' = 'gc'; '.wbfs' = 'wii'; '.nsp' = 'switch'; '.xci' = 'switch'; '.nsz' = 'switch'; '.xcz' = 'switch'
-  '.wua' = 'wiiu'; '.wux' = 'wiiu'; '.cso' = 'psp'; '.pbp' = 'psx'; '.mx1' = 'msx'; '.mx2' = 'msx' }
+  '.wua' = 'wiiu'; '.wux' = 'wiiu'; '.cso' = 'psp'; '.pbp' = 'psx'; '.mx1' = 'msx'; '.mx2' = 'msx'; '.a26' = 'atari2600'; '.a78' = 'atari7800' }
 # a game's main file (what counts as one game); .bin counts only without a .cue beside it
 $global:GDMain = @($global:GDExt.Keys) + '.iso', '.chd', '.cue', '.m3u', '.bin', '.img', '.zip', '.7z', '.rom', '.dsk', '.cas'
 # folders that are not games (a person's own extras, ours)
@@ -75,6 +76,18 @@ function global:GD-Chd($path) {
   if (@($tracks | Where-Object { $_ -match 'TYPE:AUDIO' }).Count) { return 'saturn/segacd' }
   $null
 }
+# an arcade game: its short name is in the arcade list (arcade.txt) and no console's game is inside it (Setup\Arcade.cs)
+$global:GDArcade = $null
+$global:GDArcadeFile = @("$PSScriptRoot\..\GameLauncher\arcade.txt", "$PSScriptRoot\..\payload\Tools\GameLauncher\arcade.txt", "$PSScriptRoot\payload\Tools\GameLauncher\arcade.txt") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+function global:GD-Arcade($f) {
+  if ($null -eq $global:GDArcade) { $global:GDArcade = @{}; if ($global:GDArcadeFile) { foreach ($l in [IO.File]::ReadAllLines($global:GDArcadeFile)) { $p = $l.Split('|'); if ($p[1] -ne '*') { $global:GDArcade[$p[0]] = 1 } } } }
+  if (-not $global:GDArcade[[IO.Path]::GetFileNameWithoutExtension($f.Name)]) { return $null }
+  if ($f.Extension -eq '.zip') {
+    try { Add-Type -AssemblyName System.IO.Compression.FileSystem; $z = [IO.Compression.ZipFile]::OpenRead($f.FullName)
+      try { if (@($z.Entries | Where-Object { $_.Name -and $global:GDExt[[IO.Path]::GetExtension($_.Name).ToLower()] }).Count) { return $null } } finally { $z.Dispose() } } catch { return $null }
+  }
+  'arcade'
+}
 # one game file: its system ('a/b' when two are possible), from its extension, then its inside; the name can settle a/b ("(Saturn)" in it)
 function global:GD-File($f) {
   $x = $f.Extension.ToLower()
@@ -82,6 +95,7 @@ function global:GD-File($f) {
   if (-not $s) {
     switch ($x) {
       '.chd' { $s = GD-Chd $f.FullName }
+      { $_ -in '.zip', '.7z' } { $s = GD-Arcade $f }
       { $_ -in '.iso', '.bin', '.img' } { $s = GD-Disc $f.FullName }
       '.cue' { $r = [regex]::Match((Get-Content -LiteralPath $f.FullName -TotalCount 20 -ErrorAction SilentlyContinue) -join "`n", 'FILE\s+"([^"]+)"'); if ($r.Success) { $p = Join-Path $f.DirectoryName $r.Groups[1].Value; if (Test-Path -LiteralPath $p) { $s = GD-File (Get-Item -LiteralPath $p) } } }
       '.m3u' { $l = @(Get-Content -LiteralPath $f.FullName -TotalCount 5 -ErrorAction SilentlyContinue | Where-Object { $_ -and $_ -notmatch '^#' })[0]; if ($l) { $p = Join-Path $f.DirectoryName $l.Trim(); if (Test-Path -LiteralPath $p) { $s = GD-File (Get-Item -LiteralPath $p) } } }

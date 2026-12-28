@@ -29,6 +29,7 @@ public static class GameDetect
         ["genesis"] = "genesis megadrive md segagenesis segamegadrive genesismegadrive", ["sega32x"] = "32x sega32x", ["segacd"] = "segacd megacd megacdjp segamegacd",
         ["saturn"] = "saturn saturnjp segasaturn", ["dreamcast"] = "dreamcast dc segadreamcast", ["mastersystem"] = "mastersystem sms segamastersystem markiii",
         ["gamegear"] = "gamegear gg segagamegear", ["msx"] = "msx msx1 msx2 microsoftmsx",
+        ["atari2600"] = "atari2600 2600 vcs atarivcs a2600", ["atari7800"] = "atari7800 7800 a7800", ["arcade"] = "arcade fbneo finalburnneo fba finalburnalpha mame",
     };
     static readonly Dictionary<string, string> ByAlias = Alias.SelectMany(kv => kv.Value.Split(' ').Select(a => (a, kv.Key))).GroupBy(x => x.a).ToDictionary(g => g.Key, g => g.First().Key);
     // extensions that belong to one system only
@@ -37,7 +38,7 @@ public static class GameDetect
         [".nes"] = "nes", [".fds"] = "nes", [".sfc"] = "snes", [".smc"] = "snes", [".fig"] = "snes", [".swc"] = "snes", [".n64"] = "n64", [".z64"] = "n64", [".v64"] = "n64", [".gb"] = "gb", [".gbc"] = "gbc", [".gba"] = "gba", [".nds"] = "nds",
         [".3ds"] = "n3ds", [".cci"] = "n3ds", [".cia"] = "n3ds", [".md"] = "genesis", [".gen"] = "genesis", [".smd"] = "genesis", [".32x"] = "sega32x", [".sms"] = "mastersystem", [".gg"] = "gamegear",
         [".gdi"] = "dreamcast", [".cdi"] = "dreamcast", [".rvz"] = "gc", [".gcz"] = "gc", [".wbfs"] = "wii", [".nsp"] = "switch", [".xci"] = "switch", [".nsz"] = "switch", [".xcz"] = "switch",
-        [".wua"] = "wiiu", [".wux"] = "wiiu", [".cso"] = "psp", [".pbp"] = "psx", [".mx1"] = "msx", [".mx2"] = "msx",
+        [".wua"] = "wiiu", [".wux"] = "wiiu", [".cso"] = "psp", [".pbp"] = "psx", [".mx1"] = "msx", [".mx2"] = "msx", [".a26"] = "atari2600", [".a78"] = "atari7800",
     };
     // a game's main file (what counts as one game); .bin counts only without a .cue beside it
     static readonly HashSet<string> Main = Ext.Keys.Concat(new[] { ".iso", ".chd", ".cue", ".m3u", ".bin", ".img", ".zip", ".7z", ".rom", ".dsk", ".cas" }).ToHashSet();
@@ -108,6 +109,7 @@ public static class GameDetect
         {
             if (x == ".chd") s = Chd(f);
             else if (x is ".iso" or ".bin" or ".img") s = Disc(f);
+            else if (x is ".zip" or ".7z") s = Arcade.Is(f) ? "arcade" : null;
             else if (x is ".cue" or ".m3u")
             {
                 string t = ""; try { t = string.Join("\n", File.ReadLines(f).Take(20)); } catch { }
@@ -119,6 +121,8 @@ public static class GameDetect
         if (s != null && s.Contains('/')) foreach (var k in s.Split('/')) if (Regex.IsMatch(Path.GetFileName(f), @"\((" + string.Join("|", Alias[k].Split(' ')) + @")\)", RegexOptions.IgnoreCase)) return k;
         return s;
     }
+    /// a type of file only one console has (".nes")
+    public static bool OneSystem(string ext) => Ext.ContainsKey(ext.ToLowerInvariant());
     static string Key(string name) => Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]", "");
     public static string? ByName(string name)
     {

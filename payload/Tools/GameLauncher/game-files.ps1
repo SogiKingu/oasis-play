@@ -113,7 +113,7 @@ $systems = foreach ($s in $sys.systemList.system) {
   $m = [regex]::Match($txt, '-Emu (\S+)(?: -Core (\S+))?')
   [pscustomobject]@{ name = $s.name; full = $s.fullname; dir = ($s.path -replace '%ROMPATH%[\\/]', ''); ext = @($s.extension -split '\s+' | Where-Object { $_ }); emu = $m.Groups[1].Value; core = $m.Groups[2].Value }
 }
-$raCoreDir = @{ mgba = 'mGBA'; gearsystem = 'Gearsystem'; mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; mednafen_psx_hw = 'Beetle PSX HW'; pcsx2 = 'LRPS2'; ppsspp = 'PPSSPP'; melondsds = 'melonDS DS'; azahar = 'Azahar'; dolphin = 'dolphin-emu' }
+$raCoreDir = @{ mgba = 'mGBA'; gearsystem = 'Gearsystem'; stella = 'Stella'; prosystem = 'ProSystem'; fbneo = 'FinalBurn Neo'; mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; mednafen_psx_hw = 'Beetle PSX HW'; pcsx2 = 'LRPS2'; ppsspp = 'PPSSPP'; melondsds = 'melonDS DS'; azahar = 'Azahar'; dolphin = 'dolphin-emu' }
 
 # games hidden inside a .m3u (multi-disc) are not separate games
 $inM3u = @{}

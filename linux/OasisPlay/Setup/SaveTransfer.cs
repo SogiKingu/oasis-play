@@ -14,7 +14,7 @@ public static class SaveTransfer
     public record Part(string area, string rel, string kind);
     public class Item { public string key = "", name = "", system = "", sys = ""; public List<Part> parts = new(); public int saves, states; public bool theirs; }
     internal class Areas { public Dictionary<string, string?> dirs = new(); public string? cemu; }
-    static readonly Dictionary<string, string> RaCoreDir = new() { ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mednafen_psx_hw"] = "Beetle PSX HW", ["pcsx2"] = "LRPS2", ["ppsspp"] = "PPSSPP", ["melondsds"] = "melonDS DS" };
+    static readonly Dictionary<string, string> RaCoreDir = new() { ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["stella"] = "Stella", ["prosystem"] = "ProSystem", ["fbneo"] = "FinalBurn Neo", ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mednafen_psx_hw"] = "Beetle PSX HW", ["pcsx2"] = "LRPS2", ["ppsspp"] = "PPSSPP", ["melondsds"] = "melonDS DS" };
 
     internal static string YuzuFile => Path.Combine(EmuDirs.LiData, "nand/system/save/8000000000000010/su/avators/profiles.dat");
     internal static List<string> YuzuUuids()

@@ -40,6 +40,9 @@ All trademarks belong to their owners. See also [PRIVACY.md](../PRIVACY.md).
 - [blueMSX](https://github.com/libretro/blueMSX-libretro) · blueMSX license (non-commercial)
 - [mGBA](https://mgba.io) · MPL-2.0
 - [Gearsystem](https://github.com/drhelius/Gearsystem) · GPL-3.0
+- [Stella](https://stella-emu.github.io) · GPL-2.0
+- [ProSystem](https://github.com/libretro/prosystem-libretro) · GPL-2.0
+- [FinalBurn Neo](https://github.com/finalburnneo/FBNeo) · FinalBurn Neo license (non-commercial); the arcade games' names come from its list
 - [melonDS DS](https://github.com/JesseTG/melonds-ds) · GPL-3.0
 - [Azahar](https://azahar-emu.org) · GPL-3.0
 

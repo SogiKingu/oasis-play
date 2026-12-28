@@ -43,6 +43,10 @@
                  { "id": "dcbios", "label": "ملفات نظام دريم كاست (BIOS)", "label_en": "Dreamcast BIOS", "required": false, "system": "dreamcast", "match": ["dc_boot.bin", "dc_flash.bin"],
           "set": [ { "name": "dc_boot.bin", "sizeKB": 2048, "md5": ["e10c53c2f8b90bab96ead2d368858623", "d407fcf70b56acb84b8c77c93b0e5327", "93a9766f14159b403178ac77417c6b68"] }, { "name": "dc_flash.bin", "sizeKB": 128, "md5": ["0a93f7940c455905bea6e392dfde92a4", "93a9766f14159b403178ac77417c6b68"] } ],
                    "example": "dc_boot.bin\ndc_flash.bin", "dest": ["BIOS\\RetroArch\\dc", "BIOS\\Dreamcast"], "note": "مستحسن: بدونها يشتغل بملفات نظام (BIOS) بديلة، وبعض الألعاب ما تشتغل.", "note_en": "Recommended: without them a replacement BIOS is used, and some games don't work." } ] },
-    { "id": "RA-MSX", "name": "RetroArch (MSX)", "systems": [ { "id": "msx", "name": "MSX", "folder": "MSX", "core": "bluemsx" } ], "updater": ["RetroArch"], "cores": [], "assets": ["blueMSX.zip"], "files": [] }
+    { "id": "RA-MSX", "name": "RetroArch (MSX)", "systems": [ { "id": "msx", "name": "MSX", "folder": "MSX", "core": "bluemsx" } ], "updater": ["RetroArch"], "cores": [], "assets": ["blueMSX.zip"], "files": [] },
+    { "id": "RA-Atari", "name": "RetroArch (Atari)", "systems": [ { "id": "atari2600", "name": "Atari 2600", "folder": "Atari 2600", "core": "stella" }, { "id": "atari7800", "name": "Atari 7800", "folder": "Atari 7800", "core": "prosystem" } ], "updater": ["RetroArch"], "cores": [], "files": [] },
+    { "id": "RA-Arcade", "name": "RetroArch (الأركيد)", "name_en": "RetroArch (Arcade)", "systems": [ { "id": "arcade", "name": "Arcade", "folder": "Arcade", "core": "fbneo" } ], "updater": ["RetroArch"], "cores": [],
+      "files": [ { "id": "neogeo", "label": "ملف نظام Neo Geo", "label_en": "Neo Geo system file", "required": false, "system": "arcade", "match": ["neogeo.zip"], "example": "neogeo.zip", "dest": ["BIOS\\RetroArch\\fbneo"],
+                   "note": "تحتاجه ألعاب Neo Geo بس، مثل Metal Slug. لا تفك ضغطه.", "note_en": "Only Neo Geo games need it, such as Metal Slug. Do not unzip it." } ] }
   ]
 }

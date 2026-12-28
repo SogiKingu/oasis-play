@@ -302,7 +302,7 @@ public static class GameScan
     static IEnumerable<string> Files(string dir, string pattern = "*") => Directory.Exists(dir) ? Directory.EnumerateFiles(dir, pattern) : Enumerable.Empty<string>();
     static IEnumerable<string> Dirs(string dir, string pattern = "*") => Directory.Exists(dir) ? Directory.EnumerateDirectories(dir, pattern) : Enumerable.Empty<string>();
 
-    public static readonly Dictionary<string, string> RaCoreDir = new() { ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mednafen_psx_hw"] = "Beetle PSX HW", ["pcsx2"] = "LRPS2", ["ppsspp"] = "PPSSPP", ["melondsds"] = "melonDS DS", ["azahar"] = "Azahar", ["dolphin"] = "dolphin-emu" };
+    public static readonly Dictionary<string, string> RaCoreDir = new() { ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["stella"] = "Stella", ["prosystem"] = "ProSystem", ["fbneo"] = "FinalBurn Neo", ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mednafen_psx_hw"] = "Beetle PSX HW", ["pcsx2"] = "LRPS2", ["ppsspp"] = "PPSSPP", ["melondsds"] = "melonDS DS", ["azahar"] = "Azahar", ["dolphin"] = "dolphin-emu" };
 
     /// the games the launcher started, with the number it learned (Tools/game-ids-played.json: "Games/PS2/x.chd" -> { id, crc, emu })
     public static string PlayedFile => Path.Combine(R, "Tools", "game-ids-played.json");

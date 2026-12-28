@@ -331,7 +331,7 @@ public partial class SettingsView
         var rows = new StackPanel { Margin = new Thickness(0, 6, 0, 0) }; bx.Children.Add(rows);
         void One(string key, string t, string s) { var cb = new CheckBox { IsChecked = play[key] }; cb.IsCheckedChanged += (_, _) => play[key] = cb.IsChecked == true; SwRow(rows, t, s, cb); }
         One("resume", Tr("كمّل من حيث وقفت", "Continue where you left off"), Tr("لما تفتح لعبة لعبتها قبل، يسألك تكمّل من نفس المكان أو تبدأ من جديد. لو تطفيه، تبدأ اللعبة من أولها دايم.", "When you open a game you played before, it asks whether to continue from the same spot or start over. Off: the game always starts from the beginning."));
-        One("rewind", Tr("الترجيع", "Rewind"), Tr("ترجع ثواني لورا من قائمة اللعب. في الأجهزة الخفيفة بس (NES وسوبر نينتندو وسيجا وجيم بوي وMSX).", "Go back a few seconds from the in-game menu. On the light systems only (NES, SNES, Sega, Game Boy, MSX)."));
+        One("rewind", Tr("الترجيع", "Rewind"), Tr("ترجع ثواني لورا من قائمة اللعب. في الأجهزة الخفيفة بس (NES وسوبر نينتندو وسيجا وجيم بوي وMSX وAtari).", "Go back a few seconds from the in-game menu. On the light systems only (NES, SNES, Sega, Game Boy, MSX, Atari)."));
         One("runahead", Tr("تقليل التأخير (Run-Ahead)", "Less input lag (Run-Ahead)"), Tr("ضغطة الزر تبان أسرع في الألعاب القديمة نفسها. ياخذ من قوة الجهاز أكثر، فاطفه لو حسّيت اللعبة ثقيلة.", "A press shows sooner in the same old games. It uses more of the PC, so turn it off if a game feels heavy."));
     }
     /// Picture > two-screen games (DS, 3DS): the first layout for every game, the second one R3 goes to on DS, and both drawn as they will look

@@ -62,7 +62,7 @@ $spec = New-Object GameLauncher.MenuSpec
 $spec.Rom = [string]$Rom; $spec.Listed = [string]$plan.listed; $spec.Root = [string]$root; $spec.PlayerBase = [string]$plan.playerBase; $spec.Emu = [string]$Emu; $spec.Core = [string]$Core   # the game's name and pictures in the menu's looks (MenuLooks.cs)
 # the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
 if ($plan.manual) { $spec.Manual = [string]$plan.manual }   # (its pages are made by the games window when the game starts)
-$lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem'   # rewind is cheap only on these
+$lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem', 'stella', 'prosystem'   # rewind is cheap only on these
 $hNoStates = 'This emulator has no save states: save inside the game|المحاكي هذا ما يدعم حفظ المكان: احفظ من داخل اللعبة'
 $hNoRewind = 'This emulator has no rewind|المحاكي هذا ما فيه ترجيع'
 $hFpsOn = 'FPS is always shown at the top right|الفريمات ظاهرة دايم فوق يمين'
@@ -73,7 +73,7 @@ switch ($Emu) {
     $spec.Pause = 'p'; $spec.Save = 'f2'; $spec.Load = 'f4'; $spec.SlotNext = 'f7'; $spec.SlotPrev = 'f6'; $spec.FastForward = 'space'
     $spec.Screenshot = 'f8'; $spec.Restart = 'h'; $spec.Fps = 'f3'; $spec.Mute = 'f9'
     if ($Core -in $lightCores) { $spec.Rewind = 'r' }
-    else { $spec.Hints['Rewind'] = 'Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX) وPS1' }
+    else { $spec.Hints['Rewind'] = 'Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX, Atari) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX وAtari) وPS1' }
     $spec.DiscSequence = @('home', 'pagedown', 'home')   # eject, next disc, close tray
     $spec.RetroArch = $true
   }
@@ -171,7 +171,7 @@ if ($cheatMenu) {
 
 # ---------- the game settings in the menu (the games window applied them; it saves what is changed here)
 $gsMine = @{}; foreach ($p in @($plan.settings.PSObject.Properties)) { $gsMine[$p.Name] = [string]$p.Value }
-$raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast' }
+$raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; stella = 'Stella'; prosystem = 'ProSystem'; fbneo = 'FinalBurn Neo' }
 $gsDefs = [ordered]@{}   # id -> @(En, Ar, @(values), @(En names), @(Ar names))
 if ($plan.settingDefs -and -not $plan.net) {   # the games window's list (GameSetting.For): the same rows as the game's page
   foreach ($d in @($plan.settingDefs)) { $gsDefs[[string]$d.id] = @([string]$d.en, [string]$d.ar, @($d.values), @($d.optEn | Select-Object -Skip 1), @($d.optAr | Select-Object -Skip 1), [string]$d.basic) }
@@ -185,7 +185,7 @@ if (-not $plan.settingDefs -and -not $plan.net) { switch ($Emu) {
   'pcsx2' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
   { $_ -in 'rpcs3', 'lichii', 'fritchii', 'ppsspp' } { $gsDefs['res'] = $resDef }
   'retroarch' {
-    if ($Core -in 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx') { $gsDefs['aspect'] = @('Aspect ratio', 'نسبة العرض', @('4:3', 'pixel', '16:9'), @('4:3', 'Square pixel', '16:9'), @('4:3', 'بكسل مربع', '16:9')) }
+    if ($Core -in 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'stella', 'prosystem') { $gsDefs['aspect'] = @('Aspect ratio', 'نسبة العرض', @('4:3', 'pixel', '16:9'), @('4:3', 'Square pixel', '16:9'), @('4:3', 'بكسل مربع', '16:9')) }
     if ($raCoreDir.ContainsKey($Core)) { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
   }
 } }

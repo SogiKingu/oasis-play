@@ -1,0 +1,20 @@
+<theme>
+    <variables>
+        <systemName>Arcade</systemName>
+        <systemDescription>Arcade games ran on their own cabinets in game halls, restaurants and shops: put in a coin and play. From the late 1970s to the 1990s they had the best graphics and sound of their time, and many famous series began there.
+
+Each cabinet had its own hardware, so each game is one zipped file with a short name, such as tekken3.zip. Keep the name as it is and do not unzip it.</systemDescription>
+        <systemManufacturer>Various</systemManufacturer>
+        <systemReleaseYear>1971</systemReleaseYear>
+        <systemHardwareType>Arcade</systemHardwareType>
+        <systemColor>e0a030</systemColor>
+    </variables>
+    <language name="ar_SA">
+        <variables>
+            <systemDescription>ألعاب الأركيد كانت تعمل على أجهزة كبيرة خاصة بها في صالات الألعاب والمطاعم والمحلات: تضع عملة وتلعب. ومن أواخر السبعينات حتى التسعينات كانت رسومها وأصواتها الأفضل في وقتها، ومنها بدأت سلاسل كثيرة مشهورة.
+
+لكل جهاز منها عتاده الخاص، لذلك تأتي كل لعبة في ملف مضغوط واحد باسم قصير، مثل tekken3.zip. اترك الاسم كما هو ولا تفك ضغطه.</systemDescription>
+            <systemHardwareType>أركيد</systemHardwareType>
+        </variables>
+    </language>
+</theme>

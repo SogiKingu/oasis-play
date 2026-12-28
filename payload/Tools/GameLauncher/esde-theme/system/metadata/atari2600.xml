@@ -1,0 +1,20 @@
+<theme>
+    <variables>
+        <systemName>Atari 2600</systemName>
+        <systemDescription>The Atari 2600 is a home video game console released by Atari in September 1977, first under the name Video Computer System. Games came on cartridges, so one console could play as many as you liked, and its joystick with one button became the picture of home gaming.
+
+Space Invaders in 1980 was the first arcade hit brought home to it, and it made the console a success. It stayed on sale until 1992.</systemDescription>
+        <systemManufacturer>Atari</systemManufacturer>
+        <systemReleaseYear>1977</systemReleaseYear>
+        <systemHardwareType>Console</systemHardwareType>
+        <systemColor>c8102e</systemColor>
+    </variables>
+    <language name="ar_SA">
+        <variables>
+            <systemDescription>جهاز ألعاب منزلي أصدرته أتاري في سبتمبر 1977، وكان اسمه أول ما نزل Video Computer System. جاءت ألعابه في أشرطة منفصلة، فصار الجهاز الواحد يشغّل ألعاباً كثيرة، وصارت عصاه ذات الزر الواحد رمزاً للعب في البيت.
+
+كانت Space Invaders عام 1980 أول لعبة أركيد مشهورة تصل إليه، ومعها نجح الجهاز نجاحاً كبيراً. وبقي في الأسواق حتى عام 1992.</systemDescription>
+            <systemHardwareType>جهاز ألعاب</systemHardwareType>
+        </variables>
+    </language>
+</theme>

@@ -13,6 +13,7 @@ $root = Split-Path (Split-Path $here -Parent) -Parent
 $esde = Join-Path $root 'ES-DE\ES-DE'
 $media = Join-Path $esde 'downloaded_media'
 Add-Type -AssemblyName System.Net.Http
+. (Join-Path $here 'arcade.ps1')
 
 $repos = @{
   psx = @('Sony_-_PlayStation'); ps2 = @('Sony_-_PlayStation_2'); ps3 = @('Sony_-_PlayStation_3'); psp = @('Sony_-_PlayStation_Portable')
@@ -22,6 +23,7 @@ $repos = @{
   genesis = @('Sega_-_Mega_Drive_-_Genesis'); segacd = @('Sega_-_Mega-CD_-_Sega_CD'); sega32x = @('Sega_-_32X')
   msx = @('Microsoft_-_MSX', 'Microsoft_-_MSX2'); gb = @('Nintendo_-_Game_Boy'); gbc = @('Nintendo_-_Game_Boy_Color'); gba = @('Nintendo_-_Game_Boy_Advance')
   mastersystem = @('Sega_-_Master_System_-_Mark_III'); gamegear = @('Sega_-_Game_Gear')
+  atari2600 = @('Atari_-_2600'); atari7800 = @('Atari_-_7800'); arcade = @('FBNeo_-_Arcade_Games', 'MAME')
 }
 $types = [ordered]@{ 'Named_Boxarts' = 'covers'; 'Named_Snaps' = 'screenshots'; 'Named_Titles' = 'titlescreens' }
 $names = @{}; try { (Get-Content (Join-Path $root 'Tools\game-names.json') -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $names[$_.Name] = [string]$_.Value } } catch {}
@@ -32,7 +34,7 @@ function Norm([string]$s) {
   return ($s -replace '[^a-z0-9]', '')
 }
 # a game file's name without its type and the types inside it ("Sonic Adventure 2 - Battle (USA).nkit.iso" -> "... (USA)"): looked for by this
-function Base-Name([string]$f) { $b = [IO.Path]::GetFileNameWithoutExtension($f); do { $o = $b; $b = $b -replace '(?i)\.(nkit|iso|ciso|wbfs|rvz|gcz|wia)$', '' } while ($b -ne $o); $b }
+function Base-Name([string]$f) { $a = Get-ArcadeFull $f; if ($a) { return $a }; $b = [IO.Path]::GetFileNameWithoutExtension($f); do { $o = $b; $b = $b -replace '(?i)\.(nkit|iso|ciso|wbfs|rvz|gcz|wia)$', '' } while ($b -ne $o); $b }
 # close enough (no name the same): a name in the library that starts with ours ("Metal Gear Solid 4" and "... 4: Guns of the Patriots"), never a
 # number made longer ("Fifa 9" / "Fifa 98"); ours longer only by an edition's words ("Gold Edition"): a subtitle is never dropped to fit another
 # game ("Sonic Adventure 2 - Battle" is not "Sonic Adventure 2"), nor another part of the series taken ("Knightmare" is not "Knightmare III - Shalom").

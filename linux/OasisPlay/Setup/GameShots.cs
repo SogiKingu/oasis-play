@@ -18,7 +18,7 @@ public static class GameShots
     public sealed record Px(int W, int H, int[] C, string From);
 
     // never a Nintendo game, in anyone's library (the user, 2026-12-21): none of its consoles, and none of its names on another one (Donkey Kong is on MSX)
-    static readonly string[] Old = { "genesis", "megadrive", "mastersystem", "sega32x", "segacd", "msx" }, Poly = { "dreamcast", "saturn", "psx" };
+    static readonly string[] Old = { "genesis", "megadrive", "mastersystem", "sega32x", "segacd", "msx", "arcade" }, Poly = { "dreamcast", "saturn", "psx" };
     static readonly Regex Nintendo = new("Mario|Zelda|Donkey Kong|Kirby|Metroid|Pok.mon|Yoshi|Wario|Nintendo", RegexOptions.IgnoreCase);
     // (games anyone may look at, children too; the clearest picture first: a character in the middle, little around it)
     static readonly string[] Known2D = { "^Aladdin", "^Sonic", "^Beyond Oasis", "^Ristar", "^Alex Kidd", "Knuckles", "^Dynamite Headdy", "^QuackShot", "Illusion", "^Rocket Knight", "^Mega Man" },

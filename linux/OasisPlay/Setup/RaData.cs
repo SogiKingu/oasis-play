@@ -18,7 +18,7 @@ public static class RaData
     {
         (7, "NES"), (3, "SNES"), (2, "Nintendo 64"), (16, "GameCube"), (19, "Wii"), (4, "Game Boy"), (6, "Game Boy Color"), (5, "Game Boy Advance"), (18, "Nintendo DS"), (78, "Nintendo DSi"),
         (11, "Master System"), (1, "Mega Drive"), (9, "Sega CD"), (10, "32X"), (15, "Game Gear"), (33, "SG-1000"), (39, "Saturn"), (40, "Dreamcast"),
-        (12, "PlayStation"), (21, "PlayStation 2"), (41, "PSP"), (29, "MSX"),
+        (12, "PlayStation"), (21, "PlayStation 2"), (41, "PSP"), (29, "MSX"), (25, "Atari 2600"), (51, "Atari 7800"), (27, "Arcade"),
     };
     const int OldClientNote = 101000001;   // (the site's own "unknown emulator" line in every list: not an achievement)
     static All? kept; static string keptFor = ""; static DateTime keptAt;

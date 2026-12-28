@@ -113,7 +113,7 @@ public sealed class GameInfo
         JsonNode? es = null; try { es = JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "emu-settings.json"))); } catch { }
         string level = ""; try { level = File.ReadAllText(Path.Combine(Paths.Root, "Tools", "choices-applied.txt")).Split('|')[0].Trim(); } catch { }
         var id = Emu switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "dolphin" => "Dolphin", "ppsspp" => "PPSSPP", "rpcs3" => "RPCS3", "lichii" or "fritchii" => "Lichii", _ => Core switch { "flycast" => "RA-Sega", "azahar" => "RA-Nintendo", _ => "" } };
-        var mine = id != "" ? es?[id] : null; var look = es?["_look"]; bool flat = GameSetting.Flat.Contains(Core);
+        var mine = id != "" ? es?[id] : null; var look = es?["_look"]; bool flat = GameSetting.Flat.Contains(Core) || Core == "fbneo";
         // Settings > Playing (the same defaults as there); the frame counter: Windows' choice, always on on Linux
         string Play(string k, bool def) => (es?["_play"]?[k] is JsonValue pv && pv.TryGetValue<bool>(out var b) ? b : def) ? "on" : "off";
         for (int k = 0; k < Settings.Count; k++)

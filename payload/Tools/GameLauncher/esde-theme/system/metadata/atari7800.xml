@@ -1,0 +1,20 @@
+<theme>
+    <variables>
+        <systemName>Atari 7800</systemName>
+        <systemDescription>The Atari 7800 is a home video game console released by Atari in May 1986. It can draw many moving objects at once, which suited games brought home from the arcade, and it also plays nearly every Atari 2600 cartridge.
+
+It was ready in 1984 but waited two years for its release, and by then it met strong rivals. Atari ended it in 1992.</systemDescription>
+        <systemManufacturer>Atari</systemManufacturer>
+        <systemReleaseYear>1986</systemReleaseYear>
+        <systemHardwareType>Console</systemHardwareType>
+        <systemColor>8a8d8f</systemColor>
+    </variables>
+    <language name="ar_SA">
+        <variables>
+            <systemDescription>جهاز ألعاب منزلي أصدرته أتاري في مايو 1986. يرسم عدداً كبيراً من العناصر المتحركة في الوقت نفسه، فناسبته ألعاب الأركيد، ويشغّل أيضاً أغلب أشرطة Atari 2600.
+
+كان جاهزاً عام 1984 لكنه انتظر سنتين حتى صدر، فواجه وقتها منافسين أقوياء. وتوقف عام 1992.</systemDescription>
+            <systemHardwareType>جهاز ألعاب</systemHardwareType>
+        </variables>
+    </language>
+</theme>

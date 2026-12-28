@@ -1,6 +1,9 @@
 CREDITS.md
 LICENSE
 assets/images/ramadan.jpg
+system/metadata/arcade.xml
+system/metadata/atari2600.xml
+system/metadata/atari7800.xml
 system/metadata/dreamcast.xml
 system/metadata/favorites-en.xml
 system/metadata/favorites.xml

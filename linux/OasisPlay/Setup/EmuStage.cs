@@ -39,7 +39,7 @@ public static class EmuStage
         new("Dolphin", "", false, "", false, "Dolphin", "Dolphin.exe", false, "dolphin"),
         new("RetroArch", "libretro/RetroArch", false, "", false, "RetroArch", "retroarch.exe", false, "retroarch"),
     };
-    static readonly string[] RaCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "mupen64plus_next", "bluemsx", "mgba", "gearsystem", "mednafen_saturn", "mednafen_psx_hw", "pcsx2", "ppsspp", "melondsds", "flycast", "dolphin", "azahar" };
+    static readonly string[] RaCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "mupen64plus_next", "bluemsx", "mgba", "gearsystem", "stella", "prosystem", "fbneo", "mednafen_saturn", "mednafen_psx_hw", "pcsx2", "ppsspp", "melondsds", "flycast", "dolphin", "azahar" };
 
     static string Emus => Path.Combine(Paths.Root, "Emulators");
     static string Upd => Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater");

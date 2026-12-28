@@ -403,7 +403,9 @@ public sealed class WinGame
                     string infoAr = $"هذا ملف من جهازك الأصلي، وما نقدر نعطيك إياه. حطه في المجلد، وبعدها اللعبة تشتغل على طول.\nالملف المطلوب: \u2066{file}\u2069\nمكانه: \u2066{folder}\u2069";
                     if (miss.Count > 1) { infoEn = $"These are files from your own console, we can't give them to you: {what}.\nWhere: {Path.Combine(root, "BIOS")} (each folder in it says what goes there)"; infoAr = $"هذي ملفات من جهازك الأصلي، وما نقدر نعطيك إياها: {whatAr}.\nمكانها: \u2066{Path.Combine(root, "BIOS")}\u2069 (كل مجلد فيه يقول وش ينحط فيه)"; folder = Path.Combine(root, "BIOS"); }
                     var label = (string?)miss[0]["label"] ?? whatAr; var labelEn = (string?)miss[0]["label_en"] ?? what;
-                    int a = await Ask("missing", 2, done => Pickers.Ask(miss.Count == 1 ? $"This game needs the {labelEn}" : "This game needs system files (BIOS)", miss.Count == 1 ? $"اللعبة تحتاج {label}" : "اللعبة تحتاج ملفات النظام (BIOS)", infoEn, infoAr, new[] {
+                    string askEn = miss.Count == 1 ? $"This game needs the {labelEn}" : "This game needs system files (BIOS)", askAr = miss.Count == 1 ? $"اللعبة تحتاج {label}" : "اللعبة تحتاج ملفات النظام (BIOS)";
+                    if (Setup.Arcade.Words(miss[0], folder) is { } aw) (askEn, askAr, infoEn, infoAr) = aw;   // (an arcade game's own words)
+                    int a = await Ask("missing", 2, done => Pickers.Ask(askEn, askAr, infoEn, infoAr, new[] {
                         ("Open the folder", "افتح المجلد", "Once the file is there we find it by ourselves: start the game again", "أول ما تحط الملف نلقاه لحالنا: شغّل اللعبة مرة ثانية"),
                         ("Back to the games", "ارجع للألعاب", "", ""),
                         ("Try to play anyway", "جرّب تشغّلها كذا", "The emulator will most likely stop with its own error", "غالباً المحاكي بيوقف ويطلع خطأ") }, done));
@@ -814,6 +816,7 @@ public sealed class WinGame
             // (by what is inside the files and by the game's region, found under another name too: Setup/Bios.cs)
             if (Setup.Bios.Lack(it, romPath, () => have) is { } lack) miss.Add(lack);
         }
+        if (hit.Value.id == Setup.Arcade.System && Setup.Arcade.Lack(romPath) is { } al) miss.Insert(0, al);
         return miss;
     }
     /// PowerShell's -like (* and ?, any case)
@@ -823,7 +826,7 @@ public sealed class WinGame
     // Tools\game-settings.json: { "<game path from the root>": { "res": "high", "wide": "on", "aspect": "4:3", "shader": "crt" } }
     string gsFile = "", gsKey = ""; JsonObject gsAll = new(); readonly Dictionary<string, string> gsMine = new();
     readonly Dictionary<string, string> gsRestore = new(); readonly Dictionary<string, List<string>> gsPatchBack = new();
-    static readonly Dictionary<string, string> RaCoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS", ["ppsspp"] = "PPSSPP" };
+    static readonly Dictionary<string, string> RaCoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["stella"] = "Stella", ["prosystem"] = "ProSystem", ["fbneo"] = "FinalBurn Neo", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS", ["ppsspp"] = "PPSSPP" };
     string GsKey(string file, string orElse) { try { var f = Path.GetFullPath(file); var r0 = Path.GetFullPath(root).TrimEnd('\\') + "\\"; return f.StartsWith(r0, StringComparison.OrdinalIgnoreCase) ? f[r0.Length..] : f; } catch { return orElse; } }
     void LoadGameSettings()
     {

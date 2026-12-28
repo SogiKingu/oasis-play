@@ -191,7 +191,7 @@ public static class SaveSync
     static string? RaLib(string core) => core switch
     {
         "mesen" => "Mesen", "snes9x" => "Snes9x", "genesis_plus_gx" => "Genesis Plus GX", "picodrive" => "PicoDrive", "mupen64plus_next" => "Mupen64Plus-Next",
-        "bluemsx" => "blueMSX", "mgba" => "mGBA", "gearsystem" => "Gearsystem", "mednafen_saturn" => "Beetle Saturn", "mednafen_psx_hw" => "Beetle PSX HW",
+        "bluemsx" => "blueMSX", "mgba" => "mGBA", "gearsystem" => "Gearsystem", "stella" => "Stella", "prosystem" => "ProSystem", "fbneo" => "FinalBurn Neo", "mednafen_saturn" => "Beetle Saturn", "mednafen_psx_hw" => "Beetle PSX HW",
         "pcsx2" => "ParaLLEl PS2", "ppsspp" => "PPSSPP", "melondsds" => "melonDS DS", "flycast" => "Flycast", "dolphin" => "dolphin-emu", "azahar" => "Azahar",
         _ => null
     };

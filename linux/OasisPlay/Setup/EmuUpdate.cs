@@ -1,5 +1,6 @@
 // The emulators' new versions (Update-Emulators.ps1 on Windows): the same official sources and the same choice of build
-// (PCSX2 and Cemu: their newest builds, the others: their releases). Dolphin and RetroArch come from Flathub, which updates them itself.
+// (PCSX2 and Cemu: their newest builds, the others: their releases). Dolphin and RetroArch come from Flathub, which updates them itself;
+// RetroArch's cores do not, so they are looked at here once a week (Cores): the arcade's learns new games every week.
 //   Check (in the background when Oasis Play opens, once a day): a newer AppImage is downloaded into <root>/Updates/emulators
 //   Install (when Oasis Play opens): the downloaded ones go in place of the old ones (an emulator that is running is left for next time)
 // Versions: Tools/emulator-versions.json (the setup writes it too).
@@ -59,8 +60,53 @@ public static class EmuUpdate
     }
     static JsonObject Versions() { try { return JsonNode.Parse(File.ReadAllText(VerFile))!.AsObject(); } catch { return new(); } }
 
+    // ---------------- RetroArch's cores: the newest nightly of each one this PC chose, known by its size (as on Windows, EmuStage.cs)
+    static string CoreFile(string c) => Path.Combine(Paths.RetroArchDir, "cores", c + "_libretro.so");
+    public static string CoreUrl(string c) => $"https://buildbot.libretro.com/nightly/linux/x86_64/latest/{c}_libretro.so.zip";
+    static void Save(JsonObject have) => File.WriteAllText(VerFile, have.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    static void Cores(bool force)
+    {
+        var stamp = Path.Combine(Tools, "cores-checked.txt");
+        if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalDays < 7) return;
+        List<string> mine; try { mine = JsonNode.Parse(File.ReadAllText(Path.Combine(Tools, "installed.json")))!["cores"]!.AsArray().Select(x => (string)x!).ToList(); } catch { return; }
+        mine = mine.Where(c => File.Exists(CoreFile(c))).ToList(); if (mine.Count == 0) return;
+        File.WriteAllText(stamp, DateTime.Now.ToString("s")); var have = Versions();
+        using var h = new HttpClient { Timeout = TimeSpan.FromSeconds(20) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("OasisPlay");
+        foreach (var c in mine)
+            try
+            {
+                using var r = h.Send(new HttpRequestMessage(HttpMethod.Head, CoreUrl(c))); r.EnsureSuccessStatusCode();
+                var id = "size:" + r.Content.Headers.ContentLength; if ((string?)have["core:" + c] == id) continue;
+                // the setup's own, not written down: its file has the day it was built (the zip keeps it, in the server's own hours)
+                if (have["core:" + c] == null && r.Content.Headers.LastModified is { } made && File.GetLastWriteTimeUtc(CoreFile(c)) > made.UtcDateTime.AddHours(-14)) { have["core:" + c] = id; Save(have); continue; }
+                var idFile = Path.Combine(Stage, c + ".core"); if (File.Exists(idFile) && File.ReadAllText(idFile).Trim() == id) continue;   // downloaded already
+                Directory.CreateDirectory(Stage); var zip = Path.Combine(Stage, c + ".core.zip"); Net.Download(CoreUrl(c), zip + ".part"); File.Move(zip + ".part", zip, true); File.WriteAllText(idFile, id);
+                Log($"core {c} downloaded ({id}): goes in the next time Oasis Play opens");
+            }
+            catch (Exception x) { Log($"core {c}: {x.Message}"); try { File.Delete(Path.Combine(Stage, c + ".core.zip.part")); } catch { } }
+    }
+    /// the downloaded cores go in (the old file stays until the new one is whole)
+    static void PutCores()
+    {
+        foreach (var idFile in Directory.GetFiles(Stage, "*.core"))
+        {
+            var c = Path.GetFileNameWithoutExtension(idFile); var zip = idFile + ".zip"; if (!File.Exists(zip)) { File.Delete(idFile); continue; }
+            if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) { Log($"core {c}: an emulator or ES-DE is open, next time"); return; }
+            try
+            {
+                var to = CoreFile(c); var part = to + ".new";
+                using (var za = System.IO.Compression.ZipFile.OpenRead(zip)) System.IO.Compression.ZipFileExtensions.ExtractToFile(za.GetEntry(c + "_libretro.so") ?? throw new Exception("no core in the download"), part, true);
+                File.Move(part, to, true);
+                var have = Versions(); have["core:" + c] = File.ReadAllText(idFile).Trim(); Save(have); Log($"core {c} updated ({have["core:" + c]})");
+            }
+            catch (Exception x) { Log($"core {c}: install failed: {x.Message}"); try { File.Delete(CoreFile(c) + ".new"); } catch { } }
+            File.Delete(zip); File.Delete(idFile);
+        }
+    }
+
     public static void Check(bool force = false)
     {
+        try { Cores(force); } catch (Exception x) { Log("cores: " + x.Message); }
         var stamp = Path.Combine(Tools, "emulators-checked.txt");
         if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return;
         Directory.CreateDirectory(Tools); File.WriteAllText(stamp, DateTime.Now.ToString("s"));
@@ -84,6 +130,7 @@ public static class EmuUpdate
     public static void Install()
     {
         if (!Directory.Exists(Stage)) return;
+        try { PutCores(); } catch (Exception x) { Log("cores: " + x.Message); }
         var have = Versions(); bool changed = false;
         foreach (var idFile in Directory.GetFiles(Stage, "*.txt"))
         {
@@ -130,8 +177,9 @@ public static class EmuUpdate
                 using var p = System.Diagnostics.Process.Start(psi)!; var o = p.StandardOutput.ReadToEndAsync(); var er = p.StandardError.ReadToEndAsync();
                 if (!p.WaitForExit(30 * 60000)) { try { p.Kill(true); } catch { } return (false, Tr("التحديث طوّل كثير. حاول بعدين.", "The update took too long. Try again later.")); }
                 var all = o.Result + er.Result; Log($"{name} (Flathub): exit {p.ExitCode} {all.Trim().Split('\n').LastOrDefault()}");
+                bool cores = false; if (name == "RetroArch") { var was = Versions().ToJsonString(); Cores(true); if (Directory.Exists(Stage)) PutCores(); cores = Versions().Count(k => k.Key.StartsWith("core:")) > 0 && was != Versions().ToJsonString(); }   // (its cores too, as on Windows)
                 if (p.ExitCode != 0) return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن الإنترنت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again."));
-                return (true, Regex.IsMatch(all, "Nothing to do|لا شيء", RegexOptions.IgnoreCase) ? Tr($"{shown} على آخر نسخة.", $"{shown} is up to date.") : Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version."));
+                return (true, !cores && Regex.IsMatch(all, "Nothing to do|لا شيء", RegexOptions.IgnoreCase) ? Tr($"{shown} على آخر نسخة.", $"{shown} is up to date.") : Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version."));
             }
             if (!Sources.ContainsKey(name) || (!File.Exists(Target(name)) && !Optional(name))) return (false, Tr("هالمحاكي ما يتحدّث من هنا.", "This emulator isn't updated from here."));
             var (id, url) = Newest(name); var have = Versions();

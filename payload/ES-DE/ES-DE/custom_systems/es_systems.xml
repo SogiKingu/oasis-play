@@ -230,4 +230,31 @@
     <platform>gamegear</platform>
     <theme>gamegear</theme>
   </system>
+  <system>
+    <name>atari2600</name>
+    <fullname>Atari 2600</fullname>
+    <path>%ROMPATH%\Atari 2600</path>
+    <extension>.a26 .A26</extension>
+    <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core stella -Rom %ROM%</command>
+    <platform>atari2600</platform>
+    <theme>atari2600</theme>
+  </system>
+  <system>
+    <name>atari7800</name>
+    <fullname>Atari 7800</fullname>
+    <path>%ROMPATH%\Atari 7800</path>
+    <extension>.a78 .A78</extension>
+    <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core prosystem -Rom %ROM%</command>
+    <platform>atari7800</platform>
+    <theme>atari7800</theme>
+  </system>
+  <system>
+    <name>arcade</name>
+    <fullname>Arcade</fullname>
+    <path>%ROMPATH%\Arcade</path>
+    <extension>.zip .ZIP .7z .7Z</extension>
+    <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core fbneo -Rom %ROM%</command>
+    <platform>arcade</platform>
+    <theme>arcade</theme>
+  </system>
 </systemList>

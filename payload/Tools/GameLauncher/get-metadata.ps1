@@ -28,11 +28,13 @@ $platforms = @{
   saturn = @('Sega Saturn'); genesis = @('Sega Genesis'); segacd = @('Sega CD'); sega32x = @('Sega 32X')
   msx = @('Microsoft MSX', 'Microsoft MSX2', 'Microsoft MSX2+')
   gb = @('Nintendo Game Boy'); gbc = @('Nintendo Game Boy Color'); gba = @('Nintendo Game Boy Advance'); mastersystem = @('Sega Master System'); gamegear = @('Sega Game Gear')
+  atari2600 = @('Atari 2600'); atari7800 = @('Atari 7800'); arcade = @('Arcade')
 }
 $dll = Join-Path $here 'bin\GameLauncher.LaunchBox.dll'
 $lbSrc = Join-Path $here 'src\LaunchBoxReader.cs'   # (made again when its source is newer: a new field, like Cooperative)
 if (-not (Test-Path $dll) -or (Get-Item $lbSrc).LastWriteTime -gt (Get-Item $dll).LastWriteTime) { New-Item -ItemType Directory -Force (Split-Path $dll) | Out-Null; Add-Type -Path $lbSrc -OutputAssembly $dll -OutputType Library -ReferencedAssemblies System.Xml }
 Add-Type -Path $dll
+. (Join-Path $here 'arcade.ps1')
 $all = [GameLauncher.LaunchBox]::Read($xmlPath, [string[]]@())   # كل الأجهزة
 "LaunchBox games loaded: $($all.Count)"
 
@@ -55,7 +57,7 @@ $aliases = @{
   'Nemesis 2' = 'Gradius 2'; "Konami's Boxing" = 'Konami Boxing'; "Konami's Billiards" = 'Konami Billiards'; 'Golvellius' = 'Golvellius: Valley of Doom'; 'T.R.A.G. - Mission of Mercy' = 'T.R.A.G.: Tactical Rescue Assault Group'
 }
 # a game file's name without its type and the types inside it ("... (USA).nkit.iso" -> "... (USA)")
-function Base-Name([string]$f) { $b = [IO.Path]::GetFileNameWithoutExtension($f); do { $o = $b; $b = $b -replace '(?i)\.(nkit|iso|ciso|wbfs|rvz|gcz|wia)$', '' } while ($b -ne $o); $b }
+function Base-Name([string]$f) { $a = Get-ArcadeFull $f; if ($a) { return $a }; $b = [IO.Path]::GetFileNameWithoutExtension($f); do { $o = $b; $b = $b -replace '(?i)\.(nkit|iso|ciso|wbfs|rvz|gcz|wia)$', '' } while ($b -ne $o); $b }
 # close enough: a name that starts with ours, never a number made longer; ours longer only by an edition's words (never a subtitle
 # dropped: "Sonic Adventure 2 - Battle" is not "Sonic Adventure 2"). The same as get-covers.ps1 and Media.Close in oasis-play.
 $edition = '^(gold|platinum|complete|deluxe|special|limited|collectors|definitive|ultimate|anniversary|gameoftheyear|goty|enhanced|standard|premium|greatesthits|playerschoice|essentials|bestof)(edition)?$'

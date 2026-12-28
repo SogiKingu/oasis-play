@@ -291,7 +291,7 @@ public partial class SettingsView : UserControl
     /// the main button while the install or the save runs: what is happening and how far, never an empty pill (it stays disabled)
     string Busy(int pct) => (settings ? Tr("جاري الحفظ", "Saving") : Tr("جاري التثبيت", "Installing")) + $"… {pct}%";
 
-    static readonly string[] LookIds = { "nes", "snes", "mastersystem", "genesis", "sega32x", "segacd", "msx" }, Look3dIds = { "n64", "saturn", "dreamcast" };
+    static readonly string[] LookIds = { "nes", "snes", "mastersystem", "genesis", "sega32x", "segacd", "msx", "atari2600", "atari7800", "arcade" }, Look3dIds = { "n64", "saturn", "dreamcast" };
 
     public SettingsView(ISettingsHost host)
     {
@@ -1238,7 +1238,7 @@ public partial class SettingsView : UserControl
     void SetTile(string id, bool on) { sysOn[id] = on; var t = sysTiles[id]; t.Background = on ? TileOn : Box; t.BorderBrush = on ? Accent : Dim; ShowBiosMissing(); ShowDownload(); SuPaintTile(id); }
     // how much the emulators of the ticked systems download, and about how long (on about 8 MB a second; RetroArch once for all its systems)
     TextBlock? dlText;
-    static readonly Dictionary<string, int> DlMb = new() { ["DuckStation"] = 40, ["PCSX2"] = 50, ["RPCS3"] = 160, ["PPSSPP"] = 60, ["Lichii"] = 90, ["Cemu"] = 50, ["Dolphin"] = 50, ["RA-Nintendo"] = 30, ["RA-Sega"] = 20, ["RA-MSX"] = 5 };
+    static readonly Dictionary<string, int> DlMb = new() { ["DuckStation"] = 40, ["PCSX2"] = 50, ["RPCS3"] = 160, ["PPSSPP"] = 60, ["Lichii"] = 90, ["Cemu"] = 50, ["Dolphin"] = 50, ["RA-Nintendo"] = 30, ["RA-Sega"] = 20, ["RA-MSX"] = 5, ["RA-Atari"] = 3, ["RA-Arcade"] = 25 };
     void ShowDownload()
     {
         if (dlText == null) return;
@@ -1632,7 +1632,7 @@ public partial class SettingsView : UserControl
             KGroup(rs.ToArray());
         }
         sec2d = new StackPanel(); p.Children.Add(sec2d);
-        var b2 = KBox(sec2d, Tr("الأجهزة الكلاسيكية 2D", "2D classics"), Tr("NES وسوبر نينتندو وميجا درايف وماستر سيستم و32X وميجا CD وMSX", "NES, SNES, Mega Drive, Master System, 32X, Mega CD and MSX"));
+        var b2 = KBox(sec2d, Tr("الأجهزة الكلاسيكية 2D", "2D classics"), Tr("NES وسوبر نينتندو وميجا درايف وماستر سيستم و32X وميجا CD وMSX وAtari، وشكل الشاشة للأركيد", "NES, SNES, Mega Drive, Master System, 32X, Mega CD, MSX and Atari; the screen look for arcade games too"));
         Looks(b2, "shader2d", "shader-");
         KPills(b2, Tr("نسبة العرض", "Aspect ratio"), new[] { ("4:3", Tr("4:3 زي التلفزيون القديم (موصى به)", "4:3 like an old TV (recommended)")), ("pixel", Tr("بكسل مربع", "Square pixels")), ("16:9", Tr("16:9 تعبّي الشاشة", "16:9 fills the screen")) },
             look["aspect2d"], k => { if (look["aspect2d"] != k) { look["aspect2d"] = k; Custom(); } });

@@ -78,7 +78,7 @@ function Test-DolphinWaits($j) {
   if ($newer) { Log "Dolphin $have stays: save states newer than $($j.shortrev), the next release is waited for" }
   return [bool]$newer
 }
-$RACores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'mupen64plus_next', 'bluemsx', 'mgba', 'gearsystem', 'mednafen_saturn', 'mednafen_psx_hw', 'pcsx2', 'ppsspp', 'melondsds', 'flycast', 'dolphin', 'azahar'
+$RACores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'mupen64plus_next', 'bluemsx', 'mgba', 'gearsystem', 'stella', 'prosystem', 'fbneo', 'mednafen_saturn', 'mednafen_psx_hw', 'pcsx2', 'ppsspp', 'melondsds', 'flycast', 'dolphin', 'azahar'
 # only what this PC chose in the setup (Tools\installed.json: { "emulators": [...], "cores": [...] }); no file = everything
 $pick = Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'installed.json'
 if (Test-Path $pick) {
@@ -516,7 +516,7 @@ function Set-AllSettings {
                       @('input_disk_eject_toggle', '"home"'), @('input_disk_next', '"pagedown"'), @('savestate_auto_save', '"true"'), @('savestate_auto_load', '"false"'), @('video_shader_enable', '"true"'), @('auto_shaders_enable', '"true"'))) {
       if ($t -match "(?m)^$($kv[0])\s*=") { $t = [regex]::Replace($t, "(?m)^$($kv[0])\s*=[^\r\n]*", "$($kv[0]) = $($kv[1])") } else { $t = $t.TrimEnd() + "`r`n$($kv[0]) = $($kv[1])`r`n" } }
     $t }
-  foreach ($c in 'Mesen', 'Snes9x', 'Genesis Plus GX', 'PicoDrive', 'blueMSX', 'mGBA', 'Gearsystem') {   # rewind only where it is cheap
+  foreach ($c in 'Mesen', 'Snes9x', 'Genesis Plus GX', 'PicoDrive', 'blueMSX', 'mGBA', 'Gearsystem', 'Stella', 'ProSystem') {   # rewind only where it is cheap
     if (-not (Test-Path "$emuRoot\RetroArch")) { break }   # RetroArch not on this PC: no folders made for it
     $o = "$emuRoot\RetroArch\config\$c\$c.cfg"; New-Item -ItemType Directory -Force (Split-Path $o) | Out-Null
     if (-not (Test-Path $o)) { [IO.File]::WriteAllText($o, "rewind_enable = `"true`"`r`n"); Log "guard: created $o" }
@@ -525,7 +525,7 @@ function Set-AllSettings {
       @('run_ahead_frames', '1'), @('run_ahead_secondary_instance', 'true'), @('video_scale_integer', $(if ($pl -and $pl.integer -eq $true) { 'true' } else { 'false' })), @('video_scale_integer_axis', '1'))   # (axis 1: across too, not only its height; the squares were still uneven from side to side at 4:3)
     Edit-Text $o { param($t) foreach ($kv in $kvs) { $line = "$($kv[0]) = `"$($kv[1])`""; if ($t -match "(?m)^$($kv[0])\s*=") { $t = [regex]::Replace($t, "(?m)^$($kv[0])\s*=[^\r\n]*", $line) } else { $t = $t.TrimEnd() + "`r`n$line`r`n" } }; $t } }
   # the look of the old systems picked in the setup (emu-settings.json "_look"; like EmuDeck, only for systems made for old TVs):
-  #   2D classics (NES, SNES, Master System, Mega Drive, 32X, Mega CD, MSX): aspect ratio + scanline / CRT shader
+  #   2D classics (NES, SNES, Master System, Mega Drive, 32X, Mega CD, MSX, Atari; arcade: the shader alone): aspect ratio + scanline / CRT shader
   #   3D classics (N64, Saturn, Dreamcast): widescreen (N64, Dreamcast; set with the core options below) + scanline / CRT shader
   $lk = $ES['_look']; $wide3d = [bool]($lk -and $lk.wide3d)   # forced 16:9 for N64 and Dreamcast (picked in the setup); Dreamcast widescreen cheats stay on either way
   if ($choose -and (Test-Path "$emuRoot\RetroArch")) {
@@ -533,7 +533,8 @@ function Set-AllSettings {
     $arIdx = @{ '4:3' = '0'; 'pixel' = '21'; '16:9' = '1' }[$a2]; if (-not $arIdx) { $arIdx = '0' }   # RetroArch aspect_ratio_index: 0 = 4:3, 1 = 16:9, 21 = square pixel
     $shaders = @{ scanlines = 'scanlines/scanline.slangp'; crt = 'crt/crt-lottes-fast.slangp' }
     $groups = @(
-      @{ cores = @('Mesen', 'Snes9x', 'Genesis Plus GX', 'PicoDrive', 'blueMSX'); shader = $(if ($lk -and $lk.shader2d) { "$($lk.shader2d)" } else { 'off' }); aspect = $true },
+      @{ cores = @('Mesen', 'Snes9x', 'Genesis Plus GX', 'PicoDrive', 'blueMSX', 'Stella', 'ProSystem'); shader = $(if ($lk -and $lk.shader2d) { "$($lk.shader2d)" } else { 'off' }); aspect = $true },
+      @{ cores = @('FinalBurn Neo'); shader = $(if ($lk -and $lk.shader2d) { "$($lk.shader2d)" } else { 'off' }); aspect = $false },   # (arcade: every game its own shape, some are upright)
       @{ cores = @('Mupen64Plus-Next', 'Beetle Saturn', 'Flycast'); shader = $(if ($lk -and $lk.shader3d) { "$($lk.shader3d)" } else { 'off' }); aspect = $false })
     foreach ($grp in $groups) {
       foreach ($c in $grp.cores) {

@@ -421,6 +421,7 @@ public static class Cheats
         ("DS", "Nintendo - Nintendo DS", "melonDS DS"), ("MSX", "Microsoft - MSX|Microsoft - MSX2", "blueMSX"), ("PSP", "Sony - PlayStation Portable", "PPSSPP"),
         ("Game Boy", "Nintendo - Game Boy", "mGBA"), ("Game Boy Color", "Nintendo - Game Boy Color", "mGBA"), ("GBA", "Nintendo - Game Boy Advance", "mGBA"),
         ("Master System", "Sega - Master System - Mark III", "Genesis Plus GX"), ("Game Gear", "Sega - Game Gear", "Gearsystem"),
+        ("Atari 2600", "Atari - 2600", "Stella"), ("Atari 7800", "Atari - 7800", "ProSystem"), ("Arcade", "FBNeo - Arcade Games", "FinalBurn Neo"),
     };
     static string RaNorm(string? s) => s == null ? "" : Regex.Replace(Regex.Replace(s, @"\(.*?\)|\[.*?\]", ""), "[^a-zA-Z0-9]", "").ToLowerInvariant();
     static Dictionary<string, CheatList> Ra(List<GameInfo> scan)
