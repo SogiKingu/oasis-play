@@ -436,8 +436,12 @@ public partial class SettingsView
         }
         tabRow = new WrapPanel { Margin = new Thickness(0, 16, 0, 6) }; Grid.SetRow(tabRow, 1); g.Children.Add(tabRow);
         Detach(sv); sv.Margin = new Thickness(0, 0, -20, 0); sv.Padding = new Thickness(0, 0, 34, 24); Grid.SetRow(sv, 2); g.Children.Add(sv);
+        if (!fitted) { fitted = true; sv.SizeChanged += (_, _) => Fit(sv.Content); sv.PropertyChanged += (_, e) => { if (e.Property == ContentControl.ContentProperty) { if (e.OldValue is Control was) was.ClearValue(MaxWidthProperty); Fit(e.NewValue); } }; }
         return g;
     }
+    // (the scroll area measures a page as if its side padding were not there: a row of pills that wraps then made the whole page up to 34 wider than the title and its buttons)
+    bool fitted;
+    void Fit(object? page) { if (page is Control c && sv.Bounds.Width > sv.Padding.Left + sv.Padding.Right) c.MaxWidth = sv.Bounds.Width - sv.Padding.Left - sv.Padding.Right; }
     // the bar at the bottom, as the games' own (its height, its see-through colour, its words): the version at the start side, and at the
     // end side only L1 / R1 for the sections, in the controller's own pictures once it is known, else the keyboard's Q / E (✕ / ○ are in
     // the buttons themselves, as in the PowerShell Settings). L1 on the left and R1 on the right, as on the controller, in both languages

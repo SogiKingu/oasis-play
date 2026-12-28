@@ -421,6 +421,7 @@ public static class PadNav
                 // the page beside the list is always the section the ring came from)
                 if (next != null && SettingsView.Of(w) is { } sv0 && sv0.IsSection((Control)f) && f != sv0.PadSideSel && sv0.PadMain is { } pm && Inside(next, pm)
                     && f is Border sideB && sideB.Tag is Action open) { open(); Settle(w, true); return; }
+                if (press is "up" or "down" && next is Visual nv && FarOff(f, nv)) { Scroll(f, press == "down" ? 4 : -4); return; }   // (a long table between the two: read on the way, not jumped over)
                 if (next != null && next != w && next != f && Go(w, next)) Show(Current(w) as Control);
                 else if (press == "up" && AtTop(f) && UpOut?.Invoke(w) == true) { Away = true; Unmark(); }   // (the top: the window's bar above, LibrarySettings.cs)
                 else Scroll(f, press == "down" ? 1 : press == "up" ? -1 : 0);
@@ -462,6 +463,14 @@ public static class PadNav
         }
     }
 
+    /// the next button is out of sight and most of a screen away: what lies between would never be seen with a controller
+    static bool FarOff(InputElement from, Visual next)
+    {
+        var sv = (from as Visual)?.FindAncestorOfType<ScrollViewer>(); if (sv == null || next.FindAncestorOfType<ScrollViewer>() != sv) return false;
+        if (from.TranslatePoint(default, sv) is not { } a || next.TranslatePoint(default, sv) is not { } b) return false;
+        double view = sv.Viewport.Height, gap = b.Y > a.Y ? b.Y - a.Y - from.Bounds.Height : a.Y - b.Y - next.Bounds.Height;
+        return gap > view * 0.6 && (b.Y > a.Y ? b.Y + next.Bounds.Height > view : b.Y < 0);
+    }
     static void Scroll(InputElement from, int lines)
     {
         if (lines == 0) return;

@@ -11,6 +11,7 @@
 **🔧 تحسينات**
 - شكل «رفوف»: ضغطة ماوس وحدة تفتح الجهاز، والعجلة تنزل بالصفحة. ونفسها العجلة في «شبكة»
 - أي لعبة تضيفها وما لها غلاف، البرنامج يدوّر غلافها وصورها وينزلها لحاله. والغلاف اللي شلته أنت ما يرجّعه
+- شرح الأونلاين في الإعدادات صار أوضح: أربع خطوات للعب مع صاحبك، وتختار جهازك وتشوف برسمة كيف تلعبون عليه، ومعه جدول لكل الأجهزة
 
 **🐛 إصلاحات**
 - الماوس ما عاد يطلع معه الإطار البرتقالي حق يد التحكم: بس تظليل خفيف تحت المؤشر، والإطار يرجع أول ما تستخدم يد التحكم أو الكيبورد
@@ -25,6 +26,7 @@ For **Windows** and **Linux**.
 **🔧 Improvements**
 - The "Shelves" view: one mouse click opens a system, and the wheel scrolls the page. The wheel does the same in "Grid"
 - A game you add that has no cover: the program looks for its cover and pictures and downloads them by itself. A cover you took away stays away
+- Settings, Online: a clearer explanation. Four steps to play with a friend, pick your system to see in a drawing how you play on it, and a table of every system
 
 **🐛 Fixes**
 - The mouse no longer brings the controller's orange frame: only a light mark under the pointer, and the frame is back as soon as you use the controller or the keyboard

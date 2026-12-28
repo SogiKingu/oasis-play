@@ -93,38 +93,23 @@ public static class OnlinePage
         // ---- the long words, folded
         var fold = SettingsView.KBox(p, pad: new Thickness(Ds.BoxPadX, 8)); var more = new StackPanel { IsVisible = false }; var chev = new Border { VerticalAlignment = VerticalAlignment.Center, Child = SettingsView.Ico(0xf078, Ds.IconM, SettingsView.ShText2) };
         var fg = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), VerticalAlignment = VerticalAlignment.Center }; var fi = SettingsView.Ico(0xf11b, Ds.IconL, SettingsView.ShText2); fi.Margin = new Thickness(0, 0, 18, 0); fi.VerticalAlignment = VerticalAlignment.Center; fg.Children.Add(fi);
-        var ft = new TextBlock { Text = Tr("وش يشتغل أونلاين؟ والخصوصية والمساحة", "What plays online? Privacy and disk space"), FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(ft, 1); fg.Children.Add(ft); Grid.SetColumn(chev, 2); fg.Children.Add(chev);
+        var ft = new TextBlock { Text = Tr("كيف تلعبون أونلاين؟ والأجهزة والخصوصية", "How do you play online? Systems and privacy"), FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(ft, 1); fg.Children.Add(ft); Grid.SetColumn(chev, 2); fg.Children.Add(chev);
         var fh = new Border { MinHeight = Ds.PillH, CornerRadius = new CornerRadius(Ds.RSmall), Background = Brushes.Transparent, BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent, Padding = new Thickness(6, 0), Margin = new Thickness(-6, 0), Child = fg };
         SettingsView.KPress(fh, () => { more.IsVisible = !more.IsVisible; chev.Child = SettingsView.Ico(more.IsVisible ? 0xf077 : 0xf078, Ds.IconM, SettingsView.ShText2); }); fold.Children.Add(fh); fold.Children.Add(more);
 
-        // how a friend joins, and on which systems, each by its name
-        var hb = more;
-        void How(int icon, string title, string sub, params (string who, string names)[] on)
-        {
-            var dp = new DockPanel { Margin = new Thickness(0, 14, 0, 0) }; hb.Children.Add(dp); var ic = SettingsView.Ico(icon, Ds.IconL, SettingsView.ShAccW); ic.Margin = new Thickness(0, 4, 18, 0); ic.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(ic, Dock.Left); dp.Children.Add(ic);
-            var tx = new StackPanel(); dp.Children.Add(tx); tx.Children.Add(new TextBlock { Text = title, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap }); tx.Children.Add(SettingsView.KSmall(sub));
-            foreach (var (who, names) in on)
-            {
-                var ln = SettingsView.KSmall(""); ln.Margin = new Thickness(0, 4, 0, 0); ln.Inlines = new Avalonia.Controls.Documents.InlineCollection(); tx.Children.Add(ln);
-                ln.Inlines.Add(new Avalonia.Controls.Documents.Run(who + ": ") { FontWeight = Ds.Medium, Foreground = SettingsView.ShText }); ln.Inlines.Add(new Avalonia.Controls.Documents.Run(names));
-            }
-        }
-        string ps = Tr("بلايستيشن", "PlayStation"), nin = Tr("نينتندو", "Nintendo"), sega = Tr("سيجا", "Sega"), and = Tr("، ", ", ");
-        string L(params string[] names) => string.Join(and, names);
-        How(0xf108, Tr("على شاشتي: صاحبك يلعب معك على شاشتك", "On my screen: your friend plays on your screen"), Tr("اللعبة عندك بس. صاحبك يشوف شاشتك ويلعب بيده كلاعب ثاني، في أي لعبة لأكثر من لاعب على هالأجهزة:", "Only you need the game. Your friend sees your screen and plays with their own controller as player two, in any game for more than one player on:"),
-            (ps, L("PlayStation 1", "PlayStation 2", "PlayStation 3")), (nin, L("NES", "SNES", "Nintendo 64", "GameCube", "Wii", "Wii U", "Switch", "Switch 2")), (sega, L("Master System", "Genesis", "Sega CD", "Sega 32X", "Saturn", "Dreamcast")), (Tr("غيرها", "Other"), L("MSX", "Atari 2600", "Atari 7800", Tr("الأركيد", "Arcade"))));
-        How(0xf0c0, Tr("كل واحد من جهازه: تشغّلون نفس اللعبة سوا", "Each on their own PC: you both run the same game"), Tr("لازم نفس اللعبة عند الاثنين. أخف على الإنترنت، وصورتها عند كل واحد كاملة. تختارها من بطاقة «العب مع صاحبك»، على هالأجهزة. كلها تنفع برمز بدون حساب، إلا Nintendo 64 وGameCube وWii وSwitch و3DS وDS وPSP فهي بدعوة صديق:", "You both need the same game. Lighter on the internet, with the full picture on both sides. Pick it on the \"Play with a friend\" card, on the systems below. All of them also work with a code and no account, except Nintendo 64, GameCube, Wii, Switch, 3DS, DS and PSP: those go by inviting a friend."),
-            (nin, L("NES", "SNES", "Nintendo 64", "GameCube", "Wii")), (sega, L("Master System", "Genesis", "Sega CD", "Sega 32X")), ("Switch", Tr("الألعاب اللي فيها لعب محلي لاسلكي، ومعها Switch 2، وكل واحد يلعب على حفظه", "games with local wireless play, on Switch 2 too, each on their own save")),
-            ("3DS", Tr("الألعاب اللي فيها لعب محلي، وكل واحد يلعب على حفظه", "games with local wireless play, each on their own save")),
-            ("DS", Tr("الألعاب اللي فيها لعب لاسلكي، وكل واحد يلعب على حفظه. وأنتم في نفس البيت، أو قريبين جداً من بعض", "games with wireless play, each on their own save. When you are in the same home, or very close to each other")),
-            ("PSP", Tr("الألعاب اللي فيها Ad\u00a0Hoc، وكل واحد يلعب على حفظه", "games with Ad Hoc play, each on their own save")));
-        How(0xf0ac, Tr("أونلاين اللعبة نفسها: من قائمة اللعبة", "The game's own online: from the game's menu"), Tr("تلعبه مع أي أحد في العالم، بحساب مجاني تسجّله مرة وحدة:", "Played with anyone in the world, with a free account signed in once:"),
-            ("PlayStation 3", Tr("سجّل دخولك فوق، وبعدها ادخله من قائمة اللعبة", "sign in above, then enter it from the game's menu")), ("Switch", Tr("ما له الحين. خدمة Nextendo اللي كان يشتغل عليها قفلت في ديسمبر 2026، فالعب مع أصحابك بالطريقتين اللي فوق", "none now. Nextendo, the service it used, closed in December 2026, so play with friends in the two ways above")));
-        How(0xf11b, Tr("ما ينفع معها للحين", "Not these yet"), Tr("شاشتها للاعب واحد، فما يطلع في ألعابها زر «العب مع صاحبك».", "Their screen is for one player, so their games have no \"Play with a friend\" button."),
-            (nin, L("Game Boy", "Game Boy Color", "Game Boy Advance")), (sega, "Game Gear"));
+        // how it goes from the first press to playing, in the words of the buttons themselves
+        more.Children.Add(Steps());
+        // a system picked and its own ways drawn, every system in a table on asking (the owner's choice of three looks), then what the friend sees
+        more.Children.Add(PickSystem());
+        more.Children.Add(Note(Tr("كل هذا للألعاب اللي فيها أكثر من لاعب. وأونلاين Switch نفسه ما يشتغل الحين، لأن خدمته قفلت في ديسمبر 2026.", "All of this is for games with more than one player. The Switch's own online does not work now: its service closed in December 2026.")));
 
         // what goes where, plainly; and the way out
-        var sb = more; How(0xf023, Tr("خصوصيتك", "Your privacy"), Tr("لما تلعبون على شاشتك، صاحبك يشوف شاشتك كلها، وجهازك وجهازه يتصلون ببعض مباشرة ومشفّر، فكل جهاز يعرف عنوان الثاني على الإنترنت. ما يقدر يستخدم ماوس ولا كيبورد، يد تحكم بس. وفي ألعاب Nintendo 64 وGameCube وWii وSwitch و3DS وDS وPSP اللي كل واحد يلعبها من جهازه، الجهازين يتصلون ببعض مباشرة بعد، بس ما أحد يشوف شاشة الثاني. لا تدعو إلا أحد تعرفه.", "When you play on your screen your friend sees all of it, and the two PCs connect straight to each other, encrypted, so each knows the other's internet address. They can't use a mouse or a keyboard, only a controller. Nintendo 64, GameCube, Wii, Switch, 3DS, DS and PSP games you each play on your own PC connect the two PCs directly too, but nobody sees the other's screen. Only invite people you know."));
+        var sb = more; more.Children.Add(new TextBlock { Text = Tr("خصوصيتك", "Your privacy"), FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = SettingsView.ShText, Margin = new Thickness(0, 22, 0, 10) });
+        var pv = new Grid { ColumnDefinitions = new ColumnDefinitions("*,14,*"), RowDefinitions = new RowDefinitions("Auto,10,Auto") }; more.Children.Add(pv);
+        Fact(pv, 0, 0, 0xf108, Tr("صاحبك يشوف شاشتك كلها في «على شاشتي» بس", "Your friend sees all of your screen only in \"On my screen\""));
+        Fact(pv, 2, 0, 0xf11b, Tr("يتحكم بيد التحكم بس، بدون ماوس ولا كيبورد", "They only get a controller: no mouse, no keyboard"));
+        Fact(pv, 0, 2, 0xf1eb, Tr("الجهازين يتصلون ببعض مباشرة، فكل واحد يعرف عنوان الثاني على الإنترنت", "The two PCs connect straight to each other, so each knows the other's internet address"));
+        Fact(pv, 2, 2, 0xf007, Tr("لا تدعو إلا أحد تعرفه", "Only invite people you know"));
         disk = SettingsView.KSmall(""); disk.Margin = new Thickness(0, 12, 0, 0); sb.Children.Add(disk);
         del = SettingsView.KChip(0xf1f8, Tr("احذف برامج الأونلاين", "Remove the online programs"), () => { if (ScreenPlay.Now != null || busy >= 0) return; OnlineKit.Remove(); fh.Focus(Avalonia.Input.NavigationMethod.Directional); Now?.Invoke(); });   // (this button goes: the controller stays beside it)
         del.HorizontalAlignment = HorizontalAlignment.Left; del.Margin = new Thickness(0, 10, 0, 14); sb.Children.Add(del);
@@ -157,6 +142,122 @@ public static class OnlinePage
         void Again() => Dispatcher.UIThread.Post(Show);
         p.AttachedToVisualTree += (_, _) => { Now += Again; Friends.Changed += Again; Ps3Account.Changed += Again; Show(); }; p.DetachedFromVisualTree += (_, _) => { Now -= Again; Friends.Changed -= Again; Ps3Account.Changed -= Again; };
         Show(); return p;
+    }
+
+    // ---------------- "What plays online?": the three ways drawn, and the systems in a table (the owner, 0.33.1: the long words were too much)
+    static string screenWay => Tr("على شاشتي", "On my screen"); static string eachWay => Tr("كل واحد من جهازه", "Each on their own PC"); static string worldWay => Tr("أونلاين اللعبة نفسها", "The game's own online");
+    static readonly IBrush teal = new SolidColorBrush(Color.Parse("#5AD1B0"));
+    static TextBlock Words(string t, double size, IBrush color, bool strong = false) => new() { Text = t, FontSize = size, FontWeight = strong ? Ds.Medium : FontWeight.Normal, Foreground = color, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+    static Control Note(string t) { var n = SettingsView.KSmall(t); n.Margin = new Thickness(0, 12, 0, 0); return n; }
+    /// one way: you and the other side with a line between them, who needs the game under each, its name and one short line
+    static void Way(Grid g, int col, string title, string sub, (int icon, string name, string tag, bool on) a, (int icon, string name, string tag, bool on) b, Control? under = null)
+    {
+        Control Side((int icon, string name, string tag, bool on) s)
+        {
+            var ic = SettingsView.Ico(s.icon, Ds.IconL, SettingsView.ShAccW); ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center;
+            var name = Words(s.name, Ds.Label, SettingsView.ShText, true); name.Margin = new Thickness(0, 8, 0, 2);
+            return new StackPanel { Children = { new Border { Width = 58, Height = 58, CornerRadius = new CornerRadius(29), Background = SettingsView.ShGlass, BorderBrush = SettingsView.ShLine, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Center, Child = ic }, name, Words(s.tag, Ds.Small, s.on ? SettingsView.ShTeal : SettingsView.ShText2) } };
+        }
+        var pic = new Grid { ColumnDefinitions = new ColumnDefinitions("3*,2*,3*") };
+        var left = Side(a); var right = Side(b); Grid.SetColumn(right, 2); pic.Children.Add(left); pic.Children.Add(right);
+        var line = new Border { Height = 3, CornerRadius = new CornerRadius(1.5), Background = SettingsView.ShAccW, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 28, 0, 0) }; Grid.SetColumn(line, 1); pic.Children.Add(line);
+        var name2 = Words(title, Ds.Label, SettingsView.ShText, true); var say = Words(sub, Ds.Small, SettingsView.ShText2); say.Margin = new Thickness(0, 4, 0, 16);
+        var box = new Border { CornerRadius = new CornerRadius(Ds.RCard), Background = SettingsView.ShGlass, BorderBrush = SettingsView.ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(16, 16), Child = new StackPanel { Children = { name2, say, pic } } };
+        if (under != null) ((StackPanel)box.Child).Children.Add(under);
+        Grid.SetColumn(box, col); g.Children.Add(box);
+    }
+    /// the systems that play the same ways together, and what each way needs there (null: not that way; "": yes, nothing to add)
+    static (string names, string? screen, string? each, string? world)[] Rows()
+    {
+        string sep = " · ", arcade = Tr("الأركيد", "Arcade"), invite = Tr("بدعوة صديق", "By inviting a friend"), code = Tr("بدعوة أو برمز", "An invite or a code"), local = Tr("ألعاب اللعب المحلي، بدعوة", "Local wireless games, by invite"), free = Tr("بحساب مجاني", "With a free account");
+        return new (string names, string? screen, string? each, string? world)[]
+        {
+            ("PlayStation 1" + sep + "PlayStation 2", "", null, null), ("PlayStation 3", "", null, free), ("PSP", null, Tr("ألعاب Ad\u00a0Hoc، بدعوة", "Ad Hoc games, by invite"), null),
+            ("NES" + sep + "SNES", "", code, null), ("Nintendo 64" + sep + "GameCube" + sep + "Wii", "", invite, null), ("Wii U", "", null, null), ("Switch" + sep + "Switch 2", "", local, null),
+            ("Nintendo 3DS", null, local, null), ("Nintendo DS", null, Tr("وأنتم في نفس البيت", "When in the same home"), null),
+            ("Genesis" + sep + "Master System" + sep + "Sega CD" + sep + "Sega 32X", "", code, null), ("Saturn" + sep + "Dreamcast", "", null, null),
+            (arcade + sep + "Atari 2600" + sep + "Atari 7800" + sep + "MSX", "", null, null),
+            ("Game Boy" + sep + "Game Boy Color" + sep + "Game Boy Advance" + sep + "Game Gear", null, null, null),
+        };
+    }
+    /// the systems, one line for those that play the same ways: a tick (and what it needs, in two or three words) or nothing
+    static Control Table()
+    {
+        var rows = Rows();
+        var g = new StackPanel(); int at = 0;
+        Grid Row() => new() { ColumnDefinitions = new ColumnDefinitions("6*,3*,4*,4*"), MinHeight = 46 };
+        void Put(Grid r, int col, Control c) { c.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(c, col); r.Children.Add(c); }
+        var head = Row(); g.Children.Add(new Border { Padding = new Thickness(16, 6), Child = head });
+        var first = Words(Tr("الجهاز", "System"), Ds.Small, SettingsView.ShText2, true); first.HorizontalAlignment = HorizontalAlignment.Left; Put(head, 0, first);
+        foreach (var (w, i) in new[] { (screenWay, 1), (eachWay, 2), (worldWay, 3) }) Put(head, i, Words(w, Ds.Small, SettingsView.ShAccW, true));
+        foreach (var (names, screen, each, world) in rows)
+        {
+            var r = Row(); var n = new TextBlock { Text = names, FontSize = Ds.Small, FontWeight = Ds.Medium, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 10, 0) }; Put(r, 0, n);
+            if (screen == null && each == null && world == null) { var no = Words(Tr("شاشتها للاعب واحد، فما فيها لعب مع صاحبك", "One player's screen: no playing with a friend"), Ds.Small, SettingsView.ShText2); Grid.SetColumnSpan(no, 3); Put(r, 1, no); }
+            else foreach (var (c, i) in new[] { (screen, 1), (each, 2), (world, 3) })
+            {
+                if (c == null) { Put(r, i, new Border { Width = 14, Height = 2, CornerRadius = new CornerRadius(1), Background = SettingsView.ShText2, Opacity = 0.45, HorizontalAlignment = HorizontalAlignment.Center }); continue; }
+                var ic = SettingsView.Ico(0xf00c, Ds.Small * 0.8, new SolidColorBrush(Color.Parse("#0E1B17"))); ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center;
+                var cell = new StackPanel { Spacing = 3, HorizontalAlignment = HorizontalAlignment.Center, Children = { new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Background = teal, HorizontalAlignment = HorizontalAlignment.Center, Child = ic } } };
+                if (c != "") cell.Children.Add(Words(c, Ds.Small * 0.9, SettingsView.ShText2)); Put(r, i, cell);
+            }
+            g.Children.Add(new Border { Padding = new Thickness(16, 7), CornerRadius = new CornerRadius(Ds.RSmall), Background = at++ % 2 == 0 ? SettingsView.ShGlass : Brushes.Transparent, Child = r });
+        }
+        return new Border { Margin = new Thickness(0, 14, 0, 0), CornerRadius = new CornerRadius(Ds.RCard), BorderBrush = SettingsView.ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(6), Child = g };
+    }
+    static void WayAt(Grid g, int col, int way, Control? under = null)
+    {
+        string you = Tr("أنت", "You"), pal = Tr("صاحبك", "Your friend"), has = Tr("عنده اللعبة", "Has the game"), mine = Tr("عندك اللعبة", "You have the game");
+        if (way == 0) Way(g, col, screenWay, Tr("يشوف شاشتك ويلعب معك بيده", "They see your screen and play with their controller"), (0xf108, you, mine, true), (0xf11b, pal, Tr("ما يحتاجها", "Doesn't need it"), false), under);
+        else if (way == 1) Way(g, col, eachWay, Tr("نفس اللعبة عند الاثنين. أخف على الإنترنت", "The same game on both sides. Lighter on the internet"), (0xf108, you, mine, true), (0xf108, pal, has, true), under);
+        else Way(g, col, worldWay, Tr("تدخله من قائمة اللعبة، بحساب مجاني", "Entered from the game's menu, with a free account"), (0xf108, you, mine, true), (0xf0ac, Tr("أي أحد", "Anyone"), Tr("في العالم", "In the world"), false), under);
+    }
+    /// four numbered steps with a line between them, and what to do for a friend without an account
+    static Control Steps()
+    {
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,*"), Margin = new Thickness(0, 16, 0, 4) }; int n = 0;
+        var line = new Border { Height = 2, Background = SettingsView.ShAccW, Opacity = 0.45, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 21, 0, 0) };
+        var under = new Grid { ColumnDefinitions = new ColumnDefinitions("*,6*,*") }; Grid.SetColumn(line, 1); under.Children.Add(line); Grid.SetColumnSpan(under, 4); g.Children.Add(under);
+        foreach (var (title, sub) in new[]
+        {
+            (Tr("افتح صفحة اللعبة", "Open the game's page"), Tr("أي لعبة فيها أكثر من لاعب", "Any game for more than one player")),
+            (Tr("اضغط «العب مع صاحبك»", "Press \"Play with a friend\""), Tr("اختر صاحبك وادعه", "Choose your friend and invite them")),
+            (Tr("توصله الدعوة", "They get the invite"), Tr("ويضغط «ادخل» من عنده", "And press \"Join\" on their side")),
+            (Tr("تلعبون سوا", "You play together"), Tr("اللعبة تفتح لحالها", "The game opens by itself")),
+        })
+        {
+            var num = new TextBlock { Text = (n + 1).ToString(), FontSize = Ds.Label, FontWeight = Ds.Strong, Foreground = SettingsView.ShAccT, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var name = Words(title, Ds.Label, SettingsView.ShText, true); name.Margin = new Thickness(0, 10, 0, 2);
+            var c = new StackPanel { Margin = new Thickness(6, 0), Children = { new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(22), Background = SettingsView.ShAcc, HorizontalAlignment = HorizontalAlignment.Center, Child = num }, name, Words(sub, Ds.Small, SettingsView.ShText2) } };
+            Grid.SetColumn(c, n++); g.Children.Add(c);
+        }
+        var no = Note(Tr("ما عنده حساب؟ الأجهزة المكتوب عندها «بدعوة أو برمز» تطلّع لها رمز من نفس الزر، وترسله له بأي طريقة.", "No account? Systems marked \"An invite or a code\" give you a code from the same button: send it any way you like.")); no.HorizontalAlignment = HorizontalAlignment.Center;
+        return new StackPanel { Children = { g, no } };
+    }
+    static Grid Three() => new() { ColumnDefinitions = new ColumnDefinitions("*,14,*,14,*"), Margin = new Thickness(0, 14, 0, 0) };
+    /// a system picked, and only its own ways shown
+    static Control PickSystem()
+    {
+        var all = Rows().SelectMany(r => r.names.Split(" · ").Select(n => (n, r))).ToList(); var show = new StackPanel(); var sp = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+        void Show(string k)
+        {
+            var r = all.First(x => x.n == k).r; show.Children.Clear(); var g = Three(); int at = 0;
+            foreach (var (how, i) in new[] { (r.screen, 0), (r.each, 1), (r.world, 2) })
+                if (how != null) { var u = how == "" || i == 2 ? null : Words(how, Ds.Small, SettingsView.ShAccW, true); if (u != null) u.Margin = new Thickness(0, 12, 0, 0); WayAt(g, at++ * 2, i, u); }
+            show.Children.Add(at > 0 ? g : Note(Tr("شاشته للاعب واحد، فما فيه لعب مع صاحبك.", "Its screen is for one player: no playing with a friend.")));
+        }
+        SettingsView.KPills(sp, Tr("اختر الجهاز وشف كيف تلعبون عليه:", "Pick a system to see how you play on it:"), all.Select(x => (x.n, x.n)).ToArray(), "PlayStation 3", Show); Show("PlayStation 3"); sp.Children.Add(show);
+        // (made on the first press: thirteen lines nobody may ask for)
+        Control? table = null; Border chip = null!; string Word() => table is { IsVisible: true } ? Tr("اخفِ الجدول", "Hide the table") : Tr("كل الأجهزة في جدول", "Every system in a table");
+        chip = SettingsView.KChip(0xf03a, Word(), () => { if (table == null) { table = Table(); sp.Children.Add(table); } else table.IsVisible = !table.IsVisible; SettingsView.ChipText(chip).Text = Word(); });
+        chip.HorizontalAlignment = HorizontalAlignment.Left; chip.Margin = new Thickness(0, 14, 0, 0); sp.Children.Add(chip); return sp;
+    }
+    /// one short fact with its icon
+    static void Fact(Grid g, int col, int row, int icon, string text)
+    {
+        var ic = SettingsView.Ico(icon, Ds.IconM, SettingsView.ShAccW); ic.VerticalAlignment = VerticalAlignment.Center; ic.Margin = new Thickness(0, 0, 14, 0); DockPanel.SetDock(ic, Dock.Left);
+        var tx = SettingsView.KSmall(text); tx.VerticalAlignment = VerticalAlignment.Center;
+        var b = new Border { CornerRadius = new CornerRadius(Ds.RSmall), Background = SettingsView.ShGlass, Padding = new Thickness(16, 12), Child = new DockPanel { Children = { ic, tx } } }; Grid.SetColumn(b, col); Grid.SetRow(b, row); g.Children.Add(b);
     }
 
     static void Get()
