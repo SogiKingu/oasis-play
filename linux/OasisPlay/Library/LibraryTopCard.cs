@@ -20,6 +20,8 @@ public sealed partial class LibraryView
     /// the card that is down ("brand", "report", "view"; null: none), the row or the view the arrows are on, and whether it is only shown
     /// for a moment after R3 (it takes no buttons then)
     public string? TopCard; public int CardSel; public bool CardGlance;
+    public bool CardOver;   // the pointer is on one of the card's buttons
+    bool CardOn(int n) => n == CardSel && (!MouseMode || CardOver);
     /// where the two buttons are (as drawn last): their cards drop under them
     public Rect BrandBox, ViewBox;
     /// what a click finds on the card: a row or a view (its number), CardLess / CardMore: the covers' - and +
@@ -109,7 +111,7 @@ public sealed partial class LibraryView
         foreach (var (id, glyph, words, value) in rows)
         {
             if (id == "-") { dc.DrawRectangle(Br(A(Th.Text, 0.1)), null, new Rect(card.X + 20 * U, y + 6 * U, card.Width - 40 * U, Math.Max(1, U))); y += 13 * U; continue; }
-            var r = new Rect(card.X + 10 * U, y, card.Width - 20 * U, rh * U); y += rh * U; bool on = n == CardSel; CardHits.Add((r, n)); n++;
+            var r = new Rect(card.X + 10 * U, y, card.Width - 20 * U, rh * U); y += rh * U; bool on = CardOn(n); CardHits.Add((r, n)); n++;
             if (on) dc.DrawRectangle(Br(A(Th.Text, 0.07)), Ds.Pen(Br(Th.Selected), Math.Max(1, 2 * U)), r.Deflate(new Thickness(0, 1 * U)), 14 * U, 14 * U);
             IconAt(dc, glyph, Ds.IconM * U, on ? Th.Text : Th.Text2, new Point(Rtl ? r.Right - 28 * U : r.X + 28 * U, r.Center.Y));
             var t = T(words, Ds.TopText * 1.05 * UT, Th.Text, 0, 1, Medium); dc.DrawText(t, new Point(Rtl ? r.Right - 54 * U - t.Width : r.X + 54 * U, r.Center.Y - t.Height / 2));
@@ -137,7 +139,7 @@ public sealed partial class LibraryView
         var card = new Rect(Math.Clamp(ViewBox.Center.X - w / 2 * U, 16 * U, Math.Max(16 * U, W - (w + 16) * U)), (Ds.TopBarH + 10) * U, w * U, h * U); CardBack(dc, card);
         for (int i = 0; i < Looks.Length; i++)
         {
-            var c = new Rect(Rtl ? card.Right - (14 + (i + 1) * tw) * U : card.X + (14 + i * tw) * U, card.Y + 14 * U, tw * U, 116 * U).Deflate(4 * U); bool now = Looks[i] == Look, on = i == CardSel && !CardGlance;
+            var c = new Rect(Rtl ? card.Right - (14 + (i + 1) * tw) * U : card.X + (14 + i * tw) * U, card.Y + 14 * U, tw * U, 116 * U).Deflate(4 * U); bool now = Looks[i] == Look, on = CardOn(i) && !CardGlance;
             // (the view in use: its drawing and name in sand; the ring: where the arrows or the mouse are)
             if (now || on) dc.DrawRectangle(Br(A(Th.Text, 0.07)), on || CardGlance ? Ds.Pen(Br(Th.Selected), Math.Max(1, 2 * U)) : null, c, 14 * U, 14 * U);
             ViewDrawing(dc, Looks[i], new Rect(c.Center.X - 42 * U, c.Y + 13 * U, 84 * U, 54 * U), A(Th.Text, 0.3), now ? Ds.AccTo : A(Th.Text, 0.6));
@@ -145,7 +147,7 @@ public sealed partial class LibraryView
             CardHits.Add((c, i));
         }
         if (!cov) return;
-        double ly = card.Y + 137 * U, cy = ly + 34 * U, pw = 176; bool sel = CardSel == Looks.Length && !CardGlance;
+        double ly = card.Y + 137 * U, cy = ly + 34 * U, pw = 176; bool sel = CardOn(Looks.Length) && !CardGlance;
         dc.DrawRectangle(Br(A(Th.Text, 0.1)), null, new Rect(card.X + 24 * U, ly, card.Width - 48 * U, Math.Max(1, U)));
         var ct = T(Lang.Tr("حجم الأغلفة", "Cover size"), Ds.TopText * UT, Th.Text, 0, 1, Medium); dc.DrawText(ct, new Point(Rtl ? card.Right - 28 * U - ct.Width : card.X + 28 * U, cy - ct.Height / 2));
         // (- on the left and + on the right in both languages, as L2 / R2 on the controller; the end one dim at the smallest / the biggest)
@@ -178,8 +180,9 @@ public sealed partial class LibraryWindow
         topCard.PointerMoved += (_, e) =>
         {
             var p = e.GetPosition(topCard); KeysUsed(true); int at = CardAt(p); topCard.Cursor = at >= 0 ? Hand : Arrow;
-            if (at >= LibraryView.CardLess) at = LibraryView.Looks.Length; if (at >= 0 && at != v.CardSel) { v.CardSel = at; topCard.InvalidateVisual(); }
+            if (at >= LibraryView.CardLess) at = LibraryView.Looks.Length; bool over = at >= 0; if (over != v.CardOver || over && at != v.CardSel) { v.CardOver = over; if (over) v.CardSel = at; topCard.InvalidateVisual(); }
         };
+        topCard.PointerExited += (_, _) => { if (v.CardOver) { v.CardOver = false; topCard.InvalidateVisual(); } };
         topCard.PointerPressed += (_, e) =>
         {
             e.Handled = true; KeysUsed(true); var p = e.GetPosition(topCard); var kind = e.GetCurrentPoint(topCard).Properties.PointerUpdateKind;
@@ -204,7 +207,7 @@ public sealed partial class LibraryWindow
     {
         glance?.Stop(); if (updCard.IsVisible) HideUpdates();
         if (which == "view" && (settingsShown || v.ViewBox.Width <= 0)) return;
-        bool first = !TopCardOpen; v.CardGlance = false; v.TopCard = which; v.CardSel = which == "view" ? Math.Max(0, Array.IndexOf(LibraryView.Looks, v.Look)) : 0;
+        bool first = !TopCardOpen; v.CardGlance = v.CardOver = false; v.TopCard = which; v.CardSel = which == "view" ? Math.Max(0, Array.IndexOf(LibraryView.Looks, v.Look)) : 0;
         // (from Settings with the mouse: the buttons come to the card, and go back to Settings with it)
         if (first) { cardFromSettings = settingsShown && !settingsTop; if (cardFromSettings && SettingsTopIn()) v.AreaCode = LibraryView.TopBrand; }
         topCard.IsVisible = true; if (first) Drop(topCard); SetHelp(); CardAgain(); v.InvalidateVisual();

@@ -50,7 +50,8 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
         var sw = Stopwatch.StartNew(); bool made = sView == null;
         if (sView == null) MakeSettings(); else sView.FpsAgain();
         sSeen = true;
-        if (section != null) sView!.GoTo(section);
+        if (section == "systems" && foundSystems is { } fs) sView!.AddSystems(fs); else if (section != null) sView!.GoTo(section);
+        foundSystems = null;
         sLayer!.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); sLayer.IsVisible = true;
         Setup.SettingsView.KeysLast = v.KeyMode;   // (the keyboard or the mouse used last on the games: its keys in Settings' bar too)
         v.SettingsOn = true; v.MenuOpen = false; v.Focusable = false; settingsShown = true;   // (not focusable: the controller's highlight never lands on the games' picture)

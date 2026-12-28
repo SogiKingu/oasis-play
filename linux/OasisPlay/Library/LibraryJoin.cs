@@ -71,12 +71,12 @@ public sealed partial class LibraryWindow
             : joinOrder.Count == 0 ? Lang.Tr("أي زر يدخّلك      ○ رجوع للألعاب", "Any button joins      ○ Back to the games")
             : Lang.Tr("☰ العب باللي دخلوا      ○ تراجع      ▣ من جديد", "☰ Play with who's in      ○ Back      ▣ Start over"),
             Lang.Tr("[Enter] العب      [Esc] رجوع للألعاب", "[Enter] Play      [Esc] Back to the games")));   // (the keyboard: JoinKey)
-        Border Pill(string w, bool main, Action act) { var b = L.Pill(w, main, act); MouseMoved.Over(b, () => { joinKeys = true; joinBtn = joinPills.FindIndex(x => x.b == b); PaintJoin(); }); joinPills.Add((b, act)); return b; }
+        Border Pill(string w, bool main, Action act) { var b = L.Pill(w, main, act); MouseMoved.Over(b, () => { joinKeys = true; joinBtn = joinPills.FindIndex(x => x.b == b); PaintJoin(); }, PaintJoin); joinPills.Add((b, act)); return b; }
         sp.Children.Add(L.Pills(Pill(Lang.Tr("العب", "Play"), true, JoinPlay), Pill(Lang.Tr("رجوع", "Back"), false, () => JoinEnd(null))));
         WhoPut(joinLayer, L.Card(sp, 700), L, () => JoinEnd(null));
         PaintJoin();
     }
-    void PaintJoin() { var L = WhoLookNow(); for (int i = 0; i < joinPills.Count; i++) L.PaintPill(joinPills[i].b, joinKeys && i == joinBtn); }
+    void PaintJoin() { var L = WhoLookNow(); for (int i = 0; i < joinPills.Count; i++) L.PaintPill(joinPills[i].b, MouseMoved.Lit(joinPills[i].b, joinKeys && i == joinBtn)); }
 
     /// play with the ones in (nobody yet: the first controller is player 1)
     void JoinPlay() => JoinEnd(joinOrder.Count > 0 ? new List<int>(joinOrder) : new List<int> { 0 });

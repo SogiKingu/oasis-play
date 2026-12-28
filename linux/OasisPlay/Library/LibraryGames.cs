@@ -16,7 +16,7 @@ public sealed partial class LibraryView
     public bool OwnGames => SystemsLook && Query == null;
 
     /// a cover with everything on it (its mark, the star, the console's badge, the ring)
-    void CoverAt(DrawingContext dc, LibSystem s, LibGame g, Rect box, bool sel, double strength = 1)
+    void CoverAt(DrawingContext dc, LibSystem s, LibGame g, Rect box, bool sel, double strength = 1, bool over = false)
     {
         double r = Th.Corner * U * Math.Clamp(box.Height / (300 * U), 0.55, 1);
         using var op = strength < 1 ? dc.PushOpacity(strength) : default(DrawingContext.PushedState?);
@@ -28,7 +28,7 @@ public sealed partial class LibraryView
             Text(dc, T(Named(g), Math.Min(Ds.Label, box.Height / U * 0.09) * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true);
         }
         Mark(dc, g, box, r);
-        if (sel) Ring(dc, box, r, RingOn);
+        if (over) Soft(dc, box, r); if (sel) Ring(dc, box, r, RingOn);
         double st = Math.Clamp(box.Height / U * 0.045, 9, 16) * U; if (g.Favorite) Star(dc, new Point(Rtl ? box.X + st * 1.7 : box.Right - st * 1.7, box.Y + st * 1.7), st);
         if (sel && Badged(s) && (g.Group ?? g.From) is { } dev) Badge(dc, dev, box, true);
     }
@@ -120,7 +120,7 @@ public sealed partial class LibraryView
         for (int i = Math.Max(0, first); i < games.Count && x < cw; i++)
         {
             double h = stripH + grow * Grow(i), w = h * Shape(games[i]); var b = S(x, stripBase - h, w, h); Hit(b, HitKind.Game, i);
-            CoverAt(dc, s, games[i], b, i == Game, 0.72 + 0.28 * Grow(i)); x += w + gap;
+            CoverAt(dc, s, games[i], b, i == Game, 0.72 + 0.28 * Grow(i), Over(b, HitKind.Game, i)); x += w + gap;
         }
         FocusRing(dc);
     }
@@ -186,7 +186,7 @@ public sealed partial class LibraryView
                 for (int k = Math.Max(0, k0); k < l.Count && x < cw; k++)
                 {
                     double w = Wd(k); var b = S(x, plank - h, w, h); bool sel = on && k == at; Hit(b, HitKind.Game, l[k]); if (sel) coverNow = b; ShelfHits.Add((b, i, k));
-                    double dark = sel ? 1 : on ? 0.9 : 0.8; if (x < m - 2) dark *= 0.55; CoverAt(dc, s, games[l[k]], b, sel, dark);
+                    double dark = sel ? 1 : on ? 0.9 : 0.8; if (x < m - 2) dark *= 0.55; CoverAt(dc, s, games[l[k]], b, sel, dark, Over(b, HitKind.Game, l[k]));
                     // (its name under the glass; the chosen one's is in its panel)
                     if (!sel && x >= m - 2) { var cn = T(Named(games[l[k]]), Ds.Caption * UT, on ? A(Th.Text, 0.86) : Th.Text2, w * U, 1, Medium); dc.DrawText(cn, new Point(b.Center.X - cn.Width / 2, (plank + 15) * U)); }
                     x += w + gap;
@@ -227,7 +227,7 @@ public sealed partial class LibraryView
                 double d = i - GamePos, ad = Math.Abs(d), grow = Math.Max(0, 1 - ad), h = small + (big - small) * Ds.Ease(grow), w = h * Shape(games[i]), mw = big * 1.05; if (w > mw) { h *= mw / w; w = mw; }
                 double yc = cy + d * (small + gap) + Math.Sign(d) * Math.Min(ad, 1) * (big - small) / 2, xc = cx + big * 0.10 - Math.Pow(ad, 1.6) * 17; if (yc - h / 2 > bottom || yc + h / 2 < top) continue;
                 var b = S(xc - w / 2, yc - h / 2, w, h); double lean = d * 5.5 * (Rtl ? 1 : -1) * Math.PI / 180; Hit(b, HitKind.Game, i);
-                using (dc.PushTransform(Matrix.CreateTranslation(-b.Center.X, -b.Center.Y) * Matrix.CreateRotation(lean) * Matrix.CreateTranslation(b.Center.X, b.Center.Y))) CoverAt(dc, s, games[i], b, i == Game, ad < 1 ? 1 - ad * 0.1 : Math.Max(0.55, 0.98 - ad * 0.1));
+                using (dc.PushTransform(Matrix.CreateTranslation(-b.Center.X, -b.Center.Y) * Matrix.CreateRotation(lean) * Matrix.CreateTranslation(b.Center.X, b.Center.Y))) CoverAt(dc, s, games[i], b, i == Game, ad < 1 ? 1 - ad * 0.1 : Math.Max(0.55, 0.98 - ad * 0.1), Over(HitKind.Game, i));
             }
         // ---- beside it: the picture or the video, then the words under it
         double x0 = cx + big * 0.62 + 70, avail = cw - x0 - Ds.Margin - 30, under = 300, picH = Math.Min(room - under - 40, avail * 9 / 16), picW = picH * 16 / 9;

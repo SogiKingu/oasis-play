@@ -164,7 +164,7 @@ public sealed partial class LibraryWindow
         cardVid?.Dispose(); cardVid = null;
         if (coverFor is not { } cf) return;
         var L = WhoLookNow(); coverPills.Clear(); var sp = new StackPanel { Spacing = Ds.S3 }; var file = Videos.Of(cf.list, cf.game); var key = Videos.Key(cf.list, cf.game)!.Value;
-        Border Pill(string w, bool main, Action act) { var b = L.Pill(w, main, act); MouseMoved.Over(b, () => { coverSel = coverPills.FindIndex(x => x.b == b); PaintCover(); }); coverPills.Add((b, act)); return b; }
+        Border Pill(string w, bool main, Action act) { var b = L.Pill(w, main, act); MouseMoved.Over(b, () => { coverSel = coverPills.FindIndex(x => x.b == b); PaintCover(); }, PaintCover); coverPills.Add((b, act)); return b; }
         L.Head(sp, Lang.Tr("فيديو اللعبة", "The game's video"), cf.game.Name);
         if (file != null)
         {

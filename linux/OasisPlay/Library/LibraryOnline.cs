@@ -136,7 +136,7 @@ public sealed partial class LibraryWindow
     }
 
     // ---------------- the parts
-    void Hook(Border b, int r, int c, Action act) { MouseMoved.Over(b, () => { frR = r; frC = c; PaintFriends(false); }); if (b.Tag is not ("main" or null)) b.PointerPressed += (_, e) => { e.Handled = true; frR = r; frC = c; act(); }; }
+    void Hook(Border b, int r, int c, Action act) { MouseMoved.Over(b, () => { frR = r; frC = c; PaintFriends(false); }, () => PaintFriends(false)); if (b.Tag is not ("main" or null)) b.PointerPressed += (_, e) => { e.Handled = true; frR = r; frC = c; act(); }; }
     void PillRow(WhoLook L, Panel host, List<(string id, string word, bool main, Action act)> ps)
     {
         if (ps.Count == 0) return; var row = new List<(Border, Action, string)>(); var wp = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center };

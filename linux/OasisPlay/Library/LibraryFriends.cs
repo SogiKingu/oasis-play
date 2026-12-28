@@ -310,7 +310,7 @@ public sealed partial class LibraryWindow
         var L = WhoLookNow(); string at = frR < frItems.Count && frC < frItems[frR].Count ? frItems[frR][frC].id : ""; int pageWas = frShown; frShown = HashCode.Combine(frPage, frSure != null, frWho);
         frItems.Clear(); var sp = new StackPanel { Spacing = Ds.S3 }; double k = v.SettingsBarPx / Ds.TopBarH, width = Math.Min(side ? 600 : corner ? 640 : 760, ClientSize.Width / k - 40), room = ClientSize.Height / k; string keys = Lang.Tr("✕ اختر      ○ رجوع", "✕ Choose      ○ Back");
         // ---- the parts
-        void Hooks(Border b, int r, int c, Action act) { MouseMoved.Over(b, () => { frR = r; frC = c; PaintFriends(false); }); if (b.Tag is not ("main" or null)) b.PointerPressed += (_, e) => { e.Handled = true; frR = r; frC = c; act(); }; }
+        void Hooks(Border b, int r, int c, Action act) { MouseMoved.Over(b, () => { frR = r; frC = c; PaintFriends(false); }, () => PaintFriends(false)); if (b.Tag is not ("main" or null)) b.PointerPressed += (_, e) => { e.Handled = true; frR = r; frC = c; act(); }; }
         void Pills(params (string word, bool main, Action act)[] ps)
         {
             if (side || corner) { PillRow(L, sp, ps.Select(p => (p.word, p.word, p.main, p.act)).ToList()); return; }   // (they go to a second line where there is no room)
@@ -540,7 +540,7 @@ public sealed partial class LibraryWindow
         if (frItems.Count == 0) return; var L = WhoLookNow(); frR = Math.Clamp(frR, 0, frItems.Count - 1); frC = Math.Clamp(frC, 0, frItems[frR].Count - 1);
         for (int r = 0; r < frItems.Count; r++) for (int c = 0; c < frItems[r].Count; c++)
         {
-            var b = frItems[r][c].b; bool on = r == frR && c == frC;
+            var b = frItems[r][c].b; bool on = r == frR && c == frC; on = MouseMoved.Lit(b, on) || on && b.Tag is "box";   // (a box to write in stays lit)
             if (b.Tag is "line" or "box") { b.BorderBrush = on ? L.Sand : b.Tag is "box" ? L.Line : Brushes.Transparent; b.Background = on ? L.SandFill : OnStage ? L.CardBg : L.Glass; }
             else if (b.Tag is "chosen") { b.BorderBrush = on ? L.Sand : new SolidColorBrush(L.SandColor, 0.5); b.Background = L.SandFill; } else if (b.Tag is "cover") b.BorderBrush = on ? L.Sand : Brushes.Transparent; else L.PaintPill(b, on);
         }

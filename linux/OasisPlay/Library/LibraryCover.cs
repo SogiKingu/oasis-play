@@ -46,7 +46,7 @@ public sealed partial class LibraryWindow
         var L = WhoLookNow(); coverPills.Clear(); coverRows.Clear();
         var sp = new StackPanel { Spacing = Ds.S3 };
         string sysName = v.Systems.FirstOrDefault(x => x.Name == cf.sys)?.FullName is { Length: > 0 } fn ? fn : cf.sys;
-        Border Pill(string w, bool main, Action act) { var b = L.Pill(w, main, act); MouseMoved.Over(b, () => { coverSel = coverPills.FindIndex(x => x.b == b); PaintCover(); }); coverPills.Add((b, act)); return b; }
+        Border Pill(string w, bool main, Action act) { var b = L.Pill(w, main, act); MouseMoved.Over(b, () => { coverSel = coverPills.FindIndex(x => x.b == b); PaintCover(); }, PaintCover); coverPills.Add((b, act)); return b; }
         Control? Pic(string? file)
         {
             if (file == null) return null;
@@ -110,7 +110,16 @@ public sealed partial class LibraryWindow
         if (findText != null && ScreenKeys.On != null && coverLayer.Children[^1] is Control up) { up.VerticalAlignment = VerticalAlignment.Top; up.Margin = new Thickness(0, 24, 0, 0); }   // (over the keyboard on the screen)
         coverSel = Math.Clamp(coverSel, 0, Math.Max(0, coverPills.Count - 1)); PaintCover();
     }
-    void PaintCover() { var L = WhoLookNow(); for (int i = 0; i < coverPills.Count; i++) if (coverPills[i].b is { Tag: "cover" or "box" } b) { b.BorderBrush = i == coverSel ? L.Sand : b.Tag is "box" ? L.Line : Brushes.Transparent; b.BorderThickness = new Thickness(i == coverSel || b.Tag is "cover" ? 2 : 1); b.Background = i == coverSel || b.Tag is "box" ? L.Glass : Brushes.Transparent; } else L.PaintPill(coverPills[i].b, i == coverSel); }
+    void PaintCover()
+    {
+        var L = WhoLookNow();
+        for (int i = 0; i < coverPills.Count; i++)
+        {
+            var b = coverPills[i].b; bool on = MouseMoved.Lit(b, i == coverSel) || i == coverSel && b.Tag is "box";   // (a box to write in stays lit)
+            if (b.Tag is not ("cover" or "box")) { L.PaintPill(b, on); continue; }
+            b.BorderBrush = on ? L.Sand : b.Tag is "box" ? L.Line : Brushes.Transparent; b.BorderThickness = new Thickness(on || b.Tag is "cover" ? 2 : 1); b.Background = on || b.Tag is "box" ? L.Glass : Brushes.Transparent;
+        }
+    }
 
     /// look again in the background; the card follows (or a notice when it was put away)
     void CoverGo()

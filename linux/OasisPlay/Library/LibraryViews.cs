@@ -154,6 +154,7 @@ public sealed partial class LibraryView
         double mk = Ds.MotionNow ? Ds.Ease((DateTime.Now - coverAt).TotalMilliseconds / Ds.MsUi) : 1;
         var was = mk < 1 ? GridGeo(coverFrom, areaW, gapX, gapY, bottom - gTop, games.Count, -1) : now;
         if (mk < 1) MoreFrames = true;
+        { int rowsAll = (games.Count + GridCols - 1) / GridCols; double fitRows = (bottom - gTop) / now.pitch; rowAbove = (int)Math.Max(0, Math.Floor((fitRows - 1) / 2)); rowsEnd = (int)Math.Max(0, Math.Ceiling(rowsAll - fitRows + 0.15 - 0.001)); }   // (as GridGeo: how far the wheel goes)
         gridScroll = now.scroll;
         Rect At(in GridLayout l, int i) => S(ax + i % l.cols * (l.tw + gapX), gTop + (i / l.cols - l.scroll) * l.pitch, l.tw, l.th);
         var clip = S(ax - 12, gTop - 12, areaW + 24, bottom - gTop + 12);
@@ -189,7 +190,7 @@ public sealed partial class LibraryView
                 if ((g.Cover ?? g.Shot ?? g.Title) is { } cv) Picture(dc, cv, box, fill: true, corner: rc, at: l.tw * U, placeholder: A(Th.Text, 0.07));
                 else { dc.DrawRectangle(Br(A(Th.Text, 0.07)), null, box, rc, rc); Text(dc, T(Named(g), (small ? Ds.Caption : Ds.Button) * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true); }
                 Mark(dc, g, box, rc);
-                if (sel) Ring(dc, box, rc);
+                if (Over(HitKind.Game, i)) Soft(dc, box, rc); if (sel) Ring(dc, box, rc);
                 if (g.Favorite) { double sr = (small ? 10 : 13) * U; Star(dc, new Point(Rtl ? box.X + sr * 1.7 : box.Right - sr * 1.7, box.Bottom - sr * 1.7), sr); }
                 // a list of many devices (Favorites, All, Recent …): the device's logo badge on the cover's bottom edge, as on the row (the
                 // name pushed below it); small covers keep the device's name in words under the game's
@@ -292,7 +293,8 @@ public sealed partial class LibraryView
         double y0 = rows <= fit + 0.01 ? top + (bottom - top - rows * pitch + gap) / 2 * 0.6 : top;
         // (by the chosen one's ROW, gliding on its own: it went by SysPos / the row's count, so a step to the side moved the rows up or
         // down a part of a row; whole rows above it, as the grid, GridGeo)
-        double rowTo = Math.Clamp(Sys, 0, Math.Max(0, n - 1)) / cols, nowT = Environment.TickCount64;
+        rowAbove = (int)Math.Max(0, Math.Floor((fit - 1) / 2)); rowsEnd = rows <= fit + 0.01 ? 0 : (int)Math.Max(0, Math.Ceiling(rows - fit + 0.1 - 0.001));
+        double rowTo = HeldRow(Systems, Sys, cols) ?? Math.Clamp(Sys, 0, Math.Max(0, n - 1)) / cols, nowT = Environment.TickCount64;
         if (shelfCols != cols || !Ds.MotionNow) shelfRow = rowTo;
         else if (Math.Abs(shelfRow - rowTo) > 0.002) { shelfRow += (rowTo - shelfRow) * (1 - Math.Exp(-(shelfMoving ? Math.Clamp(nowT - shelfAt, 0, 50) : 16) / 1000 * 16)); MoreFrames = shelfMoving = true; }
         else { shelfRow = rowTo; shelfMoving = false; }
@@ -303,7 +305,7 @@ public sealed partial class LibraryView
             {
                 int r = i / cols, c = i % cols; double yy = y0 + (r - shelfScroll) * pitch;
                 if (yy + th < top - 40 || yy > bottom + 10) continue;
-                bool sel = i == Sys; var s = Systems[i];
+                bool sel = i == Sys && !MouseMode; var s = Systems[i];   // (the mouse: a click opens a tile, so none stays lit as chosen)
                 var box = S(m + c * (tw + gap), yy, tw, th); double rc = 24 * U;
                 if (sel) box = box.Inflate(new Thickness(tw * 0.02 * U, th * 0.02 * U));
                 dc.DrawRectangle(Br(Day ? A(Colors.White, sel ? 0.75 : 0.5) : A(Colors.White, sel ? 0.09 : 0.04)), sel ? null : Ds.Pen(Br(A(Th.Text, Day ? 0.10 : 0.07)), Math.Max(1, U)), box, rc, rc);
@@ -319,7 +321,7 @@ public sealed partial class LibraryView
                 var st = T(sub, Ds.Small * UT, sel ? Th.Text : Th.Text2, box.Width - 30 * U, 1, Medium);
                 dc.DrawText(st, new Point(box.Center.X - st.Width / 2, pics.Count > 0 ? headY + headH + 2 * U : box.Y + box.Height * 0.72));
                 if (pics.Count > 0) TileCovers(dc, pics, box, headY + headH + st.Height + 14 * U, rc, sel);
-                Hit(box, HitKind.System, i);
+                Hit(box, HitKind.System, i); Soft(dc, box, rc, HitKind.System, i);
             }
         FocusRing(dc);   // (the top bar's ring when the arrows went up to it)
     }
@@ -404,7 +406,7 @@ public sealed partial class LibraryView
                 using (dc.PushOpacity(op))
                 {
                     if (grow > 0.02) dc.DrawRectangle(Br(A(Colors.White, (Day ? 0.6 : 0.08) * grow)), null, box, 28 * U, 28 * U);
-                    if (sel && ad < 0.3) Ring(dc, box, 28 * U);
+                    if (sel && ad < 0.3) Ring(dc, box, 28 * U); Soft(dc, box, 28 * U, HitKind.System, i);
                     var lb = box.Deflate(new Thickness(listW * 0.15 * U, h * 0.18 * U));
                     SysLogo(dc, Systems[i], lb, 3400 + 3200 * grow, sel || ad < 1.5, 1.1 + 0.8 * grow);
                 }
@@ -425,12 +427,12 @@ public sealed partial class LibraryView
             var head = T(games.Any(g => g.LastPlayed != "") ? Lang.Tr("آخر ما لعبت", "Last played") : Lang.Tr("من ألعابه", "Some of its games"), Ds.Small * UT, Th.Text2, 0, 1, Medium);
             var bigR = E(endM, my, mw, bigH);
             if (my - 34 > top) dc.DrawText(head, new Point(Rtl ? bigR.Right - head.Width : bigR.X, (my - 34) * U));
-            ArtCard(dc, "wheel 0", games[0], bigR, Ds.RBox * U, true, video: true); Hit(bigR, HitKind.SysGame, 0);
+            ArtCard(dc, "wheel 0", games[0], bigR, Ds.RBox * U, true, video: true); Hit(bigR, HitKind.SysGame, 0); Soft(dc, bigR, Ds.RBox * U, HitKind.SysGame, 0);
             for (int i = 1; i < games.Count; i++)
             {
                 // (the second one under the big one's start side, the third beside it)
                 var sb = E(endM + (i == 1 ? smallW + g2 : 0), my + bigH + g2, smallW, smallH);
-                ArtCard(dc, "wheel " + i, games[i], sb, Ds.RCard * U, true); Hit(sb, HitKind.SysGame, i);
+                ArtCard(dc, "wheel " + i, games[i], sb, Ds.RCard * U, true); Hit(sb, HitKind.SysGame, i); Soft(dc, sb, Ds.RCard * U, HitKind.SysGame, i);
             }
         }
         double iw = Math.Min(760, avail - (mw > 0 ? mw + 60 : 0));

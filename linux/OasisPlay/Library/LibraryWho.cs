@@ -179,14 +179,14 @@ public sealed partial class LibraryWindow
                 else if (own) tag = Lang.Tr("ملفات حفظه لحاله", "Own saves");
                 var cell = L.Cell(L.Circle(p.name.Trim().Length > 0 ? p.name.Trim()[..1].ToUpperInvariant() : "?", fill, faded), p.name, tag, faded, p.code != "");
                 int idx = i; cell.PointerPressed += (_, e) => { e.Handled = true; whoSel = idx; WhoPick(); };
-                MouseMoved.Over(cell, () => { whoSel = idx; PaintWho(); });
+                MouseMoved.Over(cell, () => { whoSel = idx; PaintWho(); }, PaintWho);
                 row.Children.Add(cell); whoCells.Add((cell, p));
             }
             // a visitor on their own friends account: the one who plays until they leave (LibraryFriends.cs)
             if (Players.Guest is { } gn)
             {
                 var gc = L.Cell(L.Circle(gn[..1].ToUpperInvariant(), new SolidColorBrush(Color.Parse("#8A93AA"))), gn, Lang.Tr("ضيف، يلعب الحين", "Guest, playing now"));
-                int gi = whoCells.Count; gc.PointerPressed += (_, e) => { e.Handled = true; HideWho(); }; MouseMoved.Over(gc, () => { whoSel = gi; PaintWho(); });
+                int gi = whoCells.Count; gc.PointerPressed += (_, e) => { e.Handled = true; HideWho(); }; MouseMoved.Over(gc, () => { whoSel = gi; PaintWho(); }, PaintWho);
                 row.Children.Add(gc); whoCells.Add((gc, Players.Current()));
             }
             sp.Children.Add(row);
@@ -216,8 +216,8 @@ public sealed partial class LibraryWindow
     void PaintWho()
     {
         var L = WhoLookNow();
-        for (int i = 0; i < whoCells.Count; i++) L.PaintCell(whoCells[i].cell, i == whoSel);
-        for (int i = 0; i < whoButtons.Count; i++) L.PaintPill(whoButtons[i].b, whoCells.Count + i == whoSel);
+        for (int i = 0; i < whoCells.Count; i++) L.PaintCell(whoCells[i].cell, MouseMoved.Lit(whoCells[i].cell, i == whoSel));
+        for (int i = 0; i < whoButtons.Count; i++) L.PaintPill(whoButtons[i].b, MouseMoved.Lit(whoButtons[i].b, whoCells.Count + i == whoSel));
     }
 
     /// the player the arrows are on: theirs now (with their code first when they have one)

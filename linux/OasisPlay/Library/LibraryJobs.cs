@@ -150,7 +150,7 @@ public sealed partial class LibraryWindow
         // saves and its emulator's update are per game, WaitToPlay)
         bool who = false; try { who = Players.AccountsOn(); } catch { }
         if (who) blocking["who"] = Lang.Tr("اختار مين يلعب …", "Pick who is playing …");
-        SacNotice(); NewsNotice(); PadCheckNotice(); FindUpdate(); Players.RpcnMove();   // (before the saves go up)
+        SacNotice(); NewsNotice(); PadCheckNotice(); NewSystemsNotice(); FindUpdate(); Players.RpcnMove();   // (before the saves go up)
         if (OperatingSystem.IsWindows())
         {
             // the saves: the whole sync on a thread of its own (a game fetches its own first meanwhile: Setup/SaveSync.cs)
@@ -296,6 +296,19 @@ public sealed partial class LibraryWindow
             if (OperatingSystem.IsWindows()) { AllowSetForegroundWindow(-1); WinJobs.Ps(Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Show-WhatsNew.ps1"), "-Window"); }
             else try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew", "--window" } }); } catch (Exception e) { Ui.Log("library: what's new: " + e.Message); }
         });
+    }
+    /// games in the folder of a system that was not chosen (Setup/NewSystems.cs): they are not in the lists, so it is said here; pressed:
+    /// Settings with that system picked, and Save adds it
+    List<Setup.NewSystems.Found>? foundSystems;
+    void NewSystemsNotice() => Task.Run(async () =>
+    {
+        await Task.Delay(FakeJob("systems") ? 200 : 4000); if (LibData.KidsOnly) return;   // (the start's own work first)
+        var l = Setup.NewSystems.ToTell(Setup.NewSystems.Find()); if (l.Count > 0) SayNewSystems(l);
+    });
+    void SayNewSystems(List<Setup.NewSystems.Found> l)
+    {
+        Ui.Log("library: games of systems that are not chosen: " + string.Join(", ", l.Select(x => $"{x.Id} {x.Games}")));
+        Notify(Lang.Tr($"لقينا ألعاب {Setup.NewSystems.Names(l)}. اضغط هنا تضيفها", $"Found games for {Setup.NewSystems.Names(l)}. Click here to add them"), act: () => { foundSystems = l; ShowSettings("systems"); }, ms: 40000);
     }
     /// the first start: the controller tried and the menu button picked (Setup/PadCheck.cs), offered here instead of before the games
     void PadCheckNotice()

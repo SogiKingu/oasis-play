@@ -190,11 +190,13 @@ public sealed partial class LibraryWindow
                 else Setup.GameList.Build(Ui.Log);
             }
             catch (Exception e) { Ui.Log("library: rescan: " + e.Message); }
+            var others = LibData.KidsOnly ? new() : Setup.NewSystems.Find();   // (games of a system that is not chosen: not in the lists)
             Dispatcher.UIThread.Post(() =>
             {
                 rescanning = false; Reload();
                 int now = v.Systems.Where(LibData.Real).Sum(s => s.Games.Count), added = now - before;
-                Notify(added > 0 ? Lang.Tr($"انضافت {Lang.Games(added)}", $"Found {Lang.Games(added)} more") : Lang.Tr("ما لقيت ألعاب جديدة", "No new games found"), ms: 6000);
+                if (others.Count > 0 && settingsShown) sView?.AddSystems(others); else if (others.Count > 0) SayNewSystems(others);
+                if (added > 0 || others.Count == 0) Notify(added > 0 ? Lang.Tr($"انضافت {Lang.Games(added)}", $"Found {Lang.Games(added)} more") : Lang.Tr("ما لقيت ألعاب جديدة", "No new games found"), ms: 6000);
             });
         });
     }

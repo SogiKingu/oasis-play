@@ -1183,11 +1183,27 @@ public partial class SettingsView : UserControl
     // ================= systems: one tile per system, grouped by maker; a chosen tile is lit
     IEnumerable<JsonNode> AllSystems => catalog.SelectMany(e => e!["systems"]!.AsArray()).Select(s => s!);
     List<string> Chosen() => AllSystems.Select(s => (string)s["id"]!).Where(id => sysOn.GetValueOrDefault(id)).ToList();
+    /// Settings: the systems with games in their folder that were not chosen (NewSystems.cs): said on their tiles
+    readonly Dictionary<string, TextBlock> sysHas = new(); TextBlock? sysFoundText;
+    async void SayFound()
+    {
+        try { foreach (var x in await Task.Run(NewSystems.Find)) if (sysHas.TryGetValue(x.Id, out var t)) { t.Text = Tr($"لقينا {Lang.Games(x.Games)}", $"{Lang.Games(x.Games)} found"); t.IsVisible = true; } }
+        catch (Exception e) { Ui.Log("new systems: " + e.Message); }
+    }
+    /// the notice of the games pressed: the systems' page with these picked, one press on Save adds them
+    public void AddSystems(List<NewSystems.Found> found) => Guard(() =>
+    {
+        GoSection("systems"); foreach (var x in found) if (sysTiles.ContainsKey(x.Id)) SetTile(x.Id, true);
+        if (sysFoundText is not { } t) return;
+        t.Text = Tr($"لقينا ألعاب {NewSystems.Names(found)} في مجلد ألعابك واخترناها لك. اضغط «{next.Content}» وتطلع مع ألعابك.", $"Found games for {NewSystems.Names(found)} in your games folder and picked them for you. Press \"{next.Content}\" and they join your games.");
+        t.IsVisible = true;
+    });
     void BuildSystems()
     {
         var p = Page(); titles[p] = Tr("الأجهزة", "Systems"); pSys = p;
         Text(p, Tr("أجهزتك", "Your systems"), 26, White, true, "0,0,0,4");
         Text(p, settings ? Tr("اضغط على جهاز تضيفه أو تشيله. محاكي الجهاز الجديد ينزل لما تحفظ.", "Press a system to add or remove it. A new system's emulator is downloaded when you save.") : Tr("اختار الأجهزة اللي عندك ألعابها، واللي في مجلد ألعابك مختارة من نفسها. محاكي الجهاز ينزل بس لو اخترته.", "Choose the systems you have games for; the ones in your games folder are chosen already. A system's emulator is only downloaded if you choose it."), 14, Gray, false, "0,0,0,6");
+        if (settings) { sysFoundText = Text(p, "", 16, Green, false, "0,4,0,8"); sysFoundText.IsVisible = false; }
         biosMissText = Text(p, "", 14, Amber, false, "0,0,0,6");   // what is missing for the systems ticked (ShowBiosMissing)
         biosPicks.Add(BiosPick(p));
         var makers = new List<(string, string[])> { (Tr("بلايستيشن", "PlayStation"), new[] { "psx", "ps2", "ps3", "psp" }), (Tr("نينتندو", "Nintendo"), new[] { "nes", "snes", "n64", "gc", "wii", "wiiu", "switch", "switch2", "gb", "gbc", "gba", "nds", "n3ds" }), (Tr("سيجا", "Sega"), new[] { "mastersystem", "gamegear", "genesis", "sega32x", "segacd", "saturn", "dreamcast" }) };
@@ -1204,6 +1220,7 @@ public partial class SettingsView : UserControl
                 var sp = new StackPanel();
                 sp.Children.Add(new TextBlock { Text = (string)s["name"]! + L, FontSize = 15, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = White });
                 sp.Children.Add(new TextBlock { Text = "Games/" + (string)s["folder"]!, FontSize = 13, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
+                if (settings) { var has = new TextBlock { FontSize = 13, Foreground = Green, IsVisible = false }; sysHas[id] = has; sp.Children.Add(has); }
                 // PS3 and Switch lean on the processor: a warning on their tiles when this PC's is weak
                 if (Hardware.CpuWeak && id is "ps3" or "switch" or "switch2")
                 {
@@ -1217,6 +1234,7 @@ public partial class SettingsView : UserControl
                 wrap.Children.Add(tile);
             }
         }
+        if (settings) SayFound();
         var allRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = T("0,16,0,0") }; p.Children.Add(allRow);
         if (!settings) { var dc = new StackPanel(); p.Children.Add(Card(dc, "14,10,14,10", "0,14,0,0")); dlText = new TextBlock { FontSize = 14, Foreground = Gray, TextWrapping = TextWrapping.Wrap }; dc.Children.Add(dlText); ShowDownload(); }
         foreach (var (t, v) in new[] { (Tr("اختيار الكل", "Select all"), true), (Tr("إلغاء الكل", "Select none"), false) }) { var b = Btn(t, pad: "10,4,10,4"); b.Margin = T("0,0,10,0"); b.Click += (_, _) => { foreach (var id in sysTiles.Keys.ToList()) SetTile(id, v); }; allRow.Children.Add(b); }

@@ -86,13 +86,57 @@ public sealed partial class LibraryView : Control
     public (HitKind kind, int i)? HitAt(Point p) { for (int j = Hits.Count - 1; j >= 0; j--) if (Hits[j].box.Contains(p)) return (Hits[j].kind, Hits[j].i); return null; }
     /// the keyboard or the mouse was used last (not a controller): the bar shows the keys, and an Exit button
     public bool KeyMode;
+    /// the mouse was used last (MouseMoved.cs): no focus ring and no tile lit as chosen; what is under the pointer gets a light mark (Soft)
+    public static bool MouseMode => MouseMoved.Mouse;
+    public Point? MouseAt;   // where the pointer is in the view (null: not in it)
+    (Rect box, HitKind kind, int i)? under;   // what it is on, by the last picture drawn
+    (Rect box, HitKind kind, int i)? UnderNow()
+    {
+        if (MouseMode && MouseAt is { } p && Busy == null) for (int j = Hits.Count - 1; j >= 0; j--) if (Hits[j].box.Contains(p)) return Hits[j];
+        return null;
+    }
+    /// the pointer is on something else than the picture shows
+    public bool UnderChanged() => UnderNow() != under;
+    bool Over(HitKind kind, int i) => under is { } u && u.kind == kind && u.i == i;
+    bool Over(Rect box, HitKind kind, int i) => Over(kind, i) && box.Contains(MouseAt!.Value);   // (the same game can stand in two places)
+    /// the light mark under the pointer: a thin quiet line and a breath of light on the thing itself, nothing around it
+    void Soft(DrawingContext dc, Rect box, double r) => dc.DrawRectangle(Br(A(Colors.White, Day ? 0.16 : 0.07)), Ds.Pen(Br(A(Th.Text, Day ? 0.45 : 0.55)), Math.Max(1, 1.5 * U)), box, r, r);
+    void Soft(DrawingContext dc, Rect box, double r, HitKind kind, int i) { if (Over(box, kind, i)) Soft(dc, box, r); }
+    /// the pills, tabs and rows with no look of their own under the pointer (the round buttons, the tiles and the covers draw theirs)
+    void SoftHits(DrawingContext dc)
+    {
+        if (under is not { } u || u.kind is not (HitKind.Chip or HitKind.PageTab or HitKind.Option or HitKind.ModOpt) && !(u.kind == HitKind.PageButton && u.i is 0 or 1 or 2 or 9)) return;
+        for (int j = Hits.Count - 1; j >= 0; j--)
+            if (Hits[j].kind == u.kind && Hits[j].i == u.i && Hits[j].box.Contains(MouseAt!.Value)) { Soft(dc, Hits[j].box, u.kind is HitKind.Option or HitKind.ModOpt ? Ds.RCard * U : Hits[j].box.Height / 2); return; }
+    }
+    /// the grid's and the shelves' rows as the wheel left them: they stay there when a cover is clicked (the choice had them slide away
+    /// from under the pointer); a key, a controller, another list, size or choice made elsewhere: the chosen one's row again
+    (int row, object list, int choice, int cols)? held;
+    int? HeldRow(object list, int choice, int cols) => MouseMode && held is { } h && ReferenceEquals(h.list, list) && h.choice == choice && h.cols == cols ? h.row : null;
+    int rowAbove, rowsEnd;   // (the rows over the one in sight, and how far they go: GamesGrid, SystemsShelves)
+    bool GridOn => InGames && !InPage && Look == "grid" && Query == null;
+    bool TilesOn => !InGames && Look == "shelves";
+    /// the wheel: a whole row down (1) or up (-1), the choice stays. false: this screen moves its choice instead
+    public bool WheelRows(int by)
+    {
+        if (MenuOpen || !GridOn && !TilesOn) return false;
+        double at = GridOn ? GameTarget() : HeldRow(Systems, Sys, ShelfCols) ?? Sys / Math.Max(1, ShelfCols);
+        int to = Math.Clamp((int)Math.Clamp(at, rowAbove, rowAbove + rowsEnd) + by, rowAbove, rowAbove + rowsEnd);
+        if (GridOn) GamePos = Math.Clamp(GamePos, rowAbove, rowAbove + rowsEnd); else shelfRow = Math.Clamp(shelfRow, rowAbove, rowAbove + rowsEnd);   // (from what is seen, no notch lost at the ends)
+        HoldRow(to); return true;
+    }
+    void HoldRow(int row) => held = GridOn ? (row, List, Game, Math.Max(1, GridCols)) : (row, Systems, Sys, Math.Max(1, ShelfCols));
+    /// a tile clicked in the shelves: it opens, and the rows are where they were when its games are left again
+    public void ChooseTile(int sys) { int row = HeldRow(Systems, Sys, ShelfCols) ?? Sys / Math.Max(1, ShelfCols); Sys = sys; if (MouseMode && TilesOn) HoldRow(row); }
+    /// a cover clicked in the grid: it is the chosen one, the rows stay where they are
+    public void ChooseHere(int game) { int row = (int)GameTarget(); Game = game; if (MouseMode && GridOn) HoldRow(row); }
 
     // ---------------- layout numbers the window needs to move around
     /// the value GamePos goes to: the chosen game (the row draws around it: it moves, the screen follows). In the grid: the chosen game's
     /// ROW (GamePos counts rows there): a step to the side in the same row moves nothing. (It was the game, and the grid scrolled by
     /// GamePos / the row's count: every step to the side moved the rows a third of a row with the biggest covers, the view went up and
     /// down as the choice went across the row)
-    public double GameTarget() => Cur == null ? 0 : Look == "grid" ? Game / Math.Max(1, GridCols) : InGames && Look == "shelves" && OwnGames && List.Count > 0 ? (Shelves().Count > 0 ? ShelfNow : 0) : Game;   // (the shelves: the shelf)
+    public double GameTarget() => Cur == null ? 0 : Look == "grid" ? HeldRow(List, Game, Math.Max(1, GridCols)) ?? Game / Math.Max(1, GridCols) : InGames && Look == "shelves" && OwnGames && List.Count > 0 ? (Shelves().Count > 0 ? ShelfNow : 0) : Game;   // (the shelves: the shelf)
 
     // ---------------- drawing helpers
     readonly Dictionary<Color, IBrush> brushes = new();
@@ -197,6 +241,7 @@ public sealed partial class LibraryView : Control
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Timing.Once("library: first frame drawn");
         Images.NewFrame(); if (CardTidy) { CardTidy = false; dc.Custom(new Mem.CardTidy()); }   // (a game over the browser: LibraryWindow.Rest)
+        under = UnderNow();
         FadeOn = false; Scrolling = false; Hits.Clear(); Spots.Clear(); MoreFrames = false; vidAsked = false; soundOn = null;
         W = Bounds.Width; H = Bounds.Height; Px = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         Unit = H / Ds.Unit(W, H, Handheld);   // (the one unit of every screen: Design.cs)
@@ -217,6 +262,7 @@ public sealed partial class LibraryView : Control
                 : MultiOnly ? Lang.Tr("ما فيه ألعاب جماعية في هذا الجهاز", "No multiplayer games here") : LibData.Count(0), Ds.BoxTitle * UT, Th.Text, face: Medium), new Rect(0, 0, W, H * 0.94), 1, true);
         }
         else Moved(dc, () => Own(dc));   // (in its move when it has just come: LibraryMotion.cs)
+        if (Pick == null && Alert == null) SoftHits(dc);
         SoundMark(dc); DrawOffline(dc);   // (the sound's button on the video that plays: LibraryVideo.cs; no internet: a line under the top bar)
         if (Pick == null && Alert == null) Tips(dc); else tips.Clear();   // (the labels of the buttons the mouse or the arrows are on, over the chips)
         Cards(dc); MenuMove(dc);
@@ -230,6 +276,7 @@ public sealed partial class LibraryView : Control
             Text(dc, T(Busy, Ds.PageTitle * UT, Th.Text, face: Medium), new Rect(0, H * 0.8, W, H * 0.09), 1, true);
         }
         Frames++; LastRenderMs = sw.Elapsed.TotalMilliseconds; RenderMsMax = Math.Max(RenderMsMax, LastRenderMs);
+        if (UnderChanged()) MoreFrames = true;   // (what is under a still pointer changed: the rows moved)
         if (MoreFrames) TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ => InvalidateVisual());   // (a ring gliding, a view coming in)
     }
     /// what the screen shows of its own: the devices, their games in the view picked, or a game's page
@@ -502,7 +549,7 @@ public sealed partial class LibraryView : Control
         for (int i = moving; i < Menu.Count; i++) MenuRow(i, pinTop + (i - moving) * step);
         void MenuRow(int i, double top)
         {
-            double k = mk; bool sel = i == MenuSel;
+            double k = mk; bool sel = MouseMode ? Over(HitKind.Menu, i) : i == MenuSel;
             var row = S(24, top, 452, Ds.RowH * k);
             bool off = i < MenuOff.Count && MenuOff[i]; sel &= !off;
             if (sel) dc.DrawRectangle(Ds.AccGrad, null, row, Ds.RCard * U, Ds.RCard * U); Hit(row, HitKind.Menu, i);

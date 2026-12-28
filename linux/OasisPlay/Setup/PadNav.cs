@@ -70,7 +70,7 @@ public static class PadNav
     public static void StartShared(Window? home = null) { if (home != null) PadNav.home = home; if (timer != null) return; ready = true; Start(); }
     static Window? home;
     /// a press from elsewhere (the games window's keys and its tests), as if from the controller
-    public static void Feed(Window w, string press) { try { Act(w, press); LogLater(w, press); } catch (Exception e) { Log("ERROR " + e.Message); } }
+    public static void Feed(Window w, string press) { MouseMoved.Mouse = false; marked = null; try { Act(w, press); LogLater(w, press); } catch (Exception e) { Log("ERROR " + e.Message); } }
     /// the test log once the press has settled (a new page laid out, the highlight moved by Settle)
     static void LogLater(Window w, string press) { if (log != "") Dispatcher.UIThread.Post(() => Dispatcher.UIThread.Post(() => Log(press + " -> " + Where(w)), DispatcherPriority.Background), DispatcherPriority.Background); }
     /// the highlight off (Settings hidden in the games window)
@@ -138,6 +138,7 @@ public static class PadNav
             if (press != "") SettingsView.KeysLast = false;   // (the controller used: its buttons in Settings' bar again)
         }
         if (press == "") { KeepRing(); return; }
+        MouseMoved.Mouse = false; marked = null;
         if (ScreenKeys.On is { } sk) { sk.Press(press); return; }   // (the keyboard on the screen: ScreenKeys.cs)
         if (FilePick.On is { } fp) { fp.Press(press); return; }   // (a file or a folder chosen: FilePick.cs)
         if (SizePanel.On is { } sz) { sz.Press(press); return; }   // (bigger or smaller: SizePanel.cs)
@@ -269,8 +270,14 @@ public static class PadNav
         return (sv.PadPage is { } pg ? FirstIn(w, pg) : null) ?? FirstIn(w, other) ?? Nearest(r, dir, all.Where(t => Inside(t.e, other)), true);
     }
 
+    /// the mouse was used last: no ring, but on what a search in Settings found (it says where it is)
+    static Control? marked;
+    static bool NoRing(Control? c) => MouseMoved.Mouse && (c == null || c != marked);
+    static PadNav() => MouseMoved.Changed += MouseOrKeys;   // (from the first ring on, also when no controller is looked for)
+    static void MouseOrKeys() { if (NoRing(ringOn)) Unmark(); }
     static void Show(Control? c)
     {
+        if (NoRing(c)) { Unmark(); return; }
         lastUse = DateTime.Now;
         if (c == ringOn && ring != null && ring.IsAttachedToVisualTree()) return;
         Unmark();
@@ -286,6 +293,7 @@ public static class PadNav
         c.BringIntoView();
     }
     /// the keyboard's Tab put the focus on c: the same ring as the controller's highlight (App.cs; the theme's own focus line is off)
+    public static void Mark(Control c) { marked = c; ShowFor(c); }
     public static void ShowFor(Control c) { try { Show(c); } catch (Exception e) { Log("ERROR " + e.Message); } }
     static void Unmark() { if (ringOn != null) try { AdornerLayer.SetAdorner(ringOn, null); } catch { } ring = null; ringOn = null; }
     /// up with nothing above (the page at its top): the host's own row above Settings (the games window's top bar), true when it took
@@ -299,6 +307,7 @@ public static class PadNav
     static void KeepRing()
     {
         if (Away) { Unmark(); return; }
+        if (MouseMoved.Mouse) { if (NoRing(ringOn)) Unmark(); return; }
         if (ringOn == null && (DateTime.Now - lastUse).TotalSeconds > 60) return;
         var w = Front(); if (w == null) return;
         var f = Current(w) as Control;

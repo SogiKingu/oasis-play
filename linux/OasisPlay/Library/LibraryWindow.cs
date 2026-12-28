@@ -397,8 +397,9 @@ public sealed partial class LibraryWindow : Window
             if (k is 'T' or 'G' or 'N') { if (k == 'T') SwitchLook(); else if (k == 'G') SwitchLanguage(); else SwitchSound(); return; }   // (a test: the quick switches, as Ctrl+T / Ctrl+L)
             if (ScreenKeys.On is { } sk) { sk.Press(k switch { 'U' => "up", 'D' => "down", 'L' => "left", 'R' => "right", 'A' => "a", 'B' => "b", 'X' => "x", 'Y' => "y", 'M' => "start", '[' => "l1", ']' => "r1", _ => "" }); return; }
             if (settingsShown && !TopCardOpen) { SettingsTestPress(k); return; }   // (Settings shown: as the controller there, PadNav)
-            if (k is 'W' or 'V') { if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
+            if (k is 'W' or 'V') { MouseMoved.Mouse = true; if (running == null && v.Busy == null) Wheel(k == 'W' ? 1 : -1); return; }
             if (k is '+' or '-' or 'Z' or 'z') { if (running == null && v.Busy == null) { KeysUsed(true); if (k is 'Z' or 'z') CtrlWheel(k == 'Z' ? 1 : -1); else CoverStep(k == '+' ? 1 : -1); } return; }   // (a test: Ctrl + / -, Ctrl + the wheel up / down)
+            MouseMoved.Mouse = false;
             int b = k switch { 'U' => Pads.Up, 'D' => Pads.Down, 'L' => Pads.Left, 'R' => Pads.Right, 'A' => Pads.South, 'B' => Pads.East, 'X' => Pads.West, 'Y' => Pads.North, 'M' => Pads.Start, '[' => Pads.L1, ']' => Pads.R1, '3' => Pads.R3, 'P' => Pads.L3, 'S' => Pads.Back, '{' => PadL2, '}' => PadR2, _ => -1 };
             if (b >= 0 && JoinOpen) JoinPad(0, b);   // (as the first controller: LibraryJoin.cs)
             else if (b >= 0 && running == null && v.Busy == null) Press(b);
@@ -420,6 +421,7 @@ public sealed partial class LibraryWindow : Window
         if (v.TipQuiet >= 0) { v.TipQuiet = -1; v.InvalidateVisual(); }   // (a key: the tips show again)
         if (TopCardPress(b)) return;   // (a card of the top bar is down: LibraryTopCard.cs)
         if (settingsTop && settingsShown) { if (b == Pads.Back) OpenSize(); else SettingsTopPress(b); return; }   // (up from Settings to the window's bar: LibrarySettings.cs)
+        if (ringFirst) { ringFirst = false; if (!v.InGames && v.Look == "shelves" && !v.MenuOpen && !FriendsOpen && b is Pads.Up or Pads.Down or Pads.Left or Pads.Right or Pads.South) { v.InvalidateVisual(); return; } }   // (after the mouse: LibraryMouse.cs MouseOrKeys)
         if (GameHeld) { HoldPress(b); return; }   // (a game waiting for the start's jobs: only ○ to let it go, LibraryJobs.cs)
         if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
         if (FriendsPress(b)) return;   // (the friends' card: LibraryFriends.cs)
@@ -889,6 +891,7 @@ public sealed partial class LibraryWindow : Window
             : v.KeyMode ? new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("إعدادات اللعبة", "Game settings")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("[F11]", v.Windowed ? Lang.Tr("الشاشة الكاملة", "Full screen") : Lang.Tr("نافذة", "Window")) }
             : new() { ("✕", Lang.Tr("العب", "Play")), ("□", Lang.Tr("إعدادات اللعبة", "Game settings")), (Lang.En ? "L1 R1" : "R1 L1", Lang.Tr("الأجهزة", "Systems")), ("R3", Lang.Tr("الشكل", "View")), ("☰", Lang.Tr("القائمة", "Menu")) };
         bool rowBar = !TopCardOpen && (v.InGames || v.SysZone == 0) && !v.InPage && !v.MenuOpen && v.Query == null;
+        if (LibraryView.MouseMode && !v.InGames && v.Look == "shelves" && !v.MenuOpen && !TopCardOpen) v.Help.RemoveAll(h => h.button == "✕");   // (the mouse: a tile is opened by a click on it, none is the chosen one)
         // the grid: its covers' size after the view (L2 / R2; Ctrl - / + on the keyboard); the bar leaves it out when it has no room for it
         // (LibraryView.HelpBar: measured there. It was never shown under 1400 wide: a TV with the desktop's scale at 150% or more)
         if (rowBar && v.InGames && v.Look == "grid" && v.Area == LibraryView.Zone.Row && v.StateHelp() == null && v.Help.FindIndex(h => h.button == "R3") is >= 0 and var r3)

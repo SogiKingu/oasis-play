@@ -170,7 +170,7 @@ public partial class SettingsView
             anchor.BringIntoView();
             var target = anchor.GetLogicalDescendants().OfType<InputElement>().FirstOrDefault(i => i.Focusable && i.IsEffectivelyEnabled && i is not TextBlock) as Control ?? anchor;
             if (target.Focusable) target.Focus(NavigationMethod.Directional);
-            PadNav.ShowFor(target);
+            PadNav.Mark(target);
         }, TimeSpan.FromMilliseconds(Ds.MsPage + 60));
     }
 }

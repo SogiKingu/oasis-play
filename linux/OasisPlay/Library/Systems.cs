@@ -38,6 +38,7 @@ public sealed partial class LibraryView
     /// chosen cover while the arrows are elsewhere)
     void Ring(DrawingContext dc, Rect box, double r, double strength = 1)
     {
+        if (MouseMode) { if (strength == Ds.RingHover) Soft(dc, box, r); return; }   // (the mouse used last: no ring, a light mark on what is under it)
         var c = Ds.RingColor(Day); double gap = Ds.RingGap * U;
         var ring = box.Inflate(gap); double rr = r + gap;
         for (int k = 3; k >= 1; k--) dc.DrawRectangle(null, Ds.Pen(Br(A(c, 0.07 * k * strength)), 6 * U * k), ring, rr, rr);
@@ -115,11 +116,11 @@ public sealed partial class LibraryView
                 // a tile going out past the screen's edge fades away (no tile cut by the edge at full strength)
                 double edge = Math.Min(box.X, W - box.Right) / (Ds.Margin * U); using var fade = edge < 1 ? dc.PushOpacity(Math.Clamp(edge * 0.8 + 0.2, 0.05, 1)) : default(DrawingContext.PushedState?);
                 var fill = Day ? A(Colors.White, 0.5 + 0.25 * f) : A(Colors.White, 0.05 + 0.05 * f);
-                dc.DrawRectangle(Br(fill), sel && SysZone == 0 ? null : Ds.Pen(Br(A(Th.Text, Day ? 0.10 : 0.08)), Math.Max(1, U)), box, r, r);
+                dc.DrawRectangle(Br(fill), sel && SysZone == 0 && !MouseMode ? null : Ds.Pen(Br(A(Th.Text, Day ? 0.10 : 0.08)), Math.Max(1, U)), box, r, r);
                 if (sel && SysZone == 0) Ring(dc, box, r);
                 else if (sel) dc.DrawRectangle(null, Ds.Pen(Br(A(Th.Selected, 0.6)), 2 * U), box, r, r);
                 SysLogo(dc, Systems[i], box.Deflate(new Thickness(w * 0.13 * U, h * 0.19 * U)), 2600 + 1400 * f, sel);
-                Hit(box, HitKind.System, i);
+                Hit(box, HitKind.System, i); Soft(dc, box, r, HitKind.System, i);
             }
         }
         // (no name under the strip any more: the chosen one's name is the big title under it, and «الكل» alone in the middle of the
@@ -195,7 +196,7 @@ public sealed partial class LibraryView
                 var nm = T(Named(g), Ds.Small * UT, on ? AccText : Th.Text2, b.Width, 1, on ? Bold : Medium);
                 Text(dc, nm, new Rect(b.X, b.Bottom + 10 * U, b.Width, 26 * U));
             }
-            if (on) Ring(dc, b, r);
+            if (on) Ring(dc, b, r); Soft(dc, b, r, HitKind.SysGame, i);
         }
     }
 

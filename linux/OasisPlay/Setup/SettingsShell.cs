@@ -237,6 +237,7 @@ public partial class SettingsView
         if (key == "updates" && sections.FirstOrDefault(s => s.Key == "repair") is { } r) { OpenHub(r); if (tabPages != null && Array.IndexOf(tabPages, pUpdates) is var ti and > 0) { tabAt = ti; ShowTab(); } return; }
         if (key == "extras") { OpenFor(pExtras); return; }   // (the section it was: a tab of Playing now)
         if (key == "media") { OpenFor(pMedia); return; }
+        if (key == "systems") { OpenSys(); return; }   // (a notice of the games: a system with games that was not chosen)
         // ("look#1": a section and its tab, for Settings made again in place)
         int tab = 0; if (key.IndexOf('#') is > 0 and var cut) { int.TryParse(key[(cut + 1)..], out tab); key = key[..cut]; }
         if (sections.FirstOrDefault(s => s.Key == key) is { } s) { OpenHub(s); if (tab > 0 && tabPages != null && tab < tabPages.Length) { tabAt = tab; ShowTab(); } }
