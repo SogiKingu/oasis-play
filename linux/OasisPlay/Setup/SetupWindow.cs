@@ -1210,7 +1210,7 @@ public partial class SettingsView : UserControl
                     sp.Children.Add(new TextBlock { Text = Tr("⚠ يحتاج معالج أقوى", "⚠ Needs a stronger processor"), FontSize = 12, Foreground = Amber, TextTrimming = TextTrimming.CharacterEllipsis });
                     ToolTip.SetTip(sp, Tr($"{s["name"]}: يعتمد على المعالج أكثر من كرت الشاشة، ومعالجك ({Hardware.Cpu}) ممكن ما يلحق. الألعاب الخفيفة تمشي، والثقيلة ممكن تتقطع.", $"{s["name"]}: leans on the processor more than the graphics card, and your processor ({Hardware.Cpu}) may not keep up. Light games run; heavy ones may stutter."));
                 }
-                var tile = new Border { Width = 176, MinHeight = 62, Margin = T("0,0,10,10"), CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), Padding = T("12,6"), Child = sp, Cursor = new Cursor(StandardCursorType.Hand) };
+                var tile = new Border { Width = 206, MinHeight = 62, Margin = T("0,0,10,10"), CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(2), Padding = T("12,6"), Child = sp, Cursor = new Cursor(StandardCursorType.Hand) };
                 sysTiles[id] = tile; SetTile(id, curSystems?.Contains(id) ?? true);
                 tile.PointerPressed += (_, _) => SetTile(id, !sysOn[id]); tile.Tag = (Action)(() => SetTile(id, !sysOn[id]));   // (Tag: ✕ / A on a controller, PadNav)
                 tile.PointerEntered += (_, _) => tile.Opacity = 0.85; tile.PointerExited += (_, _) => tile.Opacity = 1;
@@ -1833,7 +1833,7 @@ public partial class SettingsView : UserControl
             if (settings && Ps3Account.Here)
             {
                 var on = rpcnBox = new CheckBox { Content = Tr("شغّل الأونلاين", "Turn online on"), Margin = T("0,6,0,4"), IsChecked = rpcnOn }; OnlineSwitch(p, on); OnCheck(on, v => rpcnOn = v);
-                var st = Text(p, "", 14, White); var rb = Btn(""); var chip = (Border)AsChip(rb, 0xf007, ""); p.Children.Add(chip);
+                var st = Text(p, "", 14, White); var rb = Btn(""); var chip = (Border)AsChip(rb, 0xf007, ""); chip.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(chip);
                 void Say() { var n = Players.RpcnName("main"); st.Text = n != "" ? Tr("حسابك: ", "Your account: ") + L + n : Tr("ما سجّلت دخولك للحين.", "Not signed in yet."); ChipText(chip).Text = n != "" ? Tr("الحساب", "Account") : Tr("سجّل دخولك", "Sign in"); }
                 void Again() => Dispatcher.UIThread.Post(Say); Say(); st.AttachedToVisualTree += (_, _) => { Ps3Account.Changed += Again; Say(); }; st.DetachedFromVisualTree += (_, _) => Ps3Account.Changed -= Again;
                 rb.Click += (_, _) => _ = Ps3Account.Open(Win, "main");   // the first player's sign-in (a player's own: Settings > Players > Online accounts)
