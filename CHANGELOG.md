@@ -1,5 +1,33 @@
 # What's new · وش الجديد
 
+## 0.33.1
+
+<div dir="rtl" align="right">
+
+### العربية
+
+لـ**ويندوز** و**لينكس**.
+
+**🔧 تحسينات**
+- شكل «رفوف»: ضغطة ماوس وحدة تفتح الجهاز، والعجلة تنزل بالصفحة. ونفسها العجلة في «شبكة»
+
+**🐛 إصلاحات**
+- الماوس ما عاد يطلع معه الإطار البرتقالي حق يد التحكم: بس تظليل خفيف تحت المؤشر، والإطار يرجع أول ما تستخدم يد التحكم أو الكيبورد
+- لو حطيت ألعاب لجهاز ما اخترته، مثل Atari 2600 أو Arcade، البرنامج يقول لك إنه لقاها، وتضيفها بضغطة وحفظ. قبل كانت ما تطلع وبدون ما يقول السبب
+
+</div>
+
+### English
+
+For **Windows** and **Linux**.
+
+**🔧 Improvements**
+- The "Shelves" view: one mouse click opens a system, and the wheel scrolls the page. The wheel does the same in "Grid"
+
+**🐛 Fixes**
+- The mouse no longer brings the controller's orange frame: only a light mark under the pointer, and the frame is back as soon as you use the controller or the keyboard
+- Games put in the folder of a system you did not choose, such as Atari 2600 or Arcade: the program says it found them, and you add them with one click and Save. They did not show before, with no reason given
+
 ## 0.33.0
 
 <div dir="rtl" align="right">

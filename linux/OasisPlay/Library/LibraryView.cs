@@ -125,6 +125,8 @@ public sealed partial class LibraryView : Control
         if (GridOn) GamePos = Math.Clamp(GamePos, rowAbove, rowAbove + rowsEnd); else shelfRow = Math.Clamp(shelfRow, rowAbove, rowAbove + rowsEnd);   // (from what is seen, no notch lost at the ends)
         HoldRow(to); return true;
     }
+    /// the keys or the controller: the chosen one's row again, also when the mouse is taken up after them
+    public void LetGo() => held = null;
     void HoldRow(int row) => held = GridOn ? (row, List, Game, Math.Max(1, GridCols)) : (row, Systems, Sys, Math.Max(1, ShelfCols));
     /// a tile clicked in the shelves: it opens, and the rows are where they were when its games are left again
     public void ChooseTile(int sys) { int row = HeldRow(Systems, Sys, ShelfCols) ?? Sys / Math.Max(1, ShelfCols); Sys = sys; if (MouseMode && TilesOn) HoldRow(row); }

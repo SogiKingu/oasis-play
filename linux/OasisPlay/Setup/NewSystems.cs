@@ -8,19 +8,42 @@ namespace OasisPlay.Setup;
 public static class NewSystems
 {
     public sealed record Found(string Id, string Name, int Games);
-    static readonly HashSet<string> NotGames = new(StringComparer.OrdinalIgnoreCase) { ".txt", ".md", ".html", ".url", ".ini", ".db", ".xml", ".json", ".jpg", ".png", ".webp", ".sav", ".srm", ".state", ".cfg", ".log", ".ps1", ".sh", ".bat", ".lnk", ".part", ".crdownload" };
+    /// the files each system's list takes: the same as build-esde.ps1 (Windows) and es_systems.xml (Linux); .game is made by the lists themselves
+    static readonly Dictionary<string, string> Ext = new()
+    {
+        ["psx"] = ".m3u .chd .cue .pbp", ["ps2"] = ".iso .chd .cso .gz .m3u", ["ps3"] = ".game .iso", ["psp"] = ".iso .cso .chd .pbp", ["switch"] = ".nsp .xci .nsz",
+        ["switch2"] = ".nup .nx .nsp .xci", ["wiiu"] = ".game .wua .wud .wux", ["wii"] = ".iso .rvz .wbfs .ciso .gcz .wad", ["gc"] = ".m3u .iso .rvz .gcm .ciso .gcz",
+        ["n64"] = ".z64 .n64 .v64", ["n3ds"] = ".3ds .cci .cxi .3dsx .zcci .zcxi .z3dsx", ["nds"] = ".nds", ["snes"] = ".smc .sfc .fig .swc", ["nes"] = ".nes .fds",
+        ["dreamcast"] = ".cdi .gdi .chd", ["saturn"] = ".chd .cue", ["genesis"] = ".md .gen .smd .bin", ["segacd"] = ".cue .chd .iso", ["sega32x"] = ".32x",
+        ["msx"] = ".rom .dsk .cas .mx1 .mx2", ["gb"] = ".gb .gbc", ["gbc"] = ".gbc .gb", ["gba"] = ".gba", ["mastersystem"] = ".sms", ["gamegear"] = ".gg",
+        ["atari2600"] = ".a26", ["atari7800"] = ".a78", ["arcade"] = ".zip .7z",
+    };
+    static readonly EnumerationOptions Deep = new() { RecurseSubdirectories = true, IgnoreInaccessible = true }, Here = new() { IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive };
 
-    /// how many games a system's folder has (a game's own folder is one), 0 when there is none
+    /// how many games of a system's folder its list would show, 0 when there is none
     static int Count(string id, string dir)
     {
         try
         {
-            return !Directory.Exists(dir) ? 0 : new DirectoryInfo(dir).EnumerateFileSystemInfos().Count(x => !x.Name.StartsWith('.') && !x.Attributes.HasFlag(FileAttributes.Hidden)
-                && (x is DirectoryInfo d ? d.EnumerateFiles("*", SearchOption.AllDirectories).Any(f => Game(id, f.FullName)) : Game(id, x.FullName)));
+            if (!Directory.Exists(dir) || !Ext.TryGetValue(id, out var takes)) return 0;
+            var ext = takes.Split(' ').Where(x => x != ".game").ToHashSet();
+            var files = Directory.EnumerateFiles(dir, "*", Deep).Where(f => ext.Contains(Path.GetExtension(f).ToLowerInvariant()) && !(id == Arcade.System && Arcade.IsSystem(f))).ToList();
+            // (a game's discs in an .m3u, and a Sega CD's files beside its .cue: one game)
+            var parts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var m in files.Where(f => Is(f, ".m3u"))) foreach (var l in File.ReadAllLines(m).Select(l => l.Trim()).Where(l => l != "")) parts.Add(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(m)!, l.Replace('\\', '/'))));
+            var cues = id == "segacd" ? files.Where(f => Is(f, ".cue")).Select(Path.GetDirectoryName).ToHashSet() : new();
+            int n = files.Count(f => !parts.Contains(Path.GetFullPath(f)) && (Is(f, ".cue") || !cues.Contains(Path.GetDirectoryName(f))));
+            // (PS3 and Wii U games that are folders, as the lists find them)
+            if (id == "ps3") n += Dirs(dir).Sum(d => Ps3(d) ? 1 : Dirs(d).Count(Ps3));
+            if (id == "wiiu") n += Dirs(dir).Count(d => Sub(d, "code") is { } c && Directory.EnumerateFiles(c, "*.rpx", Here).Any());
+            return n;
         }
         catch (Exception e) { Ui.Log($"new systems: {id}: {e.Message}"); return 0; }
     }
-    static bool Game(string id, string f) => Path.GetExtension(f) is { Length: > 1 } x && !NotGames.Contains(x) && !(id == Arcade.System && (Arcade.IsSystem(f) || x.ToLowerInvariant() is not (".zip" or ".7z")));
+    static bool Is(string f, string ext) => f.EndsWith(ext, StringComparison.OrdinalIgnoreCase);
+    static IEnumerable<string> Dirs(string d) => Directory.EnumerateDirectories(d, "*", Here);
+    static string? Sub(string? d, string name) => d == null ? null : Directory.EnumerateDirectories(d, name, Here).FirstOrDefault();
+    static bool Ps3(string d) => (Sub(Sub(d, "PS3_GAME"), "USRDIR") ?? Sub(d, "USRDIR")) is { } u && Directory.EnumerateFiles(u, "EBOOT.BIN", Here).Any();
 
     /// the systems with games in their folder that were not chosen; none when no choice was ever kept (then every system is shown)
     public static List<Found> Find()

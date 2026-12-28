@@ -1190,6 +1190,8 @@ public partial class SettingsView : UserControl
         try { foreach (var x in await Task.Run(NewSystems.Find)) if (sysHas.TryGetValue(x.Id, out var t)) { t.Text = Tr($"لقينا {Lang.Games(x.Games)}", $"{Lang.Games(x.Games)} found"); t.IsVisible = true; } }
         catch (Exception e) { Ui.Log("new systems: " + e.Message); }
     }
+    /// the page shown (null while a save runs): what was looked for in Settings opens the systems' page only when the player is still where they asked
+    public object? PageNow => running ? null : sv.Content;
     /// the notice of the games pressed: the systems' page with these picked, one press on Save adds them
     public void AddSystems(List<NewSystems.Found> found) => Guard(() =>
     {

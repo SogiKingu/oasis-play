@@ -33,6 +33,8 @@ public static class MouseMoved
             if (from is { } f && Math.Abs(p.X - f.X) + Math.Abs(p.Y - f.Y) < 3) return;
             from = p; Mouse = true;
         }, RoutingStrategies.Tunnel, true);
+        InputElement.PointerExitedEvent.AddClassHandler<TopLevel>((top, e) => { if (ReferenceEquals(e.Source, top)) lastIn = null; }, RoutingStrategies.Direct, true);
+        Window.WindowClosedEvent.AddClassHandler<Window>((_, _) => lastIn = null);
         // (not a click Steam's desktop layout makes of a controller's trigger: App.cs drops it)
         InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((_, e) => { if (e.Pointer.Type != PointerType.Mouse || Pads.SteamDeck || !Pads.Busy(triggersOnly: true)) Mouse = true; }, RoutingStrategies.Tunnel, true);
         InputElement.PointerWheelChangedEvent.AddClassHandler<TopLevel>((_, _) => Mouse = true, RoutingStrategies.Tunnel, true);
@@ -44,6 +46,8 @@ public static class MouseMoved
             Mouse = false;
         }, RoutingStrategies.Tunnel, true);
     }
+    /// the window went behind (a game over it): where the pointer is next is its place, not a move
+    public static void Forget() => lastIn = null;
     /// what to do when the mouse, moving, is over this control; off: when it has left it (its light mark goes)
     public static void Over(Control c, Action go, Action? off = null)
     {

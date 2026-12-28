@@ -104,6 +104,7 @@ public sealed partial class LibraryWindow : Setup.ISettingsHost
     {
         if (!settingsShown) return;
         settingsShown = false; settingsTop = false; Setup.PadNav.Away = false; v.Area = LibraryView.Zone.Row; Setup.PadNav.Clear(); PadsTo(false);
+        if (foundLater is { } fl) { foundLater = null; SayNewSystems(fl); }
         sLayer!.IsVisible = false; v.SettingsOn = false; v.Focusable = true;
         Ui.Log("library: settings hidden" + (forGood ? " with Close: the games close too" : ""));
         if (forGood) { Close(); return; }

@@ -294,7 +294,7 @@ public sealed partial class LibraryWindow : Window
             int stick = Math.Max(Math.Abs(sx), Math.Abs(sy)) <= 16000 ? -1 : Math.Abs(sx) >= Math.Abs(sy) ? (sx < 0 ? Pads.Left : Pads.Right) : (sy < 0 ? Pads.Up : Pads.Down);
             // (held by the stick: it lets go only under a third of the way, so a stick resting near the half does not press again and again)
             if (stick < 0 && heldBtn >= 0 && (heldBtn == Pads.Left ? Ax(0, true) < -10000 : heldBtn == Pads.Right ? Ax(0, false) > 10000 : heldBtn == Pads.Up ? Ax(1, true) < -10000 : heldBtn == Pads.Down && Ax(1, false) > 10000)) stick = heldBtn;
-            if (stick >= 0 && heldBtn != stick && !Held(stick)) { Press(stick); heldBtn = stick; heldSince = heldLast = now; }
+            if (stick >= 0 && heldBtn != stick && !Held(stick)) { KeysUsed(false); Press(stick); heldBtn = stick; heldSince = heldLast = now; }
             if (heldBtn >= 0)
             {
                 bool still = heldBtn is PadL2 or PadR2 ? SizePanel.On != null && (heldBtn == PadL2 ? l2Down : r2Down) : Held(heldBtn) || stick == heldBtn;   // (a trigger goes on only in the panel of sizes)
@@ -303,7 +303,7 @@ public sealed partial class LibraryWindow : Window
                 {
                     double held = (now - heldSince).TotalSeconds, every = held > 1.5 ? 0.035 : 0.08;
                     // (from 0.45 s on: at 0.35 a press held a little long on a TV moved two rows / menu lines, as if one was skipped)
-                    if (held > 0.45 && (now - heldLast).TotalSeconds >= every) { Press(heldBtn); heldLast = now; }
+                    if (held > 0.45 && (now - heldLast).TotalSeconds >= every) { KeysUsed(false); Press(heldBtn); heldLast = now; }
                 }
             }
         }
@@ -421,7 +421,7 @@ public sealed partial class LibraryWindow : Window
         if (v.TipQuiet >= 0) { v.TipQuiet = -1; v.InvalidateVisual(); }   // (a key: the tips show again)
         if (TopCardPress(b)) return;   // (a card of the top bar is down: LibraryTopCard.cs)
         if (settingsTop && settingsShown) { if (b == Pads.Back) OpenSize(); else SettingsTopPress(b); return; }   // (up from Settings to the window's bar: LibrarySettings.cs)
-        if (ringFirst) { ringFirst = false; if (!v.InGames && v.Look == "shelves" && !v.MenuOpen && !FriendsOpen && b is Pads.Up or Pads.Down or Pads.Left or Pads.Right or Pads.South) { v.InvalidateVisual(); return; } }   // (after the mouse: LibraryMouse.cs MouseOrKeys)
+        if (Environment.TickCount64 - ringAt < 100) { ringAt = -1000; if (b is Pads.Up or Pads.Down or Pads.Left or Pads.Right or Pads.South) { v.InvalidateVisual(); return; } }   // (after the mouse: LibraryMouse.cs MouseOrKeys)
         if (GameHeld) { HoldPress(b); return; }   // (a game waiting for the start's jobs: only ○ to let it go, LibraryJobs.cs)
         if (Starting || card.Asking) { StartingPress(b); return; }   // (still getting ready, or the update question: LibraryStarting.cs)
         if (FriendsPress(b)) return;   // (the friends' card: LibraryFriends.cs)

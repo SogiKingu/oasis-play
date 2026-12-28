@@ -174,12 +174,13 @@ public sealed partial class LibraryWindow
 
 public sealed partial class LibraryWindow
 {
-    bool rescanning;
+    bool rescanning; List<Setup.NewSystems.Found>? foundLater;
     /// «دوّر على ألعاب جديدة» (the menu, Settings > Systems and emulators): the game lists made again from the games' folders (Windows:
     /// build-esde.ps1, hidden; Linux: GameList.Build), then read again; a notice says how many new ones
     public void Rescan()
     {
         if (rescanning) return; rescanning = true;
+        var askedOn = settingsShown ? sView?.PageNow : null;
         int before = v.Systems.Where(LibData.Real).Sum(s => s.Games.Count);
         Notify(Lang.Tr("يدوّر على ألعاب جديدة …", "Looking for new games …"), ms: 4000);
         Task.Run(() =>
@@ -195,7 +196,7 @@ public sealed partial class LibraryWindow
             {
                 rescanning = false; Reload();
                 int now = v.Systems.Where(LibData.Real).Sum(s => s.Games.Count), added = now - before;
-                if (others.Count > 0 && settingsShown) sView?.AddSystems(others); else if (others.Count > 0) SayNewSystems(others);
+                if (others.Count == 0) { } else if (!settingsShown) SayNewSystems(others); else if (askedOn != null && ReferenceEquals(sView?.PageNow, askedOn)) sView!.AddSystems(others); else foundLater = others;   // (another page by now: said when the games are back)
                 if (added > 0 || others.Count == 0) Notify(added > 0 ? Lang.Tr($"انضافت {Lang.Games(added)}", $"Found {Lang.Games(added)} more") : Lang.Tr("ما لقيت ألعاب جديدة", "No new games found"), ms: 6000);
             });
         });

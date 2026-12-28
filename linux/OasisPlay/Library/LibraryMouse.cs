@@ -45,7 +45,7 @@ public sealed partial class LibraryWindow
         };
         // the mouse left the window (or the window went to the back): no button is under it any more, so no tip stays on screen
         v.PointerExited += (_, _) => { lastPointer = null; v.MouseAt = null; if (v.UnderChanged()) v.InvalidateVisual(); if (v.Hover != -1) { v.Hover = -1; v.InvalidateVisual(); } };
-        Deactivated += (_, _) => { if (v.Hover != -1) { v.Hover = -1; v.InvalidateVisual(); } };
+        Deactivated += (_, _) => { MouseMoved.Forget(); v.MouseAt = null; if (v.UnderChanged() || v.Hover != -1) { v.Hover = -1; v.InvalidateVisual(); } };
         v.PointerPressed += (_, e) =>
         {
             e.Handled = true; if (running != null || v.Busy != null) return;
@@ -78,6 +78,7 @@ public sealed partial class LibraryWindow
     /// the keyboard or the mouse (true), or the controller (false) was used last: the bar shows its keys or buttons; the pointer hides with the controller
     void KeysUsed(bool keys)
     {
+        if (!keys) MouseMoved.Mouse = false;   // (a controller's press: the ring is back, MouseMoved.cs)
         Ds.SetKeyMode(keys);   // (the cards over the games and the questions before a game follow it: Ds.Keys)
         if (keys && v.Cursor == NoPointer) v.Cursor = Arrow;
         if (v.KeyMode == keys) return;
@@ -180,12 +181,14 @@ public sealed partial class LibraryWindow
     void MouseOrKeys()
     {
         // (the shelves' tiles show no chosen one with the mouse: the first key only shows where it is, LibraryWindow.Press)
-        ringFirst = !MouseMoved.Mouse && !v.InGames && v.Look == "shelves" && !v.MenuOpen && v.Area == LibraryView.Zone.Row;
+        ringAt = !MouseMoved.Mouse && !v.InGames && v.Look == "shelves" && !v.MenuOpen && v.Area == LibraryView.Zone.Row && v.Query == null && !v.NoGames && v.Pick == null && v.Alert == null && v.Busy == null
+            && !(settingsShown || WhoOpen || FriendsOpen || CoverOpen || JoinOpen || TopCardOpen || updCard.IsVisible || Starting || card.Asking || GameHeld) ? Environment.TickCount64 : -1000;
+        if (!MouseMoved.Mouse) v.LetGo();
         if (MouseMoved.Mouse && settingsShown) Setup.SettingsView.KeysLast = true;
         if (WhoOpen) PaintWho(); if (FriendsOpen) PaintFriends(false); if (CoverOpen) PaintCover(); if (JoinOpen) PaintJoin(); if (TopCardOpen) CardAgain();
         SetHelp(); if (Away()) Kick(); v.InvalidateVisual();
     }
-    bool ringFirst;
+    long ringAt = -1000;   // when a press brought the ring back on the shelves' tiles: that press only shows it (not one that comes later)
     void Moved() { SetHelp(); if (Away()) Kick(); }
 
     /// a test: clicks one after another, every 0.4 s, after the presses: "x:y" parts of the screen (0..1), "x:y:2" a double click, "x:y:0" only moved there, "r" the right button
