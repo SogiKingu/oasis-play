@@ -410,8 +410,11 @@ public class GameSession
             });
         });
     }
+    bool waited;
     void Going()
     {
+        // (a PlayStation 1 game with a friend: until the host's side is up)
+        if (Net is PsxRoom ps && !waited) { waited = true; System.Threading.Tasks.Task.Run(ps.Wait).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(Going)); return; }
         // this game's cheats (Setup/Cheats.cs lists); why there are none, like the Windows menu says
         try { cheats = Setup.Cheats.For(emuName, rom); if (cheats != null) cheatVals = Setup.Cheats.Values(cheats); } catch (Exception x) { Ui.Log("cheats: " + x.Message); }
         Ui.Log($"cheats: {cheats?.items.Count ?? 0} ({cheats?.mode})");

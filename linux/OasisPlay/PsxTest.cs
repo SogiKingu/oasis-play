@@ -35,7 +35,7 @@ public static class PsxTest
             if (todo.TryTake(out var act, 50)) act();
             if (p.Step != step) Console.WriteLine($"{w.Elapsed.TotalSeconds:0.0} {me}: {step = p.Step}");
             foreach (var f in Directory.GetFiles(dir, you + "-*.json").Order()) if (said.Add(f)) { var b = File.ReadAllText(f); if (b == "bye") p.Finish("1", "bye"); else p.Heard("1", b); }
-            if (room == null && p.Room is { } r && p.Step == "on")
+            if (room == null && p.Room is { } r && p.Step == "on" && (host || File.Exists(r.Out + ".go")))
             {
                 // (as the launchers do it: the room as one line, and RetroArch's lines and arguments from it)
                 room = FriendRoom.From(r.Line)!; if (room.Line != r.Line) { Console.WriteLine("BAD   the line: " + r.Line); return 1; }
