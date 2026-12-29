@@ -500,8 +500,8 @@ public sealed class WinGame
         await Task.Run(() =>
         {
             ruser = PlayerSaves(who, pBase);
-            if (players.Count == 0) Log("No controllers found: emulator settings left as they are");
-            else Adapter(homeMenu);
+            if (players.Count == 0) Log("No controllers found: the emulator's controller settings left as they are");
+            if (players.Count > 0 || E.Adapter == "retroarch") Adapter(homeMenu);   // (RetroArch: its file also has the video driver and the cheats' commands, the keyboard needs them too)
         });
         try { return await Run(who, pBase, active, until, homeMenu, ruser); }
         finally { FriendLink.Current?.Dispose(); }   // (a game with a friend is over, also when the start went wrong on the way)
@@ -601,7 +601,7 @@ public sealed class WinGame
             case "retroarch":
             {
                 var lines = new List<string>();
-                for (int i = 0; i < 4; i++) lines.Add($"input_player{i + 1}_joypad_index = \"{(i < players.Count && players[i].Sdl2Index >= 0 ? players[i].Sdl2Index : 15)}\"");   // 15 = none (never -1: RetroArch crashes on it)
+                if (players.Count > 0) for (int i = 0; i < 4; i++) lines.Add($"input_player{i + 1}_joypad_index = \"{(i < players.Count && players[i].Sdl2Index >= 0 ? players[i].Sdl2Index : 15)}\"");   // 15 = none (never -1: RetroArch crashes on it)
                 if (Core == "azahar") lines.Add("video_driver = \"glcore\"");
                 else if (RaVideo.Driver(root) is var vd && vd != "vulkan") lines.Add($"video_driver = \"{vd}\"");   // (no Vulkan on this PC, or it failed here: RaVideo.cs)
                 // in-game menu cheats: the game's cheat list loads by itself, the menu turns cheats on/off over the network command port
@@ -1247,7 +1247,7 @@ public sealed class WinGame
                 bool wpChanged = w.Settings.GetValueOrDefault("wiipad", "") != gsMine.GetValueOrDefault("wiipad", "");
                 gsMine.Clear(); foreach (var (k, x) in w.Settings) gsMine[k] = x;   // (the menu's next start shows them)
                 bool hm = MenuButton() == "home", mbChanged = hm != homeMenu; homeMenu = hm;   // (this game's own menu button changed: the emulator's own Home follows it)
-                if ((tsChanged || mbChanged || wpChanged) && players.Count > 0) { touchSel = null; try { Adapter(homeMenu); } catch (Exception e) { Log("pads: " + e.Message); } }   // (Select on the touchpad, or a Wii game's controller, changed: the buttons again)
+                if ((tsChanged || mbChanged || wpChanged) && (players.Count > 0 || E.Adapter == "retroarch")) { touchSel = null; try { Adapter(homeMenu); } catch (Exception e) { Log("pads: " + e.Message); } }   // (Select on the touchpad, or a Wii game's controller, changed: the buttons again)
                 w.SettingsChanged = false;
                 if (result == 2 && Emu == "retroarch") RaStart(true);   // back to the spot RetroArch kept when it closed
             }

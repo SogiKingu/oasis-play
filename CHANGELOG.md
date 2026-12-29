@@ -32,6 +32,7 @@
 - لو حطيت ألعاب لجهاز ما اخترته، مثل Atari 2600 أو Arcade، البرنامج يقول لك إنه لقاها، وتضيفها بضغطة وحفظ. قبل كانت ما تطلع وبدون ما يقول السبب
 - ويندوز بس: إذا المحاكي انقفل من نفسه أول ما تفتح اللعبة، البرنامج يقول لك إنها ما اشتغلت. قبل كان أحياناً يرجعك للألعاب بدون ما يقول شي
 - ويندوز بس: سؤال «حفظت لعبتك؟» كان ممكن ينتقل لحاله إلى «اقفل اللعبة» إذا مؤشر الماوس واقف فوقه. الحين ما يتبع الماوس إلا لما تحركه
+- ويندوز بس: لو تلعب بالكيبورد وما عندك يد تحكم، ألعاب RetroArch كانت ممكن تفتح بدون إعدادات البرنامج لها، مثل أكواد الغش من القائمة. الحين تفتح بها دايم
 - لو نسخة اللعبة عند صاحبك غير نسختك، ينقال لكم الاثنين بدل ما تنتظره
 
 </div>
@@ -64,6 +65,7 @@ For **Windows** and **Linux**.
 - Games put in the folder of a system you did not choose, such as Atari 2600 or Arcade: the program says it found them, and you add them with one click and Save. They did not show before, with no reason given
 - Windows only: when the emulator closes by itself as soon as a game opens, the program says the game did not start. Before, it sometimes went back to the games without saying anything
 - Windows only: the "Did you save?" question could move to "Close the game" by itself when the mouse pointer rested over it. Now it follows the mouse only when you move it
+- Windows only: with a keyboard and no controller, RetroArch games could open without the program's settings for them, such as cheats from the in-game menu. Now they always open with them
 - If your friend's copy of the game is a different one, you are both told instead of you waiting
 
 ## 0.33.0
