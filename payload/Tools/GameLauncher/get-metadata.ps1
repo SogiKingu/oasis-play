@@ -68,6 +68,7 @@ function Also-Name([string]$k) {
   if ($k -match '^(residentevil2|biohazard2)(leon|claire)(hen)?(dis[ck][12])?$') { return $Matches[1] }
   if ($k -match '^(.{4,}?)dis[ck][1-9]$') { return $Matches[1] }
   if ($k -match '^(.{4,}?)(60|120)fps(patch|hack|mod)?$') { return $Matches[1] }
+  if ($k -match '^(.{4,}?)(((closed|open)?(network|beta)test|trial)(ver|version)|(closed|open)?(network|beta)test)$') { return $Matches[1] }
   if ($k -match '^(.*[a-z])1$') { return $Matches[1] }
   if ($k -match '^(.*[a-z])0$') { return $Matches[1] + 'zero' }
   if ($k -match '^(.*[a-z])zero$') { return $Matches[1] + '0' }

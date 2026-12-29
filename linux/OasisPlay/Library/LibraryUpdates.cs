@@ -187,7 +187,7 @@ public sealed partial class LibraryWindow
         {
             try
             {
-                if (OperatingSystem.IsWindows()) Setup.WinJobs.PsWait(Path.Combine(Paths.Root, "Tools", "GameLauncher", "build-esde.ps1"), 5 * 60000);
+                if (OperatingSystem.IsWindows()) Setup.GameList.WinBuild(force: true);
                 else Setup.GameList.Build(Ui.Log);
             }
             catch (Exception e) { Ui.Log("library: rescan: " + e.Message); }

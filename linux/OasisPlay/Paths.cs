@@ -5,6 +5,8 @@ namespace OasisPlay;
 public static class Paths
 {
     public static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    /// the covers' lists and the game database, downloaded and made again when they are gone (a test: OASIS_TEST_CACHE, a folder of its own)
+    public static string Cache => Environment.GetEnvironmentVariable("OASIS_TEST_CACHE") is { Length: > 0 } t ? t : Path.Combine(Home, ".cache", "oasis-play");
     // the XDG folders, also when they do not exist yet (a new account: .NET then gives an empty path)
     public static string ConfigHome => Xdg("XDG_CONFIG_HOME", ".config");
     public static string DataHome => Xdg("XDG_DATA_HOME", ".local/share");

@@ -22,7 +22,7 @@ public static class LbIndex
         public IEnumerable<Pic> Of(string kind) => Pics.Where(p => p.Kind == kind).OrderBy(p => p.Rank).ThenByDescending(p => p.Region);
     }
     const string Form = "2";
-    static string Dir => Path.Combine(Paths.Home, ".cache", "oasis-play", "launchbox", "index");
+    static string Dir => Path.Combine(Paths.Cache, "launchbox", "index");
     static readonly object gate = new(); static readonly Dictionary<string, List<Game>> held = new(); static string heldStamp = "";
     static string FileOf(string platform) => Path.Combine(Dir, string.Concat(platform.Select(c => char.IsLetterOrDigit(c) ? c : '_')) + ".tsv");
     static readonly Dictionary<string, (string kind, int rank)> Types = new()
@@ -35,17 +35,20 @@ public static class LbIndex
     /// the lists are there (perhaps from last month): asked without any download
     public static bool Ready => Made.StartsWith(Form + " ");
 
+    /// a list for every platform there is now: a new version with new systems finds them made without theirs (0.34.0: Xbox 360 games had no cover)
+    static bool Whole => GameList.Platforms.Values.SelectMany(x => x).Distinct().All(p => File.Exists(FileOf(p)));
+
     /// the lists made (the database is downloaded first when it is a week old); say(en, ar): what it is doing. Throws without internet when there is nothing at all
     /// days: lists made not longer ago than this are good enough (the covers looked for by themselves: no big download for one new game)
     public static void Make(Action<string, string>? say = null, int days = 7)
     {
         lock (gate)
         {
-            if (days > 7 && Ready && (DateTime.Now - File.GetLastWriteTime(Path.Combine(Dir, "made-from.txt"))).TotalDays < days) return;
+            if (days > 7 && Ready && Whole && (DateTime.Now - File.GetLastWriteTime(Path.Combine(Dir, "made-from.txt"))).TotalDays < days) return;
             string xml;
-            try { xml = GameList.LaunchBoxXml(_ => say?.Invoke("Downloading the game database (once a week, a few minutes)", "جاري تنزيل قاعدة معلومات الألعاب (مرة في الأسبوع، كم دقيقة)")); }
+            try { xml = GameList.LaunchBoxXml(_ => say?.Invoke("Downloading the game database (once a week, a few minutes)", "جاري تنزيل قاعدة معلومات الألعاب (مرة في الأسبوع، كم دقيقة)"), days); }
             catch (Exception x) when (Ready) { Ui.Log("game database: " + x.Message + "; the lists from before are used"); return; }
-            var stamp = Stamp(xml); if (Made == stamp) return;
+            var stamp = Stamp(xml); if (Made == stamp && Whole) return;
             say?.Invoke("Preparing the game database", "جاري تجهيز قاعدة معلومات الألعاب");
             var clock = System.Diagnostics.Stopwatch.StartNew(); var by = GameList.Platforms.Values.SelectMany(x => x).Distinct().ToDictionary(p => p, _ => new List<Game>()); var ids = new Dictionary<string, Game>();
             foreach (var (kind, f) in GameList.Records(xml, k => k is "Game" or "GameAlternateName" or "GameImage"))

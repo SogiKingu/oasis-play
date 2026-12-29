@@ -30,6 +30,7 @@
 - إذا قفلت البحث ترجع للمكان اللي كنت فيه
 - الماوس ما عاد يطلع معه الإطار البرتقالي حق يد التحكم: بس تظليل خفيف تحت المؤشر، والإطار يرجع أول ما تستخدم يد التحكم أو الكيبورد
 - لو حطيت ألعاب لجهاز ما اخترته، مثل Atari 2600 أو Arcade، البرنامج يقول لك إنه لقاها، وتضيفها بضغطة وحفظ. قبل كانت ما تطلع وبدون ما يقول السبب
+- ويندوز بس: اللعبة اللي تحطها في مجلدها تطلع لحالها أول ما تفتح البرنامج. قبل كان لازم تضغط «دوّر على ألعاب جديدة»
 - ويندوز بس: إذا المحاكي انقفل من نفسه أول ما تفتح اللعبة، البرنامج يقول لك إنها ما اشتغلت. قبل كان أحياناً يرجعك للألعاب بدون ما يقول شي
 - ويندوز بس: سؤال «حفظت لعبتك؟» كان ممكن ينتقل لحاله إلى «اقفل اللعبة» إذا مؤشر الماوس واقف فوقه. الحين ما يتبع الماوس إلا لما تحركه
 - ويندوز بس: لو تلعب بالكيبورد وما عندك يد تحكم، ألعاب RetroArch كانت ممكن تفتح بدون إعدادات البرنامج لها، مثل أكواد الغش من القائمة. الحين تفتح بها دايم
@@ -63,6 +64,7 @@ For **Windows** and **Linux**.
 - Closing the search goes back to where you were
 - The mouse no longer brings the controller's orange frame: only a light mark under the pointer, and the frame is back as soon as you use the controller or the keyboard
 - Games put in the folder of a system you did not choose, such as Atari 2600 or Arcade: the program says it found them, and you add them with one click and Save. They did not show before, with no reason given
+- Windows only: a game you put in its folder shows up by itself the next time you open the program. Before, you had to press "Look for new games"
 - Windows only: when the emulator closes by itself as soon as a game opens, the program says the game did not start. Before, it sometimes went back to the games without saying anything
 - Windows only: the "Did you save?" question could move to "Close the game" by itself when the mouse pointer rested over it. Now it follows the mouse only when you move it
 - Windows only: with a keyboard and no controller, RetroArch games could open without the program's settings for them, such as cheats from the in-game menu. Now they always open with them

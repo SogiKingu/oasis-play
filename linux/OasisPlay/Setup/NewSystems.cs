@@ -46,6 +46,24 @@ public static class NewSystems
     static string? Sub(string? d, string name) => d == null ? null : Directory.EnumerateDirectories(d, name, Here).FirstOrDefault();
     static bool Ps3(string d) => (Sub(Sub(d, "PS3_GAME"), "USRDIR") ?? Sub(d, "USRDIR")) is { } u && Directory.EnumerateFiles(u, "EBOOT.BIN", Here).Any();
 
+    /// Windows: every game file of the chosen systems, and the game folders of PS3 (RPCS3's installed ones too) and Wii U, in one text: what the
+    /// lists were made from (GameList.WinBuild). The .game files are the lists' own
+    internal static string Files()
+    {
+        var b = new System.Text.StringBuilder("1\n"); HashSet<string>? on = null; var seen = new HashSet<string>();
+        try { on = (JsonNode.Parse(File.ReadAllText(Path.Combine(Paths.Root, "Tools", "installed.json")))?["systems"] as JsonArray)?.Select(x => (string)x!).ToHashSet(); } catch { }   // (no file: every system)
+        foreach (var s in JsonNode.Parse(Installer.AssetText("catalog.json"))!["emulators"]!.AsArray().SelectMany(e => e!["systems"]!.AsArray()))
+        {
+            string id = (string)s!["id"]!, dir = Path.Combine(Paths.Games, (string)s["folder"]!); if (on is { Count: > 0 } && !on.Contains(id) || !seen.Add(id) || !Ext.TryGetValue(id, out var takes) || !Directory.Exists(dir)) continue;
+            var ext = takes.Split(' ').Where(x => x != ".game").ToHashSet(); b.Append(id).Append('\n');
+            foreach (var f in Directory.EnumerateFiles(dir, "*", Deep).Where(f => ext.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f, StringComparer.Ordinal)) b.Append(Path.GetRelativePath(dir, f)).Append('\n');
+            var tops = id switch { "ps3" => Dirs(dir).SelectMany(d => Dirs(d).Prepend(d)).Concat(Directory.Exists(Hdd) ? Dirs(Hdd) : Array.Empty<string>()), "wiiu" => Dirs(dir), _ => Array.Empty<string>() };
+            foreach (var d in tops.OrderBy(d => d, StringComparer.Ordinal)) b.Append(d).Append('\n');
+        }
+        return b.ToString();
+    }
+    static string Hdd => Path.Combine(Paths.Root, "Emulators", "RPCS3", "dev_hdd0", "game");
+
     /// the systems with games in their folder that were not chosen; none when no choice was ever kept (then every system is shown)
     public static List<Found> Find()
     {

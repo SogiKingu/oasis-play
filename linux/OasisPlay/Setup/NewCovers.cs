@@ -3,7 +3,7 @@
 // games (Library/LibraryJobs.cs), Windows and Linux the same: after the start's jobs, after a system is added, after «دوّر على ألعاب جديدة».
 //   - only what is missing is put in; a picture that is there is never touched (CoverFix.Missing)
 //   - a cover the player (or the check of the covers) took away is in Backup/replaced-pictures: that game keeps its name instead
-//   - looked for and not found: not again for a month (Tools/covers-asked.json). No internet: again next time
+//   - looked for and not found: not again for a month (Tools/covers-asked.json), or until the looking itself got better (Way). No internet: again next time
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
 
@@ -15,9 +15,10 @@ public static class NewCovers
     static string EsData => Path.Combine(Paths.Root, "ES-DE", "ES-DE");
     static readonly object gate = new();
     const int Again = 30;   // days
+    const string Way = " 2";   // after the day: how it was looked for. Better name rules or lists: one more, and every game is looked for again once (2: 0.34.0)
 
     static Dictionary<string, string> Asked() { try { return JsonNode.Parse(File.ReadAllText(AskedFile))!.AsObject().ToDictionary(p => p.Key, p => (string?)p.Value ?? ""); } catch { return new(); } }
-    static bool Recent(string? day) => DateTime.TryParseExact(day, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) && Math.Abs((DateTime.Now - d).TotalDays) < Again;
+    static bool Recent(string? day) => DateTime.TryParseExact(day, "yyyy-MM-dd'" + Way + "'", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) && Math.Abs((DateTime.Now - d).TotalDays) < Again;
 
     /// "system|sub/name" of every cover that was taken away
     static HashSet<string> TakenAway()
@@ -89,7 +90,7 @@ public static class NewCovers
                     if (r.failed) { skip = sys; if (++fails >= 2) { log("new covers: no answer from the internet, the rest next time"); break; } continue; }
                     none++; fails = 0;
                     var asked = Asked(); foreach (var old in asked.Where(a => !Recent(a.Value)).Select(a => a.Key).ToList()) asked.Remove(old);
-                    asked[$"{sys}|{rel}"] = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                    asked[$"{sys}|{rel}"] = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + Way;
                     SaveJob.Write(AskedFile, new JsonObject(asked.OrderBy(a => a.Key, StringComparer.Ordinal).Select(a => KeyValuePair.Create(a.Key, (JsonNode?)a.Value))).ToJsonString());
                 }
             }

@@ -152,7 +152,7 @@ public static class CoverFind
     {
         try
         {
-            var dir = Path.Combine(Paths.Home, ".cache", "oasis-play", "looks"); Directory.CreateDirectory(dir);
+            var dir = Path.Combine(Paths.Cache, "looks"); Directory.CreateDirectory(dir);
             var f = Path.Combine(dir, Media.PictureId(System.Text.Encoding.UTF8.GetBytes(url)) + ".img");
             if (File.Exists(f)) { try { if (File.GetLastWriteTime(f) < DateTime.Now.AddDays(-1)) File.SetLastWriteTime(f, DateTime.Now); } catch { } return f; }
             var mine = f + "." + Guid.NewGuid().ToString("N")[..6];   // (two asking for the same one at once)
@@ -165,7 +165,7 @@ public static class CoverFind
     /// those of last week out again
     public static void Tidy()
     {
-        try { foreach (var f in Directory.GetFiles(Path.Combine(Paths.Home, ".cache", "oasis-play", "looks"))) if (File.GetLastWriteTime(f) < DateTime.Now.AddDays(-7)) File.Delete(f); } catch { }
+        try { foreach (var f in Directory.GetFiles(Path.Combine(Paths.Cache, "looks"))) if (File.GetLastWriteTime(f) < DateTime.Now.AddDays(-7)) File.Delete(f); } catch { }
     }
 
     /// this cover for this game: the cover, and that game's own screenshot and title screen, in place of what it has (kept in Backup). false:

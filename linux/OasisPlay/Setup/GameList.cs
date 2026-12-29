@@ -201,6 +201,21 @@ public static class GameList
     /// the lists again when the games changed (force: always, like the setup does); ES-DE must be closed
     /// the lists' files, one writer at a time: the start's jobs make them again while the games are open (a favourite marked meanwhile)
     public static readonly object Gate = new();
+    static string StateFile => Path.Combine(Paths.Root, "Tools", "gamelist-state.txt");
+    /// Windows: build-esde.ps1 makes the lists, and only when the games in the folders are not the ones of last time (the same quick check as
+    /// Build's below; before, no start made them, and a new game waited for "Look for new games"). True: they were made
+    public static bool WinBuild(bool force = false)
+    {
+        lock (Gate)
+        {
+            var now = NewSystems.Files(); string was = ""; try { was = File.ReadAllText(StateFile).Trim(); } catch { }
+            var state = Fnv(now); if (!force && was == state) return false;
+            var (code, _) = WinJobs.PsWait(Path.Combine(Paths.Root, "Tools", "GameLauncher", "build-esde.ps1"), 5 * 60000);
+            if (code != 0) { Ui.Log($"game lists: build-esde.ps1 ended with {code}: again at the next start"); return false; }
+            try { File.WriteAllText(StateFile, state); } catch (Exception e) { Ui.Log("game lists: " + e.Message); }
+            return true;
+        }
+    }
     public static void Build(Action<string>? log = null, bool force = false)
     {
         var systems = Systems(); if (systems.Count == 0) return;
@@ -505,15 +520,16 @@ public static class GameList
 
     /// LaunchBox's database (a big file, kept a week in ~/.cache)
     static readonly object xmlLock = new();   // (two at once: the check of the old covers and «الغلاف غلط؟»)
-    internal static string LaunchBoxXml(Action<string>? log) { lock (xmlLock) return LaunchBoxXmlNow(log); }
-    static string LaunchBoxXmlNow(Action<string>? log)
+    /// days: the copy here is good enough when it is not older than this
+    internal static string LaunchBoxXml(Action<string>? log, int days = 7) { lock (xmlLock) return LaunchBoxXmlNow(log, days); }
+    static string LaunchBoxXmlNow(Action<string>? log, int days)
     {
-        var dir = Path.Combine(Paths.Home, ".cache", "oasis-play", "launchbox"); Directory.CreateDirectory(dir);
+        var dir = Path.Combine(Paths.Cache, "launchbox"); Directory.CreateDirectory(dir);
         var xml = Path.Combine(dir, "Metadata.xml");
-        if (File.Exists(xml) && File.GetLastWriteTime(xml) > DateTime.Now.AddDays(-7)) return xml;
+        if (File.Exists(xml) && File.GetLastWriteTime(xml) > DateTime.Now.AddDays(-days)) return xml;
         // Windows: get-metadata.ps1's copy when it is new enough (the same file, not downloaded twice)
         var win = Path.Combine(Path.GetTempPath(), "launchbox-meta", "Metadata.xml");
-        if (OperatingSystem.IsWindows() && File.Exists(win) && File.GetLastWriteTime(win) > DateTime.Now.AddDays(-7)) return win;
+        if (OperatingSystem.IsWindows() && File.Exists(win) && File.GetLastWriteTime(win) > DateTime.Now.AddDays(-days)) return win;
         var zip = Path.Combine(dir, "Metadata.zip");
         log?.Invoke("game info: downloading LaunchBox's game database");
         Net.Download("https://gamesdb.launchbox-app.com/Metadata.zip", zip);

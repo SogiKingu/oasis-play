@@ -162,7 +162,7 @@ public static class CoverFix
             foreach (var f in Pics.Files(mm, mp)) { try { File.Delete(f); } catch { } }   // (a link to the system's: made again below)
             var orig = Path.Combine(arabic, k, b + ".png"); bool labelled = sub == "" && File.Exists(orig);
             if (labelled) Keep(orig, Path.Combine("arabic-covers", sys, k));
-            var nw = from == null ? null : Directory.GetFiles(from, k + ".*").FirstOrDefault(f => !f.EndsWith(".part") && Media.IsPictureFile(f));
+            var nw = !Directory.Exists(from) ? null : Directory.GetFiles(from, k + ".*").FirstOrDefault(f => !f.EndsWith(".part") && Media.IsPictureFile(f));
             if (nw == null) continue;
             Directory.CreateDirectory(dir); var dest = Path.Combine(dir, b + Path.GetExtension(nw)); File.Move(nw, dest, true);
             if (inMp) { Directory.CreateDirectory(mm); try { File.Copy(dest, Path.Combine(mm, mp + Path.GetExtension(dest)), true); } catch { } }

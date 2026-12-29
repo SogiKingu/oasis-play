@@ -390,7 +390,7 @@ public sealed partial class LibraryWindow
     {
         string root = Paths.Root, tools = Path.Combine(root, "Tools"), gl = Path.Combine(tools, "GameLauncher"), upd = Path.Combine(gl, "updater");
         var fakeEnv = Environment.GetEnvironmentVariable("OASIS_START_FAKE") ?? "";
-        bool Fake(string job) => FakeJob(job);   // (tests: every job, or these: saves,who,chores,steam,emulators,update,covers,bios)
+        bool Fake(string job) => FakeJob(job);   // (tests: every job, or these: saves,who,chores,steam,emulators,lists,update,covers,bios)
         bool fake = fakeEnv != "";
         void Step(string name, Action a)
         {
@@ -421,6 +421,8 @@ public sealed partial class LibraryWindow
         // before "Who are you?"); then their new versions on a thread of their own: checked and downloaded behind the games, each put in
         // while it is closed (Setup/EmuStage.cs)
         Step("emulators' settings", () => EmuGuard(upd, Fake("emulators")));
+        // new games in the folders: in the lists (Linux: Start.cs Steps). A quick look at the files; the lists are made only when they changed
+        if (!Fake("lists")) Step("game lists", () => { if (Setup.GameList.WinBuild()) Ui.Log("start: the games changed: the lists made again"); });
         if (!Fake("emulators") || Environment.GetEnvironmentVariable("OASIS_EMU_FAKE") is { Length: > 0 })
             new Thread(() => { Timing.Mark("job: emulator updates (behind the games)"); var sw = Stopwatch.StartNew(); Setup.EmuStage.Run(s => Notify(s, ms: 10000)); Timing.Mark($"job: emulator updates done ({sw.ElapsedMilliseconds} ms)"); }) { IsBackground = true, Name = "emulator updates" }.Start();
         if (ListsStamp() != lists) { lists = ListsStamp(); Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); }); }

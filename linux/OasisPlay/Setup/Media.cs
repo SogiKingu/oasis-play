@@ -80,13 +80,14 @@ public static class Media
     // the words of an edition, after the game's name: the same game ("Resident Evil 5 Gold Edition" is "Resident Evil 5")
     static readonly Regex Edition = new(@"^(gold|platinum|complete|deluxe|special|limited|collectors|definitive|ultimate|anniversary|gameoftheyear|goty|enhanced|standard|premium|greatesthits|playerschoice|essentials|bestof)(edition)?$");
     /// the same game written another way, only when the library has exactly that: "0" and "Zero" at the end ("Resident Evil 0" is "Resident
-    /// Evil Zero"), the first of a series with its 1 ("Crash Bandicoot 1"), a disc or "60fps" after the name, and the one game whose discs are named by who is played (each a file of its own). No rule for any
+    /// Evil Zero"), the first of a series with its 1 ("Crash Bandicoot 1"), a disc or "60fps" after the name, a game's own trial ("Network Test Ver."), and the one game whose discs are named by who is played (each a file of its own). No rule for any
     /// other word after the name: "Sonic Adventure 2 - Battle" keeps its number too and is not "Sonic Adventure 2". key: as Norm writes it
     public static string? Also(string key)
     {
         var m = Regex.Match(key, @"^(residentevil2|biohazard2)(leon|claire)(hen)?(dis[ck][12])?$"); if (m.Success) return m.Groups[1].Value;
         m = Regex.Match(key, @"^(.{4,}?)dis[ck][1-9]$"); if (m.Success) return m.Groups[1].Value;
         m = Regex.Match(key, @"^(.{4,}?)(60|120)fps(patch|hack|mod)?$"); if (m.Success) return m.Groups[1].Value;
+        m = Regex.Match(key, @"^(.{4,}?)(((closed|open)?(network|beta)test|trial)(ver|version)|(closed|open)?(network|beta)test)$"); if (m.Success) return m.Groups[1].Value;
         m = Regex.Match(key, @"^(.*[a-z])1$"); if (m.Success) return m.Groups[1].Value;
         m = Regex.Match(key, @"^(.*[a-z])0$"); if (m.Success) return m.Groups[1].Value + "zero";
         m = Regex.Match(key, @"^(.*[a-z])zero$"); return m.Success ? m.Groups[1].Value + "0" : null;
@@ -238,7 +239,7 @@ public static class Media
     /// the same hour got nothing, and said nothing). A list that can't be read now: the one kept, however old; none: null
     static List<string>? RepoNames(string repo, Action<string>? log, bool again = false)
     {
-        var dir = Path.Combine(Paths.Home, ".cache", "oasis-play", "libretro"); var f = Path.Combine(dir, repo + ".txt");
+        var dir = Path.Combine(Paths.Cache, "libretro"); var f = Path.Combine(dir, repo + ".txt");
         try { if (!again && File.Exists(f) && (DateTime.Now - File.GetLastWriteTime(f)).TotalDays < 14) return File.ReadAllLines(f).Where(x => x != "").ToList(); } catch { }
         try
         {
@@ -268,7 +269,7 @@ public static class Media
         var d = new Dictionary<string, List<string>>();
         foreach (var repo in Repos[sys])
         {
-            var f = Path.Combine(Paths.Home, ".cache", "oasis-play", "libretro", repo + ".ids"); if (!File.Exists(f)) RepoNames(repo, m => Ui.Log($"covers {sys}: {m}"), again: true);
+            var f = Path.Combine(Paths.Cache, "libretro", repo + ".ids"); if (!File.Exists(f)) RepoNames(repo, m => Ui.Log($"covers {sys}: {m}"), again: true);
             if (!File.Exists(f)) return null;
             foreach (var line in File.ReadLines(f)) if (line.IndexOf('\t') is > 0 and var t) { if (!d.TryGetValue(line[..t], out var l)) d[line[..t]] = l = new(); l.Add(line[(t + 1)..]); }
         }
