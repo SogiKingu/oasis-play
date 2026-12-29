@@ -183,9 +183,9 @@ public static class OnlinePage
             ("PlayStation 1", "", invite, null), ("PlayStation 2", "", null, null), ("PlayStation 3", "", null, free), ("PSP", null, Tr("ألعاب Ad\u00a0Hoc، بدعوة", "Ad Hoc games, by invite"), Tr("36 لعبة، باسم تختاره", "36 games, with a name you pick")),
             ("NES" + sep + "SNES", "", code, null), ("Nintendo 64" + sep + "GameCube" + sep + "Wii", "", invite, null), ("Wii U", "", null, null), ("Switch" + sep + "Switch 2", "", local, null),
             ("Nintendo 3DS", null, local, null), ("Nintendo DS", null, Tr("وأنتم في نفس البيت", "When in the same home"), null),
-            ("Genesis" + sep + "Master System" + sep + "Sega CD" + sep + "Sega 32X", "", code, null), ("Saturn", "", null, null), ("Dreamcast", "", null, Tr("ألعاب فيها أونلاين، بدون حساب", "Games with online, no account")), ("Xbox", "", Tr("ألعاب System\u00a0Link، بدعوة", "System Link games, by invite"), null), ("Xbox 360", "", null, null),
-            (arcade + sep + "Atari 2600" + sep + "TurboGrafx-CD", "", code, null), ("Atari 7800" + sep + "MSX", "", null, null),
-            ("PS Vita" + sep + "Game Boy" + sep + "Game Boy Color" + sep + "Game Boy Advance" + sep + "Game Gear", null, null, null),
+            ("Genesis" + sep + "Master System" + sep + "Sega CD" + sep + "Sega 32X", "", code, null), ("Saturn", "", invite, null), ("Dreamcast", "", null, Tr("ألعاب فيها أونلاين، بدون حساب", "Games with online, no account")), ("Xbox", "", Tr("ألعاب System\u00a0Link، بدعوة", "System Link games, by invite"), null), ("Xbox 360", "", null, null),
+            (arcade + sep + "Atari 2600" + sep + "TurboGrafx-CD", "", code, null), ("Atari 7800" + sep + "MSX", "", invite, null), ("Game Boy" + sep + "Game Boy Color", null, Tr("ألعاب الكيبل، بدعوة", "Link cable games, by invite"), null),
+            ("PS Vita" + sep + "Game Boy Advance" + sep + "Game Gear", null, null, null),
         };
     }
     /// the systems, one line for those that play the same ways: a tick (and what it needs, in two or three words) or nothing
@@ -290,7 +290,7 @@ public static class OnlinePage
             checkedOk = seen && !strict && site;
             checkedSay = !seen && !site ? Tr("ما قدرت أوصل للإنترنت. تأكد من الشبكة وجرّب مرة ثانية.", "Couldn't reach the internet. Check the network and try again.")
                 : !site ? Tr("الإنترنت عندك تمام، بس خدمة الأصدقاء ما ردت الحين. اللعب برمز يشتغل بدونها.", "Your internet is fine, but the friends service did not answer now. Playing with a code works without it.")
-                : !seen ? Tr("شبكتك تمنع الاتصال المباشر، فاللعب على الشاشة وألعاب PlayStation 1 وNintendo 64 وGameCube وWii وSwitch و3DS وDS وPSP وXbox ما راح تشتغل منها. باقي ألعاب «كل واحد من جهازه» تشتغل.", "Your network blocks direct connections, so playing over the screen, PlayStation 1, Nintendo 64, GameCube, Wii, Switch, 3DS, DS, PSP and Xbox won't work from it. The other games \"each on their own PC\" do.")
+                : !seen ? Tr("شبكتك تمنع الاتصال المباشر، فاللعب على الشاشة وألعاب PlayStation 1 وSaturn وGame Boy وMSX وAtari 7800 وNintendo 64 وGameCube وWii وSwitch و3DS وDS وPSP وXbox ما راح تشتغل منها. باقي ألعاب «كل واحد من جهازه» تشتغل.", "Your network blocks direct connections, so playing over the screen, PlayStation 1, Saturn, Game Boy, MSX, Atari 7800, Nintendo 64, GameCube, Wii, Switch, 3DS, DS, PSP and Xbox won't work from it. The other games \"each on their own PC\" do.")
                 : strict ? Tr("شبكتك تصعّب الاتصال المباشر، مثل بعض شبكات الجوال. يشتغل مع أغلب أصحابك، ولو ما زبط مع واحد جرّبوا من شبكة ثانية.", "Your network makes direct connections harder, as some phone networks do. It works with most friends; if it doesn't with one, try another network.")
                 : Tr("تمام. أصحابك يقدرون يوصلون لك.", "All good. Friends can reach you.");
             Ui.Log($"online check: udp {seen}, strict {strict}, service {site}"); checking = false; Now?.Invoke();

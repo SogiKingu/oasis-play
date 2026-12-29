@@ -151,7 +151,7 @@ public class RetroArch : Emulator
         // (PlayStation with a friend: the core keeps a few bytes it never wrote in its state. On Linux they are leftovers of other memory, other ones on each PC,
         // and RetroArch took the two for out of step at every check and sent the whole state again. This has the C library hand out zeros, as Windows does)
         var args = new List<string> { "run" }; if (Room is StepRoom) args.Add("--env=MALLOC_PERTURB_=255"); args.Add("org.libretro.RetroArch"); Room?.Going(); args.AddRange(Room?.Args(Rom, Nick) ?? NetArgs);
-        args.AddRange(new[] { "-L", Room is StepRoom sr ? sr.CorePath() : Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
+        args.AddRange(new[] { "-L", Room is StepRoom sr ? sr.CorePath() : Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg }); args.AddRange((Room as StepRoom)?.Content(Rom) ?? new() { Rom });
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1") args.AddRange(new[] { "--verbose", "--log-file", Path.Combine(Home, "ra.log") });
         Launch("flatpak", args.ToArray());
     }

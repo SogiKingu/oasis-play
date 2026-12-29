@@ -157,7 +157,7 @@ public sealed class WinGame
         (string Section, string Key, string On, string Off)? Multitap = null, bool Borderless = false);
     static readonly Dictionary<string, EmuDef> Emus = new()
     {
-        ["retroarch"] = new(@"Emulators\RetroArch\retroarch.exe", g => new() { "-L", g.Room is StepRoom sr ? sr.CorePath() : $@"cores\{g.Core}_libretro.dll", "--appendconfig=" + g.raCfg, g.Rom }, "retroarch"),
+        ["retroarch"] = new(@"Emulators\RetroArch\retroarch.exe", g => new List<string> { "-L", g.Room is StepRoom sr ? sr.CorePath() : $@"cores\{g.Core}_libretro.dll", "--appendconfig=" + g.raCfg }.Concat((g.Room as StepRoom)?.Content(g.Rom) ?? new() { g.Rom }).ToList(), "retroarch"),
         ["duckstation"] = new(@"Emulators\DuckStation\duckstation-qt-x64-ReleaseLTCG.exe", g => new() { "-batch", "-fullscreen", "--", g.Rom }, "sdlslots", @"Emulators\DuckStation\settings.ini", "duckstation-pad.txt", ("ControllerPorts", "MultitapMode", "Port1Only", "Disabled")),
         ["pcsx2"] = new(@"Emulators\PCSX2\pcsx2-qt.exe", g => new() { "-batch", "-fullscreen", "--", g.FirstDisc }, "sdlslots", @"Emulators\PCSX2\inis\PCSX2.ini", "pcsx2-pad.txt", ("Pad", "MultitapPort1", "true", "false")),
         ["rpcs3"] = new(@"Emulators\RPCS3\rpcs3.exe", g => new() { "--no-gui", g.Rom }, "rpcs3"),

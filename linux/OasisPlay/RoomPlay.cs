@@ -77,11 +77,15 @@ public abstract class RoomPlay : FriendWay
 {
     public static RoomPlay? Now;
     /// which game goes which way; null: this one does not go like this
-    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : PspPlay.Can(emu, core, sys, file) ? "psp" : ThreeDsPlay.Can(emu, core, sys, file) ? "azahar" : DsPlay.Can(emu, core, sys, file) ? "ds" : XboxPlay.Can(emu, sys, file) ? "xemu" : PsxPlay.Can(emu, core, sys, file) ? "psx" : StepKind.With(emu, core, file)?.Way;
+    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : PspPlay.Can(emu, core, sys, file) ? "psp" : ThreeDsPlay.Can(emu, core, sys, file) ? "azahar" : DsPlay.Can(emu, core, sys, file) ? "ds" : XboxPlay.Can(emu, sys, file) ? "xemu" : PsxPlay.Can(emu, core, sys, file) ? "psx" : StepKind.With(emu, core, sys, file)?.Way;
     /// both PCs run the same game in step, in RetroArch (StepPlay.cs)
     public static bool Same(string? way) => way == "psx" || StepKind.Of(way) != null;
     /// two consoles side by side, each with its own save: the players find each other inside the game
     public static bool Beside(string? way) => way is "lichii" or "psp" or "azahar" or "ds" or "xemu";
+    /// each plays on a save of their own (Game Boy with the cable: both consoles run on both PCs, so leaving ends it, but each has its own)
+    public static bool OwnSave(string? way) => Beside(way) || way == "gb";
+    /// the way knows by itself which games have something to play between two consoles, however many players the lists give them
+    public static bool Knows(string? way) => OwnSave(way);
     /// one who leaves ends it for everybody (the same as GoesOnAlone false, for the words before there is a game)
     public static bool EndsForAll(string? way) => way is "dolphin" or "gopher64" || Same(way);
     /// how many friends at once (DS: what two of them say to each other must be back within a few ms, more than two never is; in step: the console's two controllers)

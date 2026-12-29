@@ -39,7 +39,7 @@ public sealed partial class LibraryWindow
     /// how many friends this game can have at once
     int Most((LibSystem s, LibGame g) x)
     {
-        if (!Over(x)) { string w = InRoom(x); if (RoomPlay.Beside(w) || w == "psx") return RoomPlay.Most(w); }
+        if (!Over(x)) { string w = InRoom(x); if (RoomPlay.Beside(w) || RoomPlay.Same(w)) return RoomPlay.Most(w); }
         return Math.Clamp((Over(x) ? CapOf(x.g) : StepCap(x)) - frHere, 1, 3);
     }
     /// how many can play at this PC: one for each controller, and one place left for a friend. 1: it is not asked

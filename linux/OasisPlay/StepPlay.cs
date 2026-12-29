@@ -15,6 +15,12 @@ namespace OasisPlay;
 /// take, 0: never too slow; check: frames between two looks at each other
 public sealed record StepKind(string Way, string Core, string Folder, string Build, string Win, string Linux, string[] Files, double Most, int Check, Dictionary<string, string> Set)
 {
+    /// what the console is played alone with, when that is another core; the systems of ours it is for ("": any)
+    public string Alone { get; init; } = "";
+    public string[] Systems { get; init; } = Array.Empty<string>();
+    string By => Alone == "" ? Core : Alone;
+    /// two consoles with a cable between them, both in each PC's core (GbCable.cs)
+    public bool Cable => Way == "gb";
     static readonly string Off = "disabled";
     public static readonly StepKind[] All =
     {
@@ -26,10 +32,14 @@ public sealed record StepKind(string Way, string Core, string Folder, string Bui
             new[] { ".rom", ".mx1", ".mx2" }, 0, 1800, new() { ["bluemsx_msxtype"] = "Auto", ["bluemsx_vdp_synctype"] = "Auto", ["bluemsx_nospritelimits"] = "OFF", ["bluemsx_ym2413_enable"] = "enabled", ["bluemsx_cartmapper"] = "Auto", ["bluemsx_additional_cart"] = "None", ["bluemsx_sound_io_enable"] = Off }),
         new("a78", "prosystem", "ProSystem", "acae250", "B6778DA132B91B88E9094D91C83F4E459EB3694D53B799E4802D5BAA6D1F6DA5", "C3D9436FEE552E03308529CE157231E01CF801E7B32110ECD4BD5E4CCE121ABA",
             new[] { ".a78", ".bin" }, 0, 600, new() { ["prosystem_gamepad_dual_stick_hack"] = Off }),
+        // (its states have a few unused bytes that never look the same: a state goes over at each look, 4 KB, not to be seen)
+        new("gb", "sameboy", "SameBoy", "be2c352", "4041CC477D901FB387727824D83F25BDFDD4AA52F1336B2144F439B8D410611D", "2DE48824E35A276695CD5D7C7293926E4E0920A09C3F4C0BD6C53EBA350799FC",
+            new[] { ".gb", ".gbc" }, 0, 600, new() { ["sameboy_link"] = "enabled", ["sameboy_model_1"] = "Auto", ["sameboy_model_2"] = "Auto", ["sameboy_rtc"] = "accurate", ["sameboy_screen_layout"] = "top-down" }) { Alone = "mgba", Systems = new[] { "gb", "gbc" } },
     };
     public static StepKind? Of(string? way) => All.FirstOrDefault(k => k.Way == way);
     /// the console's games are played alone with this
-    public static StepKind? With(string emu, string core, string file) => emu != "retroarch" ? null : All.FirstOrDefault(k => k.Core == core && (file == "" || k.Files.Contains(Path.GetExtension(file).ToLowerInvariant())));
+    public static StepKind? With(string emu, string core, string sys, string file) => emu != "retroarch" ? null : All.FirstOrDefault(k => k.By == core && (k.Systems.Length == 0 || k.Systems.Contains(sys)) && (file == "" || k.Files.Contains(Path.GetExtension(file).ToLowerInvariant()) && (!k.Cable || GbCable.Has(file))));
+    public bool Plays(string emu, string core) => emu == "retroarch" && core == By;
     public StepCore File_ => new(Core, Win, Linux);
     /// a system file has to be there, the same on both
     public bool Bios => Way == "saturn";
@@ -71,6 +81,8 @@ public abstract record StepRoom(bool Host, int Port, int Buffer, string Out) : R
     /// (the disc is part of what is kept the same: changed on the host's side it changes on the friend's within ten seconds, the other way round it is put back)
     public const string NoDisc = "The one who invited you changes the disc, for both of you|اللي دعاك هو يبدّل القرص، ويتبدّل عندكم الاثنين";
     protected virtual int Check => 600;
+    /// the game, as the last of RetroArch's arguments
+    public virtual List<string> Content(string rom) => new() { rom };
     protected abstract void Give(string rom);
     protected abstract void Back();
     /// the system files are the ones of this start (else: the player's own folder)
@@ -114,13 +126,16 @@ public sealed record KindRoom(bool Host, int Port, int Buffer, string Out, StepK
     protected override string Core => Kind.Folder;
     public override string CoreFile => Kind.Core;
     public override string CorePath() => Kind.File_.Put();
-    public override bool Fits(string emu, string core) => emu == "retroarch" && core == Kind.Core;
+    public override bool Fits(string emu, string core) => Kind.Plays(emu, core);
     public override string Dir => Path.Combine(RoomPlay.Folder, Kind.Way);
-    protected override Dictionary<string, string> Set => Kind.Set;
+    protected override Dictionary<string, string> Set => !Kind.Cable ? Kind.Set : new(Kind.Set) { ["sameboy_audio_output"] = Host ? "Game Boy #1" : "Game Boy #2" };
     protected override int Check => Kind.Check;
     protected override bool OwnSystem => Kind.Way != "msx";   // (blueMSX: its machines are in the player's folder, the same ones on both: StepKindPlay)
-    protected override List<string> Extra() => new[] { 1, 2 }.SelectMany(p => new[] { $"input_libretro_device_p{p} = \"1\"", $"input_player{p}_analog_dpad_mode = \"1\"" }).ToList();
-    protected override void Give(string rom) => StepSave.Give(rom, Host ? Setup.EmuDirs.RaSavesOf(Kind.Folder) : null, Path.Combine(Dir, "saves"));
+    protected override List<string> Extra() => new[] { 1, 2 }.SelectMany(p => new[] { $"input_libretro_device_p{p} = \"1\"", $"input_player{p}_analog_dpad_mode = \"1\"" }).Concat(Kind.Cable ? GbCable.Picture(Dir) : Array.Empty<string>()).ToList();
+    protected override void Give(string rom) { if (Kind.Cable) { GbCable.Give(rom, Dir, Host); GbCable.Theirs(Dir, Out); } else StepSave.Give(rom, Host ? Setup.EmuDirs.RaSavesOf(Kind.Folder) : null, Path.Combine(Dir, "saves")); }
+    public override List<string> Args(string rom, string nick) => Kind.Cable ? base.Args(rom, nick).Concat(GbCable.Args(Dir, Host)).ToList() : base.Args(rom, nick);
+    public override List<string> Content(string rom) => Kind.Cable ? GbCable.Games(rom, Dir) : base.Content(rom);
+    public override void Wait() { base.Wait(); if (Kind.Cable && Host) GbCable.Wait(this); }
     protected override void Back() => StepSave.Back();
 }
 
@@ -133,7 +148,8 @@ public abstract class StepPlay : RoomPlay
     /// (a test with both sides on one PC: the friend's side opens another port)
     internal static int Shift;
     protected int Port => host ? Door : Door + Shift;
-    protected override FriendTunnel Tunnel() => new(host, host ? 0 : Shift, tcp: new[] { Door });
+    protected virtual int[] Doors => new[] { Door };
+    protected override FriendTunnel Tunnel() => new(host, host ? 0 : Shift, tcp: Doors);
     protected override void Said(Mate m, string w) { if (w == "both") both = true; else if (w == "here") other = true; else if (w == "up") up = true; else if (w == "cut") Ui_(() => End("quiet")); }
     /// half the way there and back, and a little for a slow moment, in frames
     protected int Frames => Math.Clamp((int)Math.Ceiling((Least / 2 + 4) / 16.7), 1, 8);
@@ -165,10 +181,13 @@ public sealed class StepKindPlay : StepPlay
 {
     readonly StepKind kind; string ver = "", print = "", world = "", bios = ""; bool weak; List<(string sum, string file)> sys = new();
     public StepKindPlay(StepKind kind, bool host, string rom) : base(kind.Way + " online", host, rom) => this.kind = kind;
-    protected override int First => kind.Way == "saturn" ? 100 << 10 : 2 << 10;   // (a cartridge console's whole state is 1 KB)
+    protected override int First => kind.Way == "saturn" ? 100 << 10 : 1 << 10;   // (a cartridge console's whole state is 1 KB)
     static Task<bool> Fast(string rom, StepKind k, string? bios) => k.Most > 0 ? PsxSpeed.Of(rom, k, bios) : Task.FromResult(true);
     /// can this PC play it in step at full speed? (before a friend is called)
     public static Task<bool> Quick(string way, string rom) => StepKind.Of(way) is { } k ? Task.Run(() => Fast(rom, k, k.Bios ? Files().FirstOrDefault().file : null)) : PsxSpeed.Of(rom);
+    GbCable.Door? door;
+    protected override int[] Doors => kind.Cable ? new[] { Door, GbCable.Port } : base.Doors;
+    protected override void Closing() { base.Closing(); if (door is { } d) { door = null; d.Dispose(); } }
     protected override void Look()
     {
         ver = kind.File_.Here ? kind.Build : ""; if (ver == "") { Log("no RetroArch here"); return; }
@@ -189,7 +208,7 @@ public sealed class StepKindPlay : StepPlay
     {
         var r = new KindRoom(host, Port, Frames, Path.Combine(Folder, "step.txt"), kind); var d = Path.Combine(r.Dir, "system"); if (Directory.Exists(d)) Directory.Delete(d, true); Directory.CreateDirectory(d);
         if (bios != "") foreach (var n in Names) File.Copy(sys.First(x => x.sum == bios).file, Path.Combine(d, n));
-        if (host) line = new DsLine(Door, asks: true); return r;
+        if (host) line = new DsLine(Door, asks: true); if (kind.Cable) door = new(host, host ? GbCable.Port : GbCable.Port + Shift, rom, r.Out, () => Ui_(() => { if (!over) End("program"); })); return r;
     }
     /// Saturn: the core opens one by the game's region, and any of them runs every game
     internal static readonly string[] Names = { "sega_101.bin", "mpr-17933.bin" };
@@ -220,23 +239,31 @@ public static class StepSave
     static bool Counts(string f) => Path.GetExtension(f).ToLowerInvariant() is not (".smpc" or ".png" or ".auto") && !Path.GetExtension(f).StartsWith(".state", StringComparison.OrdinalIgnoreCase);
     static IEnumerable<string> Of(string dir, string name) => Directory.Exists(dir) ? Directory.GetFiles(dir).Where(f => Path.GetFileNameWithoutExtension(f) == name) : Array.Empty<string>();
     /// from: the folder of the host's own saves of this core; null: the friend's side
-    public static void Give(string rom, string? from, string dir)
+    /// take: where in dir the game leaves this player's save (two consoles at once: GbCable.cs), which is <game>.srm in from. put: where it finds it first
+    public static void Give(string rom, string? from, string dir, string? take = null, string? put = null)
     {
         Back(); if (File.Exists(Note)) Keep("it could not be put back");   // (never lost: this folder is emptied now)
         if (Directory.Exists(dir)) Directory.Delete(dir, true); string given = Path.Combine(dir, "given"); Directory.CreateDirectory(given); if (from == null) return;
         var name = Path.GetFileNameWithoutExtension(rom); var was = new JsonObject();
-        foreach (var f in Of(from, name)) { var n = Path.GetFileName(f); File.Copy(f, Path.Combine(dir, n)); File.Copy(f, Path.Combine(given, n)); was[n] = Hash(f); }
-        File.WriteAllText(Note, new JsonObject { ["from"] = from, ["dir"] = dir, ["name"] = name, ["was"] = was, ["key"] = OldSpot.Key(rom) }.ToJsonString()); Log($"given: {was.Count} files");
+        foreach (var f in take != null ? Of(from, name).Where(f => Path.GetExtension(f) == ".srm") : Of(from, name)) { var n = Path.GetFileName(f); if (take == null || put != null) File.Copy(f, Path.Combine(dir, put ?? n)); File.Copy(f, Path.Combine(given, n)); was[n] = Hash(f); }
+        File.WriteAllText(Note, new JsonObject { ["from"] = from, ["dir"] = dir, ["name"] = name, ["take"] = take, ["was"] = was, ["key"] = OldSpot.Key(rom) }.ToJsonString()); Log($"given: {was.Count} files");
     }
-    static List<string> News(string dir, string name) => Of(dir, name).Where(Counts).Where(f => Hash(f) != Hash(Path.Combine(dir, "given", Path.GetFileName(f))) && (File.Exists(Path.Combine(dir, "given", Path.GetFileName(f))) || !Blank(f))).ToList();
+    /// what the game saved: the file, and its name in the player's own folder
+    static List<(string f, string n)> News(JsonNode j)
+    {
+        string dir = (string)j["dir"]!, name = (string)j["name"]!; var all = (string?)j["take"] is { } take ? new[] { (f: Path.Combine(dir, take), n: name + ".srm") }.Where(x => File.Exists(x.f)) : Of(dir, name).Where(Counts).Select(f => (f, n: Path.GetFileName(f)));
+        return all.Where(x => { var g = Path.Combine(dir, "given", x.n); return File.Exists(g) ? !Same(x.f, g) : !Blank(x.f); }).ToList();
+    }
+    /// (another core can have written more after the save itself: it stays)
+    static bool Same(string f, string was) { byte[] a = File.ReadAllBytes(f), b = File.ReadAllBytes(was); return b.Length >= a.Length && b.AsSpan(0, a.Length).SequenceEqual(a); }
     /// a console makes an empty one at its first start
     static bool Blank(string f) { var b = File.ReadAllBytes(f); if (b.All(x => x == b[0])) return true; int head = 0; while (head + 16 <= b.Length && System.Text.Encoding.ASCII.GetString(b, head, 16) == "BackUpRam Format") head += 16; return head > 0 && b.AsSpan(head).IndexOfAnyExcept((byte)0) < 0; }
     static void Keep(string why)
     {
         try
         {
-            var j = JsonNode.Parse(File.ReadAllText(Note))!; var l = News((string)j["dir"]!, (string)j["name"]!);
-            if (l.Count > 0) { var d = Path.Combine(RoomPlay.Folder, "step-kept", $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}"); Directory.CreateDirectory(d); foreach (var f in l) File.Copy(f, Path.Combine(d, Path.GetFileName(f)), true); Log($"{why}: kept in {d}"); }
+            var j = JsonNode.Parse(File.ReadAllText(Note))!; var l = News(j);
+            if (l.Count > 0) { var d = Path.Combine(RoomPlay.Folder, "step-kept", $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}"); Directory.CreateDirectory(d); foreach (var x in l) File.Copy(x.f, Path.Combine(d, x.n), true); Log($"{why}: kept in {d}"); }
         }
         catch (System.Text.Json.JsonException e) { Log(e.Message); }
         File.Delete(Note);
@@ -246,12 +273,16 @@ public static class StepSave
         if (!File.Exists(Note)) return;
         try
         {
-            var j = JsonNode.Parse(File.ReadAllText(Note))!; string from = (string)j["from"]!, dir = (string)j["dir"]!, name = (string)j["name"]!; var l = News(dir, name);
+            var j = JsonNode.Parse(File.ReadAllText(Note))!; string from = (string)j["from"]!, given = Path.Combine((string)j["dir"]!, "given"); var l = News(j);
             // (played alone since: that save is the newer one, and stays)
-            if (l.Any(f => ((string?)j["was"]![Path.GetFileName(f)] ?? "") != Hash(Path.Combine(from, Path.GetFileName(f))))) { Keep("the game was saved again since"); return; }
+            if (l.Any(x => ((string?)j["was"]![x.n] ?? "") != Hash(Path.Combine(from, x.n)))) { Keep("the game was saved again since"); return; }
             Directory.CreateDirectory(from); var before = Path.Combine(RoomPlay.Folder, "step-before");
-            foreach (var f in l) { var to = Path.Combine(from, Path.GetFileName(f)); if (File.Exists(to)) { Directory.CreateDirectory(before); File.Copy(to, Path.Combine(before, Path.GetFileName(f)), true); } File.Copy(f, to + ".new", true); File.Move(to + ".new", to, true); }
-            if (l.Count > 0 && (string?)j["key"] is { } key) OldSpot.Saved(key); Log("back: " + (l.Count > 0 ? string.Join(", ", l.Select(Path.GetFileName)) : "nothing new")); File.Delete(Note);
+            foreach (var x in l)
+            {
+                var to = Path.Combine(from, x.n); var b = File.ReadAllBytes(x.f); var g = Path.Combine(given, x.n); if (File.Exists(g) && File.ReadAllBytes(g) is var o && o.Length > b.Length) b = b.Concat(o.Skip(b.Length)).ToArray();
+                if (File.Exists(to)) { Directory.CreateDirectory(before); File.Copy(to, Path.Combine(before, x.n), true); } File.WriteAllBytes(to + ".new", b); File.Move(to + ".new", to, true);
+            }
+            if (l.Count > 0 && (string?)j["key"] is { } key) OldSpot.Saved(key); Log("back: " + (l.Count > 0 ? string.Join(", ", l.Select(x => x.n)) : "nothing new")); File.Delete(Note);
         }
         catch (Exception e) { Log(e.Message); }
     }
