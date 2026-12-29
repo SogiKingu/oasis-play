@@ -180,8 +180,8 @@ public static class OnlinePage
         string sep = " · ", arcade = Tr("الأركيد", "Arcade"), invite = Tr("بدعوة صديق", "By inviting a friend"), code = Tr("بدعوة أو برمز", "An invite or a code"), local = Tr("ألعاب اللعب المحلي، بدعوة", "Local wireless games, by invite"), free = Tr("بحساب مجاني", "With a free account");
         return new (string names, string? screen, string? each, string? world)[]
         {
-            ("PlayStation 2", "", null, null), ("PlayStation 3", "", null, free), ("PSP", null, Tr("ألعاب Ad\u00a0Hoc، بدعوة", "Ad Hoc games, by invite"), Tr("36 لعبة، باسم تختاره", "36 games, with a name you pick")),
-            ("NES" + sep + "SNES", "", code, null), ("PlayStation 1" + sep + "Nintendo 64" + sep + "GameCube" + sep + "Wii", "", invite, null), ("Wii U", "", null, null), ("Switch" + sep + "Switch 2", "", local, null),
+            ("PlayStation 1", "", invite, null), ("PlayStation 2", "", null, null), ("PlayStation 3", "", null, free), ("PSP", null, Tr("ألعاب Ad\u00a0Hoc، بدعوة", "Ad Hoc games, by invite"), Tr("36 لعبة، باسم تختاره", "36 games, with a name you pick")),
+            ("NES" + sep + "SNES", "", code, null), ("Nintendo 64" + sep + "GameCube" + sep + "Wii", "", invite, null), ("Wii U", "", null, null), ("Switch" + sep + "Switch 2", "", local, null),
             ("Nintendo 3DS", null, local, null), ("Nintendo DS", null, Tr("وأنتم في نفس البيت", "When in the same home"), null),
             ("Genesis" + sep + "Master System" + sep + "Sega CD" + sep + "Sega 32X", "", code, null), ("Saturn", "", null, null), ("Dreamcast", "", null, Tr("ألعاب فيها أونلاين، بدون حساب", "Games with online, no account")), ("Xbox", "", Tr("ألعاب System\u00a0Link، بدعوة", "System Link games, by invite"), null), ("Xbox 360", "", null, null),
             (arcade + sep + "Atari 2600" + sep + "TurboGrafx-CD", "", code, null), ("Atari 7800" + sep + "MSX", "", null, null),
