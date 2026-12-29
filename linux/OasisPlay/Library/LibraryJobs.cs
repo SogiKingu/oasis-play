@@ -1,7 +1,7 @@
 // Oasis Play opens at once: oasis-play library --start (the desktop icon through StartGames.exe on Windows). The games are sharp and
 // playable from the first frame, with no card over them. What Start-Games.ps1 did before the games could be played now runs here,
 // after that frame, on threads of their own (the screen's thread never waits for them):
-//   the language, a play mode left on, the Arabic copies (one hidden PowerShell); a handheld's picture to the big screen; the
+//   a play mode left on; a handheld's picture to the big screen; the game lists and their language; the
 //   emulators' settings guard (Update-Emulators.ps1 -GuardOnly); "Who are you?" (Settings > Players, accounts on); Steam's guide button
 //   (steam-guide.ps1); ES-DE's leftovers (C#); a new Oasis Play downloaded, checked and unpacked for next time (Setup/SelfUpdate.cs, C#).
 //   The PowerShell ones run hidden (Setup/WinJobs.cs). Beside them: the newest saves (Setup/SaveSync.cs) and the emulators' new versions
@@ -16,9 +16,9 @@
 // its own saves, fetched first (seconds; offline it starts with this PC's and the card says so).
 // The game lists read again when a job changed them (a new language, the Arabic copies, another player's favourites), once nothing
 // is open over the games.
-// Linux: the same since 0.30 (LinuxJobsRun: Start.cs Steps, all C#; until then the games came up blurred and waited for them).
-// Tests: OASIS_START_FAKE=1 runs no script, each job waits as long as it took on the real PC instead (or only the jobs listed:
-// OASIS_START_FAKE=saves,who,steam,emulators,update); OASIS_TIMING=1 writes the marks (Timing.cs: "game: picked" .. "game: launcher
+// Linux: the same since 0.30, and since 0.34 the same list of steps in the same order (StartSteps.cs).
+// Tests: OASIS_START_FAKE=1 skips every step that has a name there (or only the ones listed: saves, who, chores, handheld, emulators, lists,
+// cheats, update, steam, bios, videos, covers); OASIS_TIMING=1 writes the marks (Timing.cs: "game: picked" .. "game: launcher
 // started" is the time from a pick to the game); OASIS_FAKE_SAC=on, OASIS_FAKE_UPDATE=<version> show their notice and line;
 // OASIS_RCLONE_CONF (Cloud.cs), OASIS_EMU_FAKE (EmuStage.cs), OASIS_PLAY_FAKE=<seconds> (a hidden wait instead of the game, LibraryWindow.Play);
 // OASIS_UPDATE_SOURCE=<folder> (a release without GitHub, SelfUpdate.cs), OASIS_UPDATE_TEST=now|close (Update now / close once it is ready).
@@ -151,20 +151,12 @@ public sealed partial class LibraryWindow
         bool who = false; try { who = Players.AccountsOn(); } catch { }
         if (who) blocking["who"] = Lang.Tr("اختار مين يلعب …", "Pick who is playing …");
         SacNotice(); NewsNotice(); PadCheckNotice(); NewSystemsNotice(); FindUpdate(); Players.RpcnMove();   // (before the saves go up)
-        if (OperatingSystem.IsWindows())
-        {
-            // the saves: the whole sync on a thread of its own (a game fetches its own first meanwhile: Setup/SaveSync.cs)
-            try { Setup.SaveSync.Begin(FakeJob("saves")); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
-            WholeSync();
-            new Thread(() => { try { WinJobsRun(who); } catch (Exception e) { Ui.Log("start jobs: " + e); } finally { blocking.Clear(); } }) { IsBackground = true, Name = "start jobs" }.Start();
-        }
-        else
-        {
-            blocking["drive"] = blocking["emu"] = Lang.Tr("جاري التجهيز …", "Getting ready …");
-            try { Setup.SaveSync.Begin(FakeJob("saves")); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
-            // (not cut in the middle when the window goes: it writes the emulators' settings; a second or two)
-            new Thread(() => { try { LinuxJobsRun(who); } catch (Exception e) { Ui.Log("start jobs: " + e); } finally { blocking.Clear(); } }) { IsBackground = false, Name = "start jobs" }.Start();
-        }
+        // a game picked at once waits for the settings guard, on Linux also for the saves' drive
+        blocking["emu"] = Checking; if (!OperatingSystem.IsWindows()) blocking["drive"] = Lang.Tr("جاري التجهيز …", "Getting ready …");
+        try { Setup.SaveSync.Begin(FakeJob("saves")); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
+        // the steps, the same list on both (StartSteps.cs). (Linux: not cut in the middle when the window goes, it writes the emulators'
+        // settings itself; on Windows the scripts it started go on)
+        new Thread(() => { try { StartRun(who); } catch (Exception e) { Ui.Log("start jobs: " + e); } finally { blocking.Clear(); } }) { IsBackground = OperatingSystem.IsWindows(), Name = "start jobs" }.Start();
     }
     void WholeSync() => new Thread(() =>
     {
@@ -174,32 +166,6 @@ public sealed partial class LibraryWindow
         if (Setup.SaveConflicts.TakeNotice() is { } cn) Notify(cn, ms: 15000);
         if (ListsStamp() != listsAtStart) Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); });   // (another player's lists came down)
     }) { IsBackground = true, Name = "saves" }.Start();
-    /// Linux: what Start.cs did before the games opened, in the order it had, but the saves beside it as on Windows
-    void LinuxJobsRun(bool who)
-    {
-        var sw = Stopwatch.StartNew(); var lists = ListsStamp(); bool synced = false; bool closed = false;
-        Dispatcher.UIThread.Post(() => Closed += (_, _) => closed = true);
-        void Read() { if (ListsStamp() == lists) return; lists = ListsStamp(); Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); }); }
-        try
-        {
-            OasisPlay.Start.Steps(s => { if (blocking.ContainsKey("drive")) blocking["drive"] = s; blocking["emu"] = s; }, DriveAsk,
-                () => closed ? "without" : driveAnswer, () => { synced = true; blocking.TryRemove("drive", out _); WholeSync(); }, () => blocking.TryRemove("emu", out _));
-        }
-        finally { blocking.TryRemove("drive", out _); blocking.TryRemove("emu", out _); if (!synced) WholeSync(); Thread.CurrentThread.IsBackground = true; }
-        Ui.Log($"start: settings and lists {sw.ElapsedMilliseconds} ms"); Read();
-        // who plays (accounts on): "Who are you?" in its own window over the games (after "What's new"), their favourites and last played after it
-        if (who)
-        {
-            try { newsShown?.WaitForExit(30 * 60000); } catch { }
-            while (running != null && !closed) Thread.Sleep(200);   // (the controller check from its notice: one window at a time)
-            var done = new ManualResetEventSlim();
-            Dispatcher.UIThread.Post(() => { Run(Lang.Tr("اختار مين يلعب …", "Pick who is playing …"), (Environment.ProcessPath!, new List<string> { "who" }), done.Set); if (running == null) done.Set(); });
-            done.Wait();
-        }
-        try { lock (Setup.GameList.Gate) Players.SwapLists(Players.ListsWanted()); } catch (Exception e) { Ui.Log("lists: " + e.Message); }   // their own favorites and last played
-        blocking.TryRemove("who", out _); Read();
-        OasisPlay.Start.After(); Timing.Mark("jobs: all done"); if (!FakeJob("bios")) MoreBios(); if (!FakeJob("videos")) OldVideos(); if (!FakeJob("covers")) OldCovers(); NewCovers(6);
-    }
     /// once: the wrong covers left from before 0.27.3 put right behind the games (Setup/OldCovers.cs); it waits while a game is played
     void OldCovers() => new Thread(() =>
     {
@@ -236,6 +202,7 @@ public sealed partial class LibraryWindow
                 do { Interlocked.Exchange(ref coversAsked, 1); if (!Wait()) return; n += Setup.NewCovers.Run(Ui.Log, Wait, () => { if ((DateTime.Now - shown).TotalSeconds > 6) Show(); }); }
                 while (Interlocked.CompareExchange(ref coversAsked, 0, 1) != 1);
                 if (n == 0 || closed) return;
+                try { lock (Setup.GameList.Gate) CoverWords(); } catch (Exception e) { Ui.Log("new covers: words: " + e.Message); }   // (a translated game's «مترجمة»: now, not at the next start)
                 Show(); var c = Lang.Num(n, "غلاف واحد", "غلافين", "أغلفة", "غلاف", "cover", "covers");
                 Notify(Lang.Tr($"نزّلنا {c} لألعاب ما كان لها غلاف", $"Downloaded {c} for games that had none"), ms: 6000);
             }
@@ -385,106 +352,12 @@ public sealed partial class LibraryWindow
         return s;
     }
 
-    // ---------------- Windows: what Start-Games.ps1 did, one after another (the order it had)
-    void WinJobsRun(bool who)
-    {
-        string root = Paths.Root, tools = Path.Combine(root, "Tools"), gl = Path.Combine(tools, "GameLauncher"), upd = Path.Combine(gl, "updater");
-        var fakeEnv = Environment.GetEnvironmentVariable("OASIS_START_FAKE") ?? "";
-        bool Fake(string job) => FakeJob(job);   // (tests: every job, or these: saves,who,chores,steam,emulators,lists,update,covers,bios)
-        bool fake = fakeEnv != "";
-        void Step(string name, Action a)
-        {
-            Timing.Mark("job: " + name); var sw = Stopwatch.StartNew();
-            try { a(); } catch (Exception e) { Ui.Log($"start: {name}: {e.Message}"); }
-            Ui.Log($"start: {name} {sw.ElapsedMilliseconds} ms{(fake ? " (test: OASIS_START_FAKE=" + fakeEnv + ")" : "")}"); Timing.Mark($"job: {name} done ({sw.ElapsedMilliseconds} ms)");
-        }
-        // a script to its end, hidden; the test: the time it took on the real PC instead (2026-12-15)
-        void Ps(string job, string script, int timeoutMs, int fakeMs, params string[] args) { if (Fake(job)) Thread.Sleep(fakeMs); else WinJobs.PsWait(script, timeoutMs, args); }
-        void Cmd(string job, string command, int timeoutMs, int fakeMs) { if (Fake(job)) Thread.Sleep(fakeMs); else WinJobs.PsCommand(command, timeoutMs, job); }
-        string Q(string s) => WinJobs.Q(s);
-        var lists = ListsStamp();
-
-        // a handheld with a TV plugged in and "play on the big screen" (Settings > Playing): the picture there (handheld.ps1). Before, this
-        // was done before the games opened; now they move there with it (Windows moves the windows of a screen turned off)
-        bool dock = false; try { dock = Handheld.Load().Dock == "screen" && Handheld.HasBattery(); } catch { }   // (a TV plugged in: handheld.ps1 checks)
-        if (dock) Step("big screen", () => Cmd("handheld", $". {Q(Path.Combine(gl, "handheld.ps1"))}; $hh = Get-HandheldState {Q(root)}; if ($hh.docked) {{ $r = Switch-ToBigScreen; Add-Content {Q(Path.Combine(upd, "handheld-log.txt"))} \"$(Get-Date -Format s)  big screen: $r\" }}", 30000, 0));
-        // the language (ES-DE's lists and the multiplayer list's name follow it), a play mode a launcher left on, the Arabic copies
-        bool playMode = File.Exists(Path.Combine(gl, "runtime", "play-mode-state.json"));
-        Step("language, play mode, Arabic copies", () => Cmd("chores",
-            $"try {{ . {Q(Path.Combine(gl, "language.ps1"))}; Set-EsdeLanguage {Q(root)} }} catch {{}}\n" +
-            (playMode ? $"try {{ . {Q(Path.Combine(gl, "play-mode.ps1"))}; Exit-PlayMode }} catch {{}}\n" : "") +
-            $"try {{ & {Q(Path.Combine(gl, "arabic-copies.ps1"))} | Out-Null }} catch {{}}", 120000, 1200));
-        Step("ES-DE leftovers", () => EsdeLeftovers(root, gl));
-        Step("dropped files", () => DroppedFiles(root, gl));
-        // (the newest saves: their own thread, StartJobs)
-        // the emulators' settings guard (Update-Emulators.ps1 -GuardOnly: a game waits for it, it rewrites their settings; a few seconds,
-        // before "Who are you?"); then their new versions on a thread of their own: checked and downloaded behind the games, each put in
-        // while it is closed (Setup/EmuStage.cs)
-        Step("emulators' settings", () => EmuGuard(upd, Fake("emulators")));
-        // new games in the folders: in the lists (Linux: Start.cs Steps). A quick look at the files; the lists are made only when they changed
-        if (!Fake("lists")) Step("game lists", () => { if (Setup.GameList.WinBuild()) Ui.Log("start: the games changed: the lists made again"); });
-        if (!Fake("emulators") || Environment.GetEnvironmentVariable("OASIS_EMU_FAKE") is { Length: > 0 })
-            new Thread(() => { Timing.Mark("job: emulator updates (behind the games)"); var sw = Stopwatch.StartNew(); Setup.EmuStage.Run(s => Notify(s, ms: 10000)); Timing.Mark($"job: emulator updates done ({sw.ElapsedMilliseconds} ms)"); }) { IsBackground = true, Name = "emulator updates" }.Start();
-        if (ListsStamp() != lists) { lists = ListsStamp(); Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); }); }
-        // who plays (accounts on): "Who are you?" in its own window over the games, their favourites and last played after it
-        Step("who", () =>
-        {
-            if (who) Dispatcher.UIThread.Post(() => { v.Busy = blocking.TryGetValue("who", out var s) ? s : null; v.InvalidateVisual(); });
-            try
-            {
-                if (who) { try { newsShown?.WaitForExit(30 * 60000); } catch { } AllowSetForegroundWindow(-1); }   // (after "What's new": not two windows over the games at once)
-                Cmd("who", $"$root = {Q(root)}; $gl = {Q(gl)}\n" + @"
-try { . (Join-Path $gl 'language.ps1') } catch {}
-. (Join-Path $gl 'players.ps1')
-$po = Get-Players $root
-if (Test-AccountsOn $po) {
-  $dll = Join-Path $gl 'bin\GameLauncher.Pads.dll'; $src = Join-Path $gl 'src'
-  if (-not (Test-Path $dll) -or ((Get-ChildItem $src -Filter *.cs | Measure-Object LastWriteTime -Maximum).Maximum -gt (Get-Item $dll).LastWriteTime)) {
-    New-Item -ItemType Directory -Force (Split-Path $dll) | Out-Null
-    Add-Type -Path (Join-Path $src 'Pads.cs'), (Join-Path $src 'Menu.cs'), (Join-Path $src 'MenuLooks.cs'), (Join-Path $src 'Fps.cs') -OutputAssembly $dll -OutputType Library -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml }
-  Add-Type -Path $dll
-  [GameLauncher.UiLang]::En = ($global:OasisLang -eq 'en')
-  [void][GameLauncher.Pads]::Init($gl)
-  do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild $po))
-  [GameLauncher.Pads]::Shutdown()
-}
-try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-AccountsOn $po) { [string]$po.current } else { 'main' })) } catch {}", 60 * 60000, 0);
-            }
-            finally { blocking.TryRemove("who", out _); if (who) Dispatcher.UIThread.Post(() => { v.Busy = null; v.InvalidateVisual(); Front(); }); }
-        });
-        if (ListsStamp() != lists) { lists = ListsStamp(); Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); }); }
-        // Steam: the PlayStation / Xbox button no longer opens Steam over a game (once per Steam user; a running Steam closes and opens again)
-        Step("steam guide", () =>
-        {
-            var sg = Path.Combine(tools, "steam-guide.ps1"); bool steam = false;
-            try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam"); steam = k?.GetValue("SteamPath") is string sp && sp != ""; } catch { }
-            if (steam && File.Exists(sg)) Ps("steam", sg, 120000, 700);
-        });
-        // a new Oasis Play: downloaded, checked and unpacked behind the games (once a day, SelfUpdate.Check, on a low-priority thread of its
-        // own); once it is ready, the top bar's line. It goes in when the games close or open next, or now from the line's card
-        if (!Fake("update") || Environment.GetEnvironmentVariable("OASIS_UPDATE_SOURCE") is { Length: > 0 })
-            new Thread(() =>
-            {
-                Timing.Mark("job: Oasis Play update (behind the games)"); var sw = Stopwatch.StartNew();
-                var (st, ver) = ("failed", "");
-                try { (st, ver) = Setup.SelfUpdate.Check(); } catch (Exception e) { Ui.Log("start: Oasis Play update: " + e.Message); }
-                Ui.Log($"start: Oasis Play update: {st} {ver} ({sw.ElapsedMilliseconds} ms)"); Timing.Mark($"job: Oasis Play update {st} {ver} ({sw.ElapsedMilliseconds} ms)");
-                if (st == "ready" && updateFound?.ready != true) FindUpdate();
-                // (a test: OASIS_UPDATE_TEST=now presses "Update now" once it is ready, =close closes the games: it goes in on the close)
-                if (st == "ready" && Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") is "now" or "close")
-                    Dispatcher.UIThread.Post(() => { if (Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") == "now") UpdateNow(); else Close(); });
-            }) { IsBackground = true, Name = "Oasis Play update", Priority = ThreadPriority.BelowNormal }.Start();
-        Timing.Mark("jobs: all done"); if (!Fake("bios")) MoreBios(); if (!Fake("videos")) OldVideos(); if (!Fake("covers")) OldCovers(); NewCovers(6);
-    }
-
     /// Update-Emulators.ps1 -GuardOnly, hidden: every game waits while it rewrites the emulators' settings (its status line says what)
-    void EmuGuard(string upd, bool fake)
+    void EmuGuard(string upd)
     {
-        string Guard = Lang.Tr("جاري تجهيز الإعدادات …", "Checking the settings …");
-        if (fake) { blocking["emu"] = Guard; Thread.Sleep(1000); blocking.TryRemove("emu", out _); return; }
         var status = Path.Combine(upd, "status.txt");
         try { File.WriteAllText(status, ""); } catch { }
-        blocking["emu"] = Guard;   // (its first step, before the script has written a word)
+        blocking["emu"] = Checking;   // (its first step, before the script has written a word)
         lock (Setup.SaveJob.Gate)   // (one at a time with a save from Settings)
         try
         {

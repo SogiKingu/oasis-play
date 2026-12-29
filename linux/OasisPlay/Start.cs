@@ -1,5 +1,5 @@
 // "Oasis Play" (oasis-play play): a downloaded update goes in, then the games at once (oasis-play library --start, in its own process: it
-// draws with the graphics card, Program.Main; ES-DE is no longer opened), and what the start has to do behind them (Steps, After), as on
+// draws with the graphics card, Program.Main; ES-DE is no longer opened). What the start does behind them: Library/StartSteps.cs, as on
 // Windows. Until 0.29 the games came up blurred on Linux and waited for all of it (up to a minute with a slow cloud).
 using System.Diagnostics;
 using Avalonia;
@@ -59,44 +59,9 @@ public static class Start
         return false;
     }
 
-    /// what Oasis Play does as it opens, behind the games (the browser's own thread: Library/LibraryJobs.cs LinuxJobsRun), up to "Who are you?".
-    /// say: what a game picked meanwhile waits for; drive: the question about the saves' drive (n: how many times it was asked), its answer,
-    /// null while there is none; saves: the saves may come now, on a thread of their own (their drive is there, or was answered);
-    /// ready: the settings are in, a game may start (the lists are made beside it)
-    public static void Steps(Action<string> say, Action<int> askDrive, Func<string?> driveAnswer, Action saves, Action ready)
-    {
-        try { Setup.EmuUpdate.Install(); } catch (Exception e) { Ui.Log("emulators: " + e.Message); }   // new emulator versions downloaded last time
-        Setup.AppIcons.Refresh(Paths.Root);   // (an update with new icons)
-        PlayMode.Exit();   // left on by a launcher stopped halfway: back now, no game runs yet
-        Desktop.StopScreen();   // (and its "the game on Oasis Play's screen" in KWin)
-        // the drive the saves are on is not connected: asked, before the saves come, the settings guard and the games make new saves
-        try { AskDrive(say, askDrive, driveAnswer); } catch (Exception e) { Ui.Log("saves drive: " + e.Message); }
-        saves();
-        say(Tr("جاري تجهيز الإعدادات …", "Checking the settings …"));
-        lock (Setup.SaveJob.Gate) Guard.Run();   // (one at a time with a save from Settings)
-        try { Ui.Log(Setup.SteamShortcut.GuideOff()); } catch (Exception e) { Ui.Log("steam guide: " + e.Message); }   // the PlayStation / Xbox button no longer opens Steam over a game
-        ready();
-        lock (Setup.GameList.Gate)
-        {
-            try { Setup.GameList.Build(Ui.Log); } catch (Exception e) { Ui.Log("game lists: " + e.Message); }   // new games: in the list with clean names
-            try { Setup.Media.Copies(); } catch (Exception e) { Ui.Log("copies: " + e.Message); }   // new translated / modded copies: hidden (the launcher asks which version)
-            try { Setup.GameList.Labels(Ui.Log); } catch (Exception e) { Ui.Log("labels: " + e.Message); }   // and the game's cover says "مترجمة" / "معدّلة"
-            try { Setup.GameList.EsLanguage(); } catch (Exception e) { Ui.Log("language: " + e.Message); }   // ES-DE in this PC's language (changed in Settings)
-            Players.SyncTile();   // and the "Switch player" tile in ES-DE while accounts are on
-        }
-    }
-    /// what no game waits for: the games screen's look (when it was not in the update's package), the cheats, a new Oasis Play, new emulators
-    public static void After()
-    {
-        if (Setup.SelfUpdate.ThemeOld()) try { Setup.SelfUpdate.Theme(); } catch (Exception e) { Ui.Log("theme: " + e.Message); }
-        RemoveEsdeThemes();
-        // cheats: a new game gets its cheat list, and once a week the newest lists from each emulator's source (in the background, like Windows)
-        // (--no-saves: the browser's own sync takes them up, Setup/SaveSync.cs)
-        try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "cheats", "--auto", "--no-saves" } }); } catch (Exception e) { Ui.Log("cheats: " + e.Message); }
-    }
     /// "your saves are on a drive that isn't connected" on the card over the games (LibraryStarting.cs DriveCard): it waits for the player, or
     /// for the drive itself
-    static void AskDrive(Action<string> say, Action<int> ask, Func<string?> answer)
+    public static void AskDrive(Action<string> say, Action<int> ask, Func<string?> answer)
     {
         Setup.SaveDrive.Run(Ui.Log);
         if (!Setup.SaveConflicts.TakeAway() || !Setup.SaveDrive.StillAway()) return;
@@ -115,7 +80,7 @@ public static class Start
     /// ES-DE's look (0.23.1): its theme folder is not used any more, the game browser has its pictures in Tools/esde-theme. Ours
     /// (linear-plus-es-de) is removed, a theme the person added goes to Backup/ES-DE themes; the rest of ES-DE/ES-DE stays.
     /// Only once the browser's own pictures are there (SelfUpdate.Theme just above).
-    static void RemoveEsdeThemes()
+    public static void RemoveEsdeThemes()
     {
         // a themes folder next to ES-DE's program (ES-DE/themes, if a player put one there): to Backup as it is
         var prog = Path.Combine(Paths.Root, "ES-DE", "themes");

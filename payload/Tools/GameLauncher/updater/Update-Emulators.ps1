@@ -875,9 +875,7 @@ try {
       try { & (Join-Path $root 'Tools\GameLauncher\build-esde.ps1') -IfChanged | Out-Null } catch { Log "guard: game lists: $($_.Exception.Message)" }
       if ($(try { [IO.File]::ReadAllText($gs) } catch { '' }) -ne $before) { Log 'guard: game lists made again (language or game descriptions changed)' }
     }
-    # cheats: a new game gets its cheat list, and once a week the newest lists from each emulator's source (in the background)
-    $uc = Join-Path $root 'Tools\GameLauncher\cheats\Update-Cheats.ps1'
-    if (Test-Path $uc) { Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$uc`"", '-Auto', '-Root', "`"$($root.TrimEnd('\'))`"" -WindowStyle Hidden }
+    # (the cheats of new games, and the newest lists once a week: the games' start, StartSteps.cs)
   }
   else { $later = $true }   # (an emulator is open: its settings are left alone)
   if ($GuardOnly) { Status (L 'جاهز' 'Ready'); if ($later) { exit 3 }; return }   # (Settings' save looks at the exit code: SaveJob.cs)

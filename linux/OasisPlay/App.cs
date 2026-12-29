@@ -333,7 +333,7 @@ public static class Program
             Handheld.BeforeGames();   // a handheld with a screen or TV plugged in: the picture there (before the start screen, "Who are you?" and the games); the games' text larger on the device's own screen (Settings > Playing)
             // the games screen's look of this version, when the update's package had it (pictures of new tiles): a copy, before the games read it
             if (Setup.SelfUpdate.ThemeHere) try { Setup.SelfUpdate.Theme(); } catch (Exception e) { Ui.Log("theme: " + e.Message); }
-            // the rest behind the games (Start.Steps): the saves, the settings guard, the game lists, "Who are you?"
+            // the rest behind the games (Library/StartSteps.cs): the saves, the settings guard, the game lists, "Who are you?"
             if (!args.Contains("--shot")) { Start.Browser(args); return 0; }
         }
         // the "Settings" tile in ES-DE (Players.SyncSettingsTile): the helper on its own (ES-DE closes, Settings, then the games again), this ends now

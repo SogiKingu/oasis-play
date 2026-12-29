@@ -759,7 +759,12 @@ public static class GameList
     public static bool EsDeOpen() => OperatingSystem.IsWindows() ? System.Diagnostics.Process.GetProcessesByName("ES-DE").Length > 0 : Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
 
     // ================= "مترجمة" / "معدّلة" on the cover of a game with a translated / modded copy (the originals kept in Backup/arabic-covers)
-    public static void Labels(Action<string>? log = null)
+    /// Windows and Linux (the setup on Windows: arabic-copies.ps1, the same pictures and notes); the covers it made
+    public static List<string> Labels(Action<string>? log = null)
+    {
+        var made = new List<string>(); lock (CoverFix.Gate) LabelsNow(log, made); return made;   // (one at a time changes a game's pictures)
+    }
+    static void LabelsNow(Action<string>? log, List<string> made)
     {
         var bkRoot = Path.Combine(Paths.Root, "Backup", "arabic-covers");
         foreach (var s in Systems())
@@ -788,14 +793,16 @@ public static class GameList
                 {
                     var f = Path.Combine(media, k, b + ".png"); var o = Path.Combine(bk, k, b + ".png"); if (!File.Exists(o)) continue;
                     var a = Path.Combine(media, k, b + " - AR.png");
-                    File.Copy(own && File.Exists(a) ? a : o, f, true);
+                    Again(() => File.Copy(own && File.Exists(a) ? a : o, f, true));
                 }
-                if (label != "") try { AddLabel(cover, label); } catch (Exception x) { log?.Invoke($"label {b}: {x.Message}"); }
-                Directory.CreateDirectory(Path.Combine(bk, "state")); File.WriteAllText(stampFile, stamp);
+                if (label != "") try { AddLabel(cover, label); } catch (Exception x) { log?.Invoke($"label {b}: {x.Message}"); continue; }   // (not noted as made: again next time)
+                Directory.CreateDirectory(Path.Combine(bk, "state")); File.WriteAllText(stampFile, stamp); made.Add(cover);
                 log?.Invoke($"cover: {b} ({(own ? "own Arabic cover" : "original")} + label)");
             }
         }
     }
+    /// a picture written while the games window may be reading it just then (Windows refuses that): tried again for 3 seconds
+    static void Again(Action write) { for (int i = 0; ; i++) try { write(); return; } catch (IOException) when (i < 30) { Thread.Sleep(100); } }
     static bool Same(string a, string b) { try { var x = new FileInfo(a); var y = new FileInfo(b); return x.Length == y.Length && File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b)); } catch { return false; } }
 
     static byte[]? fontBytes;
@@ -831,6 +838,6 @@ public static class GameList
         finally { pin.Free(); }
         canvas.Flush();
         using var img = SkiaSharp.SKImage.FromBitmap(bmp); using var data = img.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-        using var fs = File.Create(file); data.SaveTo(fs);
+        Again(() => { using var fs = File.Create(file); data.SaveTo(fs); });
     }
 }

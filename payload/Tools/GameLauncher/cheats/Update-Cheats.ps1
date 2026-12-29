@@ -6,7 +6,7 @@
        Cemu       the community graphic packs (the same as Cemu's "Download community graphic packs")
      DuckStation and PCSX2 lists come inside the emulators and are updated with them.
   2. Scans the games (game-files.ps1) and builds the in-game cheat lists (Build-CheatMenus.ps1).
-  -Auto (the settings guard, at every start): does nothing unless the games changed or a week passed since the last download.
+  -Auto (Oasis Play's start, StartSteps.cs): does nothing unless the games changed or a week passed since the last download.
   Progress: Tools\cheats-update-status.txt ("English|Arabic"), log: Tools\cheats-update-log.txt
 #>
 param([switch]$Online, [switch]$Auto, [string[]]$Sources = @('retroarch', 'dolphin', 'rpcs3', 'cemu', 'pcsx2', 'switch'), [string]$Root = (Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent))

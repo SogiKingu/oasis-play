@@ -240,7 +240,7 @@ while (-not $up.HasExited) { Start-Sleep -Milliseconds 700; try { $u = [IO.File]
 [IO.File]::WriteAllText($StatusFile, $script:stepNow, $utf8)   # (its line goes)
 Get-Content (Join-Path $tools 'GameLauncher\updater\update-log.txt') -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { Log "   $_" }
 # cheats and patches from each emulator's source (RetroArch cheats, Dolphin codes, RPCS3 patches, Cemu packs), then the in-game cheat lists
-# (Settings: not waited for. The games' start brings a new game its list and the newest lists once a week by itself (Update-Emulators,
+# (Settings: not waited for. The games' start brings a new game its list and the newest lists once a week by itself (StartSteps.cs,
 #  Update-Cheats -Auto); here it took minutes on every save, 0.24.1. So it only starts, in the background)
 if ($Modify) { Start-Process powershell -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $tools 'GameLauncher\cheats\Update-Cheats.ps1')`"", '-Auto', '-Root', "`"$($Root.TrimEnd('\'))`"" -WindowStyle Hidden; Log '   cheats: updated in the background' } else {
 Step 5 'Downloading cheats and patches' 'تنزيل أكواد الغش والباتشات'

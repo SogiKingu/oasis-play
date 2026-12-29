@@ -4,7 +4,7 @@
 #     copy by its own name, "Game (Japan) (T-En by ...)" (regions.ps1): that one stays in the list
 #   - if the AR copy has its own cover (different picture): that cover, screenshot and title screen are shown, with the label
 # Originals are kept in Backup\arabic-covers (once); the cover is made again when the versions change.
-# Runs in the install (Install-Steps.ps1) and behind the games at each start (LibraryJobs.cs); Linux: Setup/Media.cs Copies, GameList.Labels.
+# Runs in the install (Install-Steps.ps1). At each start, and on Linux: GameList.Labels (the same pictures and notes; change both).
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $es = Join-Path $root 'ES-DE\ES-DE'

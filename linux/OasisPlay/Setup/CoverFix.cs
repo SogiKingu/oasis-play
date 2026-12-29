@@ -168,8 +168,8 @@ public static class CoverFix
             if (inMp) { Directory.CreateDirectory(mm); try { File.Copy(dest, Path.Combine(mm, mp + Path.GetExtension(dest)), true); } catch { } }
             if (labelled) { Directory.CreateDirectory(Path.GetDirectoryName(orig)!); File.Copy(dest, orig, true); }   // (the label goes on the new one: below)
         }
-        // a translated / modded copy's label is made again on the new cover (now on Linux; Windows at the next start, arabic-copies.ps1)
-        if (sub == "") try { var st = Path.Combine(arabic, "state", b + ".txt"); if (File.Exists(st)) { File.Delete(st); if (!OperatingSystem.IsWindows()) GameList.Labels(Ui.Log); } } catch (Exception x) { Ui.Log("cover fix: label: " + x.Message); }
+        // a translated / modded copy's label is made again on the new cover at once
+        if (sub == "") try { var st = Path.Combine(arabic, "state", b + ".txt"); if (File.Exists(st)) { File.Delete(st); GameList.Labels(Ui.Log); } } catch (Exception x) { Ui.Log("cover fix: label: " + x.Message); }
         Ui.Log($"cover fix: {sys}/{rel}: {(any ? "the old pictures are in " + bk : "no old pictures")}");
         return any ? bk : null;
     }
