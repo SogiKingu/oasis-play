@@ -146,7 +146,7 @@ public static class Shrink
         {
             if (ext == ".cue") return Cue(New(How.Cd, stem + ".chd", f), files); if (ext == ".gdi") return Gdi(New(How.Cd, stem + ".chd", f));
             if (ext == ".cdi") { if (CdiDisc.Tracks(f) is not { } t) return null; var c = New(How.Cd, stem + ".chd", f); c.Cdi = t; c.Parts = t.Select(x => (f, x.At, x.Frames * x.Sector)).ToList(); return c; }
-            if (ext is not (".iso" or ".bin" or ".img")) return null; long len = new FileInfo(f).Length; if (len < 1 << 20) return null;
+            if (ext is not (".iso" or ".bin" or ".img") || Named(f)) return null; long len = new FileInfo(f).Length; if (len < 1 << 20) return null;
             // (a CD's file: whole sectors with their marks, or their 2048 bytes; the sound of a disc is in other files beside it, or lost)
             if (s.Name == "segacd" && files.Any(x => x != f && Path.GetDirectoryName(x) == Path.GetDirectoryName(f)) | Directory.EnumerateFiles(Path.GetDirectoryName(f)!).Any(x => Path.GetExtension(x).ToLowerInvariant() is ".wav" or ".mp3" or ".ogg" or ".flac")) return null;
             var h = new byte[16]; using (var r = System.IO.File.OpenRead(f)) r.ReadExactly(h); bool raw = h[0] == 0 && h[11] == 0 && h.AsSpan(1, 10).IndexOfAnyExcept((byte)0xFF) < 0;
@@ -172,6 +172,14 @@ public static class Shrink
         return null;
     }
     static bool Nkit(string f) { using var r = System.IO.File.OpenRead(f); var b = new byte[4]; r.Position = 0x200; return r.Read(b, 0, 4) == 4 && Encoding.ASCII.GetString(b) == "NKIT"; }
+    /// a sheet beside it (.cue, .gdi, .ccd, .mds) says it is a part of its disc, by its words or its name: never a game of its own. Asked again here, whatever the
+    /// lists say (GameList.DiscParts): packed alone, the disc would lose its other tracks and the sheet its file
+    static bool Named(string f)
+    {
+        string name = Path.GetFileName(f), stem = Path.GetFileNameWithoutExtension(f);
+        return Directory.EnumerateFiles(Path.GetDirectoryName(f)!).Any(x => Path.GetExtension(x).ToLowerInvariant() is ".cue" or ".gdi" or ".ccd" or ".mds" && (Path.GetFileNameWithoutExtension(x).Equals(stem, StringComparison.OrdinalIgnoreCase)
+            || Path.GetExtension(x).ToLowerInvariant() is ".cue" or ".gdi" && System.IO.File.ReadAllText(x).Contains(name, StringComparison.OrdinalIgnoreCase)));
+    }
     /// a .cue whose files are all here and belong to it alone
     static Item? Cue(Item it, List<string> files)
     {

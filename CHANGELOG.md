@@ -15,6 +15,7 @@
 - ألعاب PlayStation 1 تلعبونها كل واحد من جهازه، بدعوة من «العب مع صاحبك». والحفظ حفظ اللي دعا
 - ألعاب Xbox الأصلي اللي فيها System Link تلعبونها كل واحد من جهازه، لين أربعة أجهزة، بدعوة
 - أونلاين PSP رجع في 36 لعبة، مثل Syphon Filter: Dark Mirror و FIFA و Need for Speed، تلعبها مع ناس من كل مكان. اختر اسمك من الإعدادات، صفحة الأونلاين، وبعدها لما تفتح اللعبة نسألك: عادي أو أونلاين؟
+- صغّر ألعابك، من الإعدادات، صفحة «الألعاب والمكتبة»: نفس اللعبة بحجم أقل، ونقارنها بالأصل كاملة قبل ما نحذف القديمة
 - الألعاب المترجمة، لكل الأجهزة: حط في اسم الملف ‎(T-En)‎ إذا مترجمة للإنجليزي أو ‎(T-Ar)‎ للعربي، والبرنامج يعرفها: يكتب جنبها إنها مترجمة، ويجيب غلاف اللعبة الأصلية ومعلوماتها. والشرح في الإعدادات، صفحة «الألعاب والمكتبة»
 
 **🔧 تحسينات**
@@ -49,6 +50,7 @@ For **Windows** and **Linux**.
 - PlayStation 1 games can be played each on their own PC, by an invite from "Play with a friend". The save is that of the one who invites
 - Original Xbox games with System Link can be played each on their own PC, up to four PCs, by invite
 - PSP online is back for 36 games, such as Syphon Filter: Dark Mirror, FIFA and Need for Speed, with people anywhere. Pick your name in Settings, on the Online page; then opening one of these games asks: normally or online?
+- Make your games smaller, in Settings, "Games and library": the same game in less space, compared with the original from start to end before the old file goes
 - Translated games, on every system: put (T-En) in the file's name for a game translated to English, or (T-Ar) for Arabic, and the program knows it: it says the game is translated, and gets the original game's cover and information. It is explained in Settings, on the "Games and library" page
 
 **🔧 Improvements**

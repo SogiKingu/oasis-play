@@ -18,13 +18,15 @@ if ($Windows) {
   $gl = "$Windows/payload/Tools/GameLauncher"
   Need "$Windows/payload/Tools/Themes" $themes 'Windows, theme pictures and logos'
   Need "$gl/esde-theme" $shared 'Windows, system facts and shared pictures'
-  foreach ($d in 'icons', 'fonts', 'templates', 'cheats', 'updater') { Need "$gl/$d" (Rel "payload/Tools/GameLauncher/$d" '.') "Windows, $d" }
+  foreach ($d in 'icons', 'fonts', 'templates', 'cheats', 'updater', 'smaller') { Need "$gl/$d" (Rel "payload/Tools/GameLauncher/$d" '.') "Windows, $d" }
   Need $gl (@(Get-ChildItem "$repo/data/descriptions/*.json" | ForEach-Object { "descriptions/$($_.Name)" }) + 'oasis-play.exe', 'GameLauncher.exe', 'StartGames.exe', 'whats-new.md', 'SDL3.dll', 'SDL2.dll', 'src/Menu.cs', 'src/MenuLooks.cs', 'src/Pads.cs') 'Windows, programs and descriptions'
   Need "$Windows/payload/Emulators" (Rel 'payload/Emulators' '.') 'Windows, emulator files'
-  Need $Windows 'Setup.exe', 'version.txt', 'installer/catalog.json' 'Windows, setup'
+  Need $Windows 'Setup.exe', 'version.txt', 'installer/catalog.json', 'payload/Tools/LICENSE' 'Windows, setup'
+  # the licences that go on the PC are this version's (0.33.0 went out with older ones)
+  if ([IO.File]::ReadAllText("$Windows/payload/Tools/THIRD-PARTY-NOTICES.md").Replace("`r", '') -ne [IO.File]::ReadAllText("$repo/THIRD-PARTY-NOTICES.md").Replace("`r", '')) { $bad.Add('Windows: payload/Tools/THIRD-PARTY-NOTICES.md is not this version''s') }
 }
 if ($Linux) {
-  Need $Linux 'oasis-play', 'libSDL3.so.0', 'CHANGELOG.md' 'Linux, program'
+  Need $Linux 'oasis-play', 'libSDL3.so.0', 'CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md' 'Linux, program'
   Need "$Linux/esde-theme" $shared 'Linux, system facts and shared pictures'
   Need "$Linux/payload/ES-DE" (Rel 'payload/ES-DE' '.') 'Linux, systems and settings'
   $t = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes((Resolve-Path "$Linux/oasis-play").Path)).Replace('\', '/')   # (built on Windows: the folders inside a resource's name with backslashes)

@@ -73,6 +73,7 @@ jobs:
           Copy-Item built\Setup.exe $name
           Copy-Item built\StartGames.exe, built\GameLauncher.exe, built\oasis-play.exe "$name\payload\Tools\GameLauncher" -Force   # (oasis-play.exe: the game browser the icon opens)
           Get-ChildItem built\*.exe | ForEach-Object { "$($_.Name): $((Get-AuthenticodeSignature $_.FullName).Status)" }
+          Copy-Item LICENSE, THIRD-PARTY-NOTICES.md "$name\payload\Tools" -Force   # the licences that go on the PC: this version's (the copy in payload\ had stayed at an older one)
           Set-Content "$name\version.txt" $ver -Encoding ascii   # the setup keeps it as Tools\oasis-version.txt; the self-updater compares it with new releases
           Copy-Item CHANGELOG.md "$name\payload\Tools\GameLauncher\whats-new.md" -Force   # the "What's new" screen after an update reads this release's CHANGELOG (it had stayed at 0.8)
           # only what a PC uses: the sources of the programs built above stay in the repository (Menu.cs and the rest of src are read on the PC: they stay)
@@ -106,7 +107,7 @@ jobs:
           # with the games screen's look of this version (esde-theme): a Linux PC that updated itself takes it once (SelfUpdate.Theme)
           # and the shared files the Linux setup uses (Installer.Payload: ES-DE's systems and settings), so it does not download the Windows zip
           # (the desert's pictures, the consoles' logos, the icons and Steam's pictures are inside the program). 7-Zip's strongest gzip where there is one: smaller, any tar opens it
-          tar -cf op.tar -C out oasis-play libSDL3.so.0 CHANGELOG.md -C "$GITHUB_WORKSPACE/payload/Tools/GameLauncher" esde-theme -C "$GITHUB_WORKSPACE" payload/ES-DE/ES-DE
+          tar -cf op.tar -C out oasis-play libSDL3.so.0 CHANGELOG.md -C "$GITHUB_WORKSPACE/payload/Tools/GameLauncher" esde-theme -C "$GITHUB_WORKSPACE" payload/ES-DE/ES-DE LICENSE THIRD-PARTY-NOTICES.md
           f="OasisPlay-Linux-$ver.tar.gz"
           if command -v 7z >/dev/null; then 7z a -tgzip -mx=9 -bso0 -bsp0 "$f" op.tar; else gzip -9 -c op.tar > "$f"; fi
           gzip -t "$f"

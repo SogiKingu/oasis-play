@@ -190,7 +190,7 @@ public static class GameList
         var parts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in files.Where(f => Path.GetExtension(f).ToLowerInvariant() is ".cue" or ".ccd" or ".mds"))
         {
-            var dir = Path.GetDirectoryName(c)!; var b = Path.Combine(dir, Path.GetFileNameWithoutExtension(c)); bool cue = c.EndsWith(".cue", StringComparison.OrdinalIgnoreCase);
+            var dir = c[..Math.Max(0, c.LastIndexOfAny(new[] { '/', Path.DirectorySeparatorChar }))]; var b = Path.Combine(dir, Path.GetFileNameWithoutExtension(c)); bool cue = c.EndsWith(".cue", StringComparison.OrdinalIgnoreCase);
             if (cue) try { foreach (Match m in Regex.Matches(File.ReadAllText(c), @"^\s*FILE\s+""([^""]+)""", RegexOptions.Multiline | I)) parts.Add(Path.Combine(dir, m.Groups[1].Value.Split('\\', '/')[^1])); } catch (Exception e) { Ui.Log("disc: " + e.Message); }
             foreach (var x in new[] { ".bin", ".img", ".iso" }.Concat(cue ? new[] { ".ccd", ".mds" } : Array.Empty<string>())) parts.Add(b + x);
         }
