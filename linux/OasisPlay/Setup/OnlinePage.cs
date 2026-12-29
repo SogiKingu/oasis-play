@@ -175,9 +175,9 @@ public static class OnlinePage
             ("PlayStation 1" + sep + "PlayStation 2", "", null, null), ("PlayStation 3", "", null, free), ("PSP", null, Tr("ألعاب Ad\u00a0Hoc، بدعوة", "Ad Hoc games, by invite"), null),
             ("NES" + sep + "SNES", "", code, null), ("Nintendo 64" + sep + "GameCube" + sep + "Wii", "", invite, null), ("Wii U", "", null, null), ("Switch" + sep + "Switch 2", "", local, null),
             ("Nintendo 3DS", null, local, null), ("Nintendo DS", null, Tr("وأنتم في نفس البيت", "When in the same home"), null),
-            ("Genesis" + sep + "Master System" + sep + "Sega CD" + sep + "Sega 32X", "", code, null), ("Saturn" + sep + "Dreamcast", "", null, null),
-            (arcade + sep + "Atari 2600" + sep + "Atari 7800" + sep + "MSX", "", null, null),
-            ("Game Boy" + sep + "Game Boy Color" + sep + "Game Boy Advance" + sep + "Game Gear", null, null, null),
+            ("Genesis" + sep + "Master System" + sep + "Sega CD" + sep + "Sega 32X", "", code, null), ("Saturn" + sep + "Dreamcast", "", null, null), ("Xbox" + sep + "Xbox 360", "", null, null),
+            (arcade + sep + "Atari 2600" + sep + "Atari 7800" + sep + "MSX" + sep + "TurboGrafx-CD", "", null, null),
+            ("PS Vita" + sep + "Game Boy" + sep + "Game Boy Color" + sep + "Game Boy Advance" + sep + "Game Gear", null, null, null),
         };
     }
     /// the systems, one line for those that play the same ways: a tick (and what it needs, in two or three words) or nothing
@@ -247,7 +247,7 @@ public static class OnlinePage
             show.Children.Add(at > 0 ? g : Note(Tr("شاشته للاعب واحد، فما فيه لعب مع صاحبك.", "Its screen is for one player: no playing with a friend.")));
         }
         SettingsView.KPills(sp, Tr("اختر الجهاز وشف كيف تلعبون عليه:", "Pick a system to see how you play on it:"), all.Select(x => (x.n, x.n)).ToArray(), "PlayStation 3", Show); Show("PlayStation 3"); sp.Children.Add(show);
-        // (made on the first press: thirteen lines nobody may ask for)
+        // (made on the first press: fourteen lines nobody may ask for)
         Control? table = null; Border chip = null!; string Word() => table is { IsVisible: true } ? Tr("اخفِ الجدول", "Hide the table") : Tr("كل الأجهزة في جدول", "Every system in a table");
         chip = SettingsView.KChip(0xf03a, Word(), () => { if (table == null) { table = Table(); sp.Children.Add(table); } else table.IsVisible = !table.IsVisible; SettingsView.ChipText(chip).Text = Word(); });
         chip.HorizontalAlignment = HorizontalAlignment.Left; chip.Margin = new Thickness(0, 14, 0, 0); sp.Children.Add(chip); return sp;
