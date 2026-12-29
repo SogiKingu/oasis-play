@@ -66,9 +66,11 @@ foreach ($s in $sys.systemList.system) {
     $media = Join-Path $es "downloaded_media\$($s.name)"; $cover = Join-Path $media "covers\$base.png"
     $bk = Join-Path $bkRoot $s.name; $orig = Join-Path $bk "covers\$base.png"
     if (-not (Test-Path -LiteralPath $orig)) {   # first time: keep the original media
-      if (-not (Test-Path -LiteralPath $cover)) { continue }
+      # (the cover may be a .jpg: kept as it is under the one name all look for, .png; every reader goes by what is in the file)
+      $first = @('png', 'jpg' | ForEach-Object { Join-Path $media "covers\$base.$_" } | Where-Object { Test-Path -LiteralPath $_ })[0]
+      if (-not $first) { continue }
       foreach ($k in 'covers', 'screenshots', 'titlescreens') {
-        $f = Join-Path $media "$k\$base.png"; if (-not (Test-Path -LiteralPath $f)) { continue }
+        $f = if ($k -eq 'covers') { $first } else { Join-Path $media "$k\$base.png" }; if (-not (Test-Path -LiteralPath $f)) { continue }
         New-Item -ItemType Directory -Force (Join-Path $bk $k) | Out-Null; [IO.File]::Copy($f, (Join-Path $bk "$k\$base.png"), $true)
       }
     }
@@ -85,6 +87,9 @@ foreach ($s in $sys.systemList.system) {
       if ($own -and (Test-Path -LiteralPath $a)) { [IO.File]::Copy($a, $f, $true) } else { [IO.File]::Copy($o, $f, $true) }
     }
     if ($label) { $src = Join-Path $env:TEMP "cover-$([guid]::NewGuid()).png"; [IO.File]::Copy($cover, $src, $true); Add-Label $src $cover $label; Remove-Item -LiteralPath $src }
+    # the same cover beside it as .jpg: it is the clean original now, and the one with the word is the .png
+    $jpg = Join-Path $media "covers\$base.jpg"
+    if ((Test-Path -LiteralPath $jpg) -and (Get-FileHash -LiteralPath $jpg).Hash -eq (Get-FileHash -LiteralPath $orig).Hash) { Remove-Item -LiteralPath $jpg }
     New-Item -ItemType Directory -Force (Join-Path $bk 'state') | Out-Null; [IO.File]::WriteAllText($stampFile, $stamp, $utf8)
     "cover: $base ($(if ($own) { 'own Arabic cover' } else { 'original' }) + label '$label')"
   }

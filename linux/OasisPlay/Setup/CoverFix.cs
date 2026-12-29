@@ -168,8 +168,18 @@ public static class CoverFix
             if (inMp) { Directory.CreateDirectory(mm); try { File.Copy(dest, Path.Combine(mm, mp + Path.GetExtension(dest)), true); } catch { } }
             if (labelled) { Directory.CreateDirectory(Path.GetDirectoryName(orig)!); File.Copy(dest, orig, true); }   // (the label goes on the new one: below)
         }
-        // a translated / modded copy's label is made again on the new cover at once
-        if (sub == "") try { var st = Path.Combine(arabic, "state", b + ".txt"); if (File.Exists(st)) { File.Delete(st); GameList.Labels(Ui.Log); } } catch (Exception x) { Ui.Log("cover fix: label: " + x.Message); }
+        // a translated / modded copy's word goes on the new cover at once, its first one too (and on its copy in the multiplayer list)
+        if (sub == "") try
+        {
+            var st = Path.Combine(arabic, "state", b + ".txt"); if (File.Exists(st)) File.Delete(st);
+            var mm = Path.Combine(MediaDir, "multiplayer", "covers");
+            if (GameList.Labels(Ui.Log, (sys, b)).Count > 0 && inMp && Pics.Find(Path.Combine(MediaDir, sys, "covers"), b) is { } now)
+            {
+                foreach (var f in Pics.Files(mm, mp)) File.Delete(f);
+                Directory.CreateDirectory(mm); File.Copy(now, Path.Combine(mm, mp + Path.GetExtension(now)), true);
+            }
+        }
+        catch (Exception x) { Ui.Log("cover fix: label: " + x.Message); }
         Ui.Log($"cover fix: {sys}/{rel}: {(any ? "the old pictures are in " + bk : "no old pictures")}");
         return any ? bk : null;
     }

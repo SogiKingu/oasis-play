@@ -759,32 +759,35 @@ public static class GameList
     public static bool EsDeOpen() => OperatingSystem.IsWindows() ? System.Diagnostics.Process.GetProcessesByName("ES-DE").Length > 0 : Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
 
     // ================= "مترجمة" / "معدّلة" on the cover of a game with a translated / modded copy (the originals kept in Backup/arabic-covers)
-    /// Windows and Linux (the setup on Windows: arabic-copies.ps1, the same pictures and notes); the covers it made
-    public static List<string> Labels(Action<string>? log = null)
+    /// Windows and Linux (the setup on Windows: arabic-copies.ps1, the same pictures and notes); the covers it made. one: only this
+    /// system's game of this name (a cover that just came in: CoverFix.Swap)
+    public static List<string> Labels(Action<string>? log = null, (string sys, string b)? one = null)
     {
-        var made = new List<string>(); lock (CoverFix.Gate) LabelsNow(log, made); return made;   // (one at a time changes a game's pictures)
+        var made = new List<string>(); lock (CoverFix.Gate) LabelsNow(log, made, one); return made;   // (one at a time changes a game's pictures)
     }
-    static void LabelsNow(Action<string>? log, List<string> made)
+    static void LabelsNow(Action<string>? log, List<string> made, (string sys, string b)? one)
     {
         var bkRoot = Path.Combine(Paths.Root, "Backup", "arabic-covers");
         foreach (var s in Systems())
         {
-            if (!Directory.Exists(s.Dir)) continue;
-            var all = Directory.GetFiles(s.Dir).Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Select(f => Path.GetFileNameWithoutExtension(f)).ToHashSet();
+            if (one is { } o1 && o1.sys != s.Name || !Directory.Exists(s.Dir)) continue;
+            var all = Directory.EnumerateFiles(s.Dir, one is { } o2 ? o2.b + "*" : "*").Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Select(f => Path.GetFileNameWithoutExtension(f)).ToHashSet();
             var copies = all.Where(b => CopyRx.IsMatch(b) && all.Contains(CopyRx.Replace(b, ""))).ToList();
             // (and a game that is a translated copy by its own name, "Game (Japan) (T-En by ...)": Regions.cs)
             foreach (var grp in copies.Concat(all.Where(b => !CopyRx.IsMatch(b) && Regions.Translated(b) != null)).GroupBy(b => CopyRx.Replace(b, "")))
             {
-                var b = grp.Key; bool hasAR = grp.Any(x => x.EndsWith(" - AR")) || Regions.Translated(b) != null, hasMod = grp.Any(x => x.EndsWith(" - Mod"));
+                var b = grp.Key; if (one is { } o3 && o3.b != b) continue;
+                bool hasAR = grp.Any(x => x.EndsWith(" - AR")) || Regions.Translated(b) != null, hasMod = grp.Any(x => x.EndsWith(" - Mod"));
                 var media = Path.Combine(EsData, "downloaded_media", s.Name); var cover = Path.Combine(media, "covers", b + ".png");
                 var bk = Path.Combine(bkRoot, s.Name); var orig = Path.Combine(bk, "covers", b + ".png");
                 if (!File.Exists(orig))   // first time: keep the original pictures
                 {
-                    if (!File.Exists(cover)) continue;
-                    foreach (var k in new[] { "covers", "screenshots", "titlescreens" }) { var f = Path.Combine(media, k, b + ".png"); if (File.Exists(f)) { Directory.CreateDirectory(Path.Combine(bk, k)); File.Copy(f, Path.Combine(bk, k, b + ".png"), true); } }
+                    // (the cover may be a .jpg: kept as it is under the one name all look for, .png; every reader goes by what is in the file)
+                    if (Pics.Find(Path.Combine(media, "covers"), b) is not { } first) continue;
+                    foreach (var k in new[] { "covers", "screenshots", "titlescreens" }) { var f = k == "covers" ? first : Path.Combine(media, k, b + ".png"); if (File.Exists(f)) { Directory.CreateDirectory(Path.Combine(bk, k)); File.Copy(f, Path.Combine(bk, k, b + ".png"), true); } }
                 }
-                var arCover = Path.Combine(media, "covers", b + " - AR.png");
-                bool own = hasAR && File.Exists(arCover) && !Same(arCover, orig);
+                var arCover = Pics.Find(Path.Combine(media, "covers"), b + " - AR");
+                bool own = hasAR && arCover != null && !Same(arCover, orig);
                 // one word, never both: "- AR" -> "مترجمة", "- Mod" -> "معدّلة" (AR first when a game has both)
                 var label = hasAR ? Tr("مترجمة", "Translated") : hasMod ? Tr("معدّلة", "Modded") : "";   // (a new language makes the covers again: the label is in the stamp)
                 var stamp = $"v2|{(own ? "True" : "False")}|{label}"; var stampFile = Path.Combine(bk, "state", b + ".txt");
@@ -792,10 +795,12 @@ public static class GameList
                 foreach (var k in new[] { "covers", "screenshots", "titlescreens" })
                 {
                     var f = Path.Combine(media, k, b + ".png"); var o = Path.Combine(bk, k, b + ".png"); if (!File.Exists(o)) continue;
-                    var a = Path.Combine(media, k, b + " - AR.png");
+                    var a = k == "covers" && arCover != null ? arCover : Path.Combine(media, k, b + " - AR.png");
                     Again(() => File.Copy(own && File.Exists(a) ? a : o, f, true));
                 }
                 if (label != "") try { AddLabel(cover, label); } catch (Exception x) { log?.Invoke($"label {b}: {x.Message}"); continue; }   // (not noted as made: again next time)
+                // the same cover beside it as another type: it is the clean original now, and the one with the word is the .png
+                foreach (var f in Pics.Files(Path.Combine(media, "covers"), b).Where(f => !Path.GetExtension(f).Equals(".png", StringComparison.OrdinalIgnoreCase) && Same(f, orig))) try { File.Delete(f); } catch { }
                 Directory.CreateDirectory(Path.Combine(bk, "state")); File.WriteAllText(stampFile, stamp); made.Add(cover);
                 log?.Invoke($"cover: {b} ({(own ? "own Arabic cover" : "original")} + label)");
             }

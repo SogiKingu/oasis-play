@@ -39,6 +39,7 @@
 - ويندوز بس: سؤال «حفظت لعبتك؟» كان ممكن ينتقل لحاله إلى «اقفل اللعبة» إذا مؤشر الماوس واقف فوقه. الحين ما يتبع الماوس إلا لما تحركه
 - ويندوز بس: لو تلعب بالكيبورد وما عندك يد تحكم، ألعاب RetroArch كانت ممكن تفتح بدون إعدادات البرنامج لها، مثل أكواد الغش من القائمة. الحين تفتح بها دايم
 - PS2: «كمّل من وين وقفت» كانت تقفل اللعبة على طول إذا PCSX2 تحدّث وتغيّرت طريقة حفظه للمكان. الحين اللعبة تبدأ من أولها ويقول لك البرنامج ليش، والمكان القديم ما ينحذف. والتحديث اللي يوقف أماكنك الجديدة ينتظر لين أسبوعين، وينبهك قبلها عشان تحفظ داخل اللعبة
+- اللعبة المترجمة يطلع على غلافها «مترجمة» أول ما ينزل الغلاف أو تختاره، ومع كل أنواع الصور. قبل كان أول غلاف لها ينتظر المرة الجاية اللي تفتح فيها البرنامج، وبعض الصور ما يطلع عليها أبداً
 - لو نسخة اللعبة عند صاحبك غير نسختك، ينقال لكم الاثنين بدل ما تنتظره
 
 </div>
@@ -79,6 +80,7 @@ For **Windows** and **Linux**.
 - Windows only: with a keyboard and no controller, RetroArch games could open without the program's settings for them, such as cheats from the in-game menu. Now they always open with them
 - PS2: "Continue where you left off" closed the game at once after a PCSX2 update that changed how it keeps the spot. Now the game starts from the beginning and the program says why, and the old spot is not deleted. An update that would stop your recent spots waits up to two weeks, and tells you first so you can save inside the game
 - If your friend's copy of the game is a different one, you are both told instead of you waiting
+- A translated game gets "Translated" on its cover as soon as the cover downloads or you pick it, with every kind of picture. Before, its first cover waited for the next time you opened the program, and some pictures never got it
 
 ## 0.33.0
 

@@ -122,10 +122,10 @@ public sealed partial class LibraryWindow
         Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); });
     }
     /// «مترجمة» / «معدّلة» on the covers that have none yet, and those covers drawn anew
-    static bool CoverWords()
+    bool CoverWords()
     {
         var made = Setup.GameList.Labels(Ui.Log); if (made.Count == 0) return false;
-        Dispatcher.UIThread.Post(() => { foreach (var f in made) Images.Forget(f); });
+        Dispatcher.UIThread.Post(() => { foreach (var f in made) Images.Forget(f); reloadWanted = true; TryReload(); });   // (read again: a .jpg cover is a .png now)
         return true;
     }
     static void Behind(string name, Action a) => new Thread(() =>
