@@ -236,7 +236,7 @@ public static class GameScan
     {
         try
         {
-            var h = new byte[0x200]; using (var fs = File.OpenRead(file)) if (fs.Read(h, 0, h.Length) < h.Length) return null;
+            var h = Z3ds.Head(file, 0x200);   // (also a packed one: .zcci, .zcxi)
             int at = Encoding.ASCII.GetString(h, 0x100, 4) switch { "NCSD" => 0x108, "NCCH" => 0x118, _ => -1 };
             return at < 0 ? null : BitConverter.ToUInt64(h, at).ToString("X16");
         }
@@ -446,7 +446,7 @@ public static class GameScan
                 if (File.Exists(p))
                 {
                     var meta = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(p)!)!, "meta", "meta.xml");
-                    if (File.Exists(meta)) { var x = File.ReadAllText(meta); var t = Regex.Match(x, "<title_id[^>]*>([0-9A-Fa-f]{16})<"); if (t.Success) g.id = t.Groups[1].Value.ToUpperInvariant(); var n = Regex.Match(x, "<longname_en[^>]*>([^<]+)<"); if (n.Success) g.name = Regex.Replace(n.Groups[1].Value, @"\s+", " ").Trim(); }
+                    if ((p.EndsWith(".wua", StringComparison.OrdinalIgnoreCase) ? ZArchive.Reader.WiiUMeta(p) : File.Exists(meta) ? File.ReadAllText(meta) : null) is { } x) { var t = Regex.Match(x, "<title_id[^>]*>([0-9A-Fa-f]{16})<"); if (t.Success) g.id = t.Groups[1].Value.ToUpperInvariant(); var n = Regex.Match(x, "<longname_en[^>]*>([^<]+)<"); if (n.Success) g.name = Regex.Replace(n.Groups[1].Value, @"\s+", " ").Trim(); }
                 }
                 if (g.id != null)
                 {

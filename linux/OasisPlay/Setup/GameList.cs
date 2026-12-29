@@ -26,8 +26,8 @@ public static class GameList
     static string ResText(string name) { using var r = new StreamReader(Res(name)); return r.ReadToEnd(); }
 
     /// each system: its ES-DE name, its folder under Games, its games folder, its file types
-    record Sys(string Name, string Folder, string Dir, string[] Ext, string FullName = "", string Theme = "", string Emu = "", string Core = "");
-    static List<Sys> Systems()
+    internal record Sys(string Name, string Folder, string Dir, string[] Ext, string FullName = "", string Theme = "", string Emu = "", string Core = "");
+    internal static List<Sys> Systems()
     {
         var f = Path.Combine(EsData, "custom_systems", "es_systems.xml"); var l = new List<Sys>(); if (!File.Exists(f)) return l;
         foreach (var s in XDocument.Load(f).Root!.Elements("system").Where(s => (string?)s.Element("name") is not ("players" or "multiplayer" or "settings" or "exit")))   // (the "Switch player" tile and the multiplayer list, not games)
@@ -179,7 +179,7 @@ public static class GameList
     }
     static readonly Regex CopyRx = new(@" - (AR|Mod)$");
 
-    static List<string> Files(Sys s) =>
+    internal static List<string> Files(Sys s) =>
         !Directory.Exists(s.Dir) ? new() : Directory.EnumerateFiles(s.Dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
             .Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Where(f => s.Name != Arcade.System || !Arcade.IsSystem(f)).OrderBy(f => f, StringComparer.Ordinal).ToList();   // (neogeo.zip: a system file, not a game)
 
