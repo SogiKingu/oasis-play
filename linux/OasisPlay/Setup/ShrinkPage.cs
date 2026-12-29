@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 // Settings > Games and library > «صغّر ألعابك» / "Make games smaller" (the work: Shrink.cs). What it does for the person, top to bottom:
 // how much room there is to win, one button; the games' discs need a tool of 84 MB, which comes only when they press for it and can be
 // removed again; then the systems with a switch each, and behind «الألعاب» every game with its own. Before anything is touched it says what
@@ -38,8 +39,8 @@ public partial class SettingsView
             if (asked && pick.Count > 0)
             {
                 headline.Text = Tr($"نصغّر {Games(pick.Count)}؟", $"Make {Games(pick.Count)} smaller?");
-                msg.Text = Tr($"نسوي من كل لعبة نسخة أصغر ونقارنها بالأصل كلها. إذا طلعت نفسها نحط الصغيرة مكانها ونحذف القديمة. مفضلتك وملفات الحفظ ووقت اللعب تبقى. تاخذ {Mins(Secs(pick))}، وأطول لو القرص بطيء، وتقدر تتصفّح ألعابك وهي شغّالة.",
-                    $"Each game gets a smaller copy, compared with the original from start to end. When they match, the small one takes its place and the old file is deleted. Favourites, saves and play time stay. It takes {Mins(Secs(pick))}, longer on a slow disk, and you can go on using Oasis Play.");
+                msg.Text = Tr($"نسوي من كل لعبة نسخة أصغر ونقارنها بالأصل كلها. إذا طلعت نفسها نحط الصغيرة مكانها ونحذف القديمة. مفضلتك وملفات الحفظ ووقت اللعب تبقى. تاخذ {Mins(Secs(pick))}، وأطول لو القرص بطيء{(InGames ? "، وتقدر تتصفّح ألعابك وهي شغّالة" : "")}.",
+                    $"Each game gets a smaller copy, compared with the original from start to end. When they match, the small one takes its place and the old file is deleted. Favourites, saves and play time stay. It takes {Mins(Secs(pick))}, longer on a slow disk{(InGames ? ", and you can go on using Oasis Play" : "")}.");
                 first = Chip(btns, 0xf00c, Tr("إيه، صغّرها", "Yes, make them smaller"), () => { asked = false; said = ""; Shrink.Start(pick); }, true); Chip(btns, 0xf00d, Tr("لا", "No"), () => { asked = false; Top(); Focus(); }); return;
             }
             asked = false; long could = Win(all.Where(i => !off.Contains(i)));
@@ -53,8 +54,8 @@ public partial class SettingsView
         void Now()
         {
             int at = Math.Min(Shrink.At, Shrink.Jobs.Count - 1); if (at < 0) return; var it = Shrink.Jobs[at]; long total = Math.Max(1, Shrink.Jobs.Sum(j => j.Size)); double done = Math.Min(1, (Shrink.DoneBytes + (Shrink.At < Shrink.Jobs.Count ? it.Size * Shrink.Part : 0)) / total), t = (DateTime.Now - Shrink.Since).TotalSeconds;
-            headline.Text = Shrink.Jobs.Count == 1 ? it.Name : Tr($"لعبة {at + 1} من {Shrink.Jobs.Count}: {it.Name}", $"Game {at + 1} of {Shrink.Jobs.Count}: {it.Name}");
-            msg.Text = Shrink.Step + (done > 0.03 && t > 5 ? Tr("، باقي ", ", ") + Mins(t / done * (1 - done)) + Tr("", " left") : "") + Tr(". تقدر تطلع من هنا وتكمل بالخلفية، ولو شغّلت لعبة تنتظرك.", ". You can leave this page and it goes on; it waits while you play.");
+            headline.Text = Shrink.Jobs.Count == 1 ? Tr("نصغّر اللعبة", "Making the game smaller") : Tr($"نصغّر اللعبة {at + 1} من {Shrink.Jobs.Count}", $"Making game {at + 1} of {Shrink.Jobs.Count} smaller");
+            msg.Text = it.Name + "\n" + Shrink.Step + (done > 0.03 && t > 5 ? Tr("، باقي ", ", ") + Mins(t / done * (1 - done)) + Tr("", " left") : "") + (InGames ? Tr(". تقدر تطلع من هنا وتكمل بالخلفية، ولو شغّلت لعبة تنتظرك.", ". You can leave this page and it goes on; it waits while you play.") : Tr(". خل الإعدادات مفتوحة لين تخلص.", ". Keep Settings open until it is done."));
             bar.IsVisible = true; bar.Value = done; if (btns.Children.Count == 0) first = Chip(btns, 0xf04d, Tr("وقّف", "Stop"), () => { Shrink.Stop(); msg.Text = Tr("نوقّف …", "Stopping …"); });
         }
         void ToolBox()
@@ -82,7 +83,7 @@ public partial class SettingsView
                 var dp = new DockPanel { Margin = new Thickness(0, 14) }; list.Children.Add(dp); var end = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(end, Dock.Right); dp.Children.Add(end);
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx); tx.Children.Add(new TextBlock { Text = l[0].SysName, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText });
                 tx.Children.Add(KSmall($"{Games(l.Count)} · {Shrink.Big(l.Sum(i => i.Size))} · " + (l.All(i => i.Est < 0) ? Tr("التوفير يبان بعد التصغير", "how much it frees shows after") : Tr($"توفّر نحو {Shrink.Big(Win(l))}", $"frees about {Shrink.Big(Win(l))}")) + (can ? "" : Tr(" · تحتاج الأداة", " · needs the tool"))));
-                var more = KChip(open.Contains(g.Key) ? 0xf077 : 0xf078, Tr("الألعاب", "Games"), () => { if (!open.Remove(g.Key)) open.Add(g.Key); int at = list.Children.IndexOf(dp); Rows(); if (PadNav.ByPad() && at < list.Children.Count && list.Children[at] is DockPanel d) d.GetLogicalDescendants().OfType<Border>().FirstOrDefault(b => b.Focusable)?.Focus(); }); more.Margin = new Thickness(0, 0, 14, 0); end.Children.Add(more);
+                var more = KChip(open.Contains(g.Key) ? 0xf077 : 0xf078, Tr("الألعاب", "Games"), () => { if (!open.Remove(g.Key)) open.Add(g.Key); int at = list.Children.IndexOf(dp); bool on = TopLevel.GetTopLevel(dp)?.FocusManager?.GetFocusedElement() is Visual fv && fv.GetVisualAncestors().Contains(dp); Rows(); Dispatcher.UIThread.Post(() => { if (on && at >= 0 && at < list.Children.Count) list.Children[at].GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Focusable)?.Focus(); }); }); more.Margin = new Thickness(0, 0, 14, 0); end.Children.Add(more);
                 var st = new CheckBox { IsChecked = l.Any(i => !off.Contains(i)) }; st.IsCheckedChanged += (_, _) => { foreach (var i in l) if (st.IsChecked == true) off.Remove(i); else off.Add(i); asked = false; Top(); if (open.Contains(g.Key)) Rows(); }; var sw = KSwitch(st); if (Limited) Lock(sw); end.Children.Add(sw);
                 if (!open.Contains(g.Key)) continue;
                 foreach (var i in l.OrderByDescending(i => i.Size - i.Est))

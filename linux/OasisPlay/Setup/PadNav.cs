@@ -173,8 +173,8 @@ public static class PadNav
         // Settings' big window: the page first (its cards, under its tabs), then the rest of the page area, the sections' list last
         // (the search box at the top of the sections was always the first before, so a new section's ring sat far from its page)
         if (SettingsView.Of(w) is { PadPage: { } pg } sv && (page || Focused(w) == null))
-            foreach (var scope in new Visual?[] { pg, sv.PadMain, sv.PadSideSel })
-                if (scope != null && FirstIn(w, scope) is { } fe) return Go(w, fe);
+            foreach (var scope in new Visual?[] { pg, sv.PadTab, sv.PadMain, sv.PadSideSel })
+                if (scope != null && (scope == sv.PadTab ? sv.PadTab : FirstIn(w, scope)) is { } fe) return Go(w, fe);   // (a page with nothing to press yet: its tab)
         if (FirstIn(w, w) is { } best) return Go(w, best);
         return KeyboardNavigationHandler.GetNext(w, NavigationDirection.Next) is InputElement ie && Go(w, ie);
     }

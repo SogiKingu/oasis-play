@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 // Settings > Games and library > "Make games smaller": a game's file packed in the smaller form its own emulator reads (nothing is unpacked
 // to play it), the same game bit for bit:
 //   .chd   PS1, PS2, PSP, Dreamcast, Saturn, Sega CD, TurboGrafx-CD   chdman (MAME), which the person downloads if they want it (Tool)
@@ -43,7 +44,7 @@ public static class Shrink
         const string XWinSha = "fc891dfa72f08e3838a2f8b7ec34a8e4d61678da1cc8fee879677f00bf114ce3", XLinSha = "c4b9fbf86b57c74d07fb643522740ae82034d8280ccde24528752cd1cb0b798d", Mame = "org.mamedev.MAME";
         static string Home => Path.Combine(Tools, "smaller"); static string OwnChd => Path.Combine(Home, W ? "chdman.exe" : "chdman"); internal static string Xiso => Path.Combine(Home, W ? "extract-xiso.exe" : "extract-xiso");
         /// megabytes to download, and what stays on the disk
-        public static (int get, int keep) Megabytes => W ? (84, 3) : (165, 620);
+        public static (int get, int keep) Megabytes => W ? (84, 3) : pak == true ? (1, System.IO.File.Exists(Path.Combine(Home, "mame-is-ours")) ? 620 : 1) : (165, 620);   // (Linux: chdman comes in MAME's Flatpak; one that was there before stays when the tool is removed)
         static bool? pak;
         public static bool Ready => System.IO.File.Exists(Xiso) && (System.IO.File.Exists(OwnChd) || !W && (pak ??= InFlatpak()));
         public static bool Ours => Directory.Exists(Home);
@@ -94,11 +95,29 @@ public static class Shrink
     // ================= programs run hidden, behind everything else
     static Process? now;
     static Shrink() => AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { now?.Kill(true); } catch { } };
+    // Windows: the tool ends with this program, however this program ends (a job that closes with us)
+    static IntPtr job;
+    static void Tie(Process p)
+    {
+        try
+        {
+            if (job == IntPtr.Zero)
+            {
+                job = CreateJobObjectW(IntPtr.Zero, null); int n = IntPtr.Size == 8 ? 144 : 112; var b = Marshal.AllocHGlobal(n);
+                try { for (int k = 0; k < n; k++) Marshal.WriteByte(b, k, 0); Marshal.WriteInt32(b, 16, 0x2000); SetInformationJobObject(job, 9, b, n); } finally { Marshal.FreeHGlobal(b); }   // LimitFlags = KILL_ON_JOB_CLOSE
+            }
+            AssignProcessToJobObject(job, p.Handle);
+        }
+        catch { }
+    }
+    [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern IntPtr CreateJobObjectW(IntPtr a, string? name);
+    [DllImport("kernel32")] static extern bool SetInformationJobObject(IntPtr job, int kind, IntPtr info, int size);
+    [DllImport("kernel32")] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr p);
     static (int code, string said) Proc(string exe, IEnumerable<string> args, Action<string>? line, CancellationToken stop) { var p = new ProcessStartInfo(exe); foreach (var a in args) p.ArgumentList.Add(a); return Proc(p, line, stop); }
     static (int code, string said) Proc(ProcessStartInfo i, Action<string>? line, CancellationToken stop)
     {
         i.UseShellExecute = false; i.CreateNoWindow = true; i.RedirectStandardOutput = i.RedirectStandardError = true; if (i.FileName == "flatpak") i.Environment["LC_ALL"] = "C.UTF-8";
-        using var p = Process.Start(i)!; now = p; try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
+        using var p = Process.Start(i)!; now = p; if (W) Tie(p); try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
         var said = new StringBuilder();
         void Read(StreamReader r)   // (a progress line ends with \r)
         {
@@ -106,7 +125,12 @@ public static class Shrink
             while ((n = r.Read(b, 0, b.Length)) > 0) for (int k = 0; k < n; k++) if (b[k] is '\r' or '\n') End(); else l.Append(b[k]); End();
         }
         var t = new[] { Task.Run(() => Read(p.StandardOutput)), Task.Run(() => Read(p.StandardError)) };
-        using (stop.Register(() => { try { p.Kill(true); } catch { } })) { p.WaitForExit(); Task.WaitAll(t); }
+        using (stop.Register(() => { try { p.Kill(true); } catch { } })) {
+            // (a tool that does nothing at all for a minute waits on a window nobody asked for: ended, and the game stays as it was)
+            var cpu = TimeSpan.Zero; int idle = 0;
+            while (!p.WaitForExit(5000)) if (W) try { p.Refresh(); var c = p.TotalProcessorTime; idle = c - cpu < TimeSpan.FromMilliseconds(20) ? idle + 1 : 0; cpu = c; if (idle >= 12) { p.Kill(true); throw new TimeoutException(Path.GetFileName(i.FileName) + " does nothing"); } } catch (InvalidOperationException) { }
+            p.WaitForExit(); Task.WaitAll(t);
+        }
         now = null; stop.ThrowIfCancellationRequested(); return (p.ExitCode, said.ToString().Trim());
     }
     static ProcessStartInfo Dolphin(string user, params string[] dirs)
@@ -162,7 +186,8 @@ public static class Shrink
         switch (s.Name)
         {
             case "psp" when ext == ".iso": { var d = New(How.Dvd, stem + ".chd", f); long n = new FileInfo(f).Length; if (n % 2048 != 0) return null; d.Parts.Add((f, 0, n)); return d; }
-            case "gc" or "wii" when ext is ".iso" or ".gcm" or ".wbfs" or ".ciso" or ".gcz": return Regex.IsMatch(Path.GetFileName(f), @"\.nkit\.", I) || Nkit(f) ? null : New(How.Rvz, stem + ".rvz", f);
+            // (.wbfs and .ciso already leave out what the game does not use, and Dolphin does not convert them: its tool stops with a question)
+            case "gc" or "wii" when ext is ".iso" or ".gcm" or ".gcz": return Regex.IsMatch(Path.GetFileName(f), @"\.nkit\.", I) || Nkit(f) ? null : New(How.Rvz, stem + ".rvz", f);
             case "xbox" when ext == ".iso": return XDisc.Files(f) == null ? null : New(How.Xiso, f, f);
             case "xbox360" when ext == ".iso": return XDisc.Files(f) is { Count: > 0 } x && x.Any(y => y.Path.Equals("default.xex", StringComparison.OrdinalIgnoreCase)) ? New(How.Zar, stem + ".zar", f) : null;
             case "n3ds" when ext is ".3ds" or ".cci" or ".cxi": { if (Z3ds.Kind(f) is not { } k) return null; var z = New(How.Z3ds, stem + (k == "NCSD" ? ".zcci" : ".zcxi"), f); z.Kind3ds = k; return z; }

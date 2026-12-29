@@ -216,6 +216,8 @@ public partial class SettingsView
     public Control? PadSide => shell == null ? null : padSide;
     public Control? PadMain => shell == null ? null : padMain;
     public Control? PadPage => shell == null ? null : sv;
+    /// the open tab's own button (a page with nothing to press yet: the highlight stays on it)
+    public Control? PadTab => shell != null && tabPages != null && tabRow.IsVisible && tabAt < tabRow.Children.Count ? tabRow.Children[tabAt] as Control : null;
     public Control? PadSideSel => shell != null && sideItems.TryGetValue(curKey, out var b) && b.IsEffectivelyEnabled ? b : null;
     public bool PadDeeper => shell != null && inSection && (secUp == pEmus || (curKey == "emus" && secTitle != titles.GetValueOrDefault(pEmus, secTitle)));
     public bool IsSection(Control c) => sideItems.ContainsValue(c as Border ?? new Border());
