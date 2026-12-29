@@ -183,12 +183,12 @@ public static class Pickers
 
     /// a question before a game starts (e.g. its BIOS is missing): what it is about under the title, the choices, the chosen one's hint
     /// under them. done gets the choice, or -1 for ○ (back).
-    public static void Ask(string titleEn, string titleAr, string infoEn, string infoAr, (string en, string ar, string hintEn, string hintAr)[] opts, Action<int> done, Action<Action>? closer = null)
+    public static void Ask(string titleEn, string titleAr, string infoEn, string infoAr, (string en, string ar, string hintEn, string hintAr)[] opts, Action<int> done, Action<Action>? closer = null, Func<string>? live = null)
     {
-        var w = Screen(); int sel = 0; bool closed = false;
+        var w = Screen(); int sel = 0; bool closed = false; TextBlock? said = null;
         var sp = new StackPanel { Spacing = Ds.S3 }; L.Head(sp, Lang.Tr(titleAr, titleEn), "");
         var info = Rtl && infoAr != "" ? infoAr : infoEn;
-        if (info != "") { var it = L.Tx(info, Ds.Small, L.Text2, Ds.Medium); it.Margin = new Thickness(0, 0, 0, Ds.S2); sp.Children.Add(it); }
+        if (info != "") { var it = L.Tx(info, Ds.Small, L.Text2, Ds.Medium); it.Margin = new Thickness(0, 0, 0, Ds.S2); sp.Children.Add(it); said = it; }
         var body = new StackPanel(); var rows = new List<Border>();
         foreach (var o in opts) { var b = Row(o.en, o.ar); rows.Add(b); body.Children.Add(b); }
         sp.Children.Add(body);
@@ -203,6 +203,7 @@ public static class Pickers
         Paint();
         t.Tick += (_, _) =>
         {
+            if (live != null && said != null) { var now = info + live(); if (said.Text != now) said.Text = now; }   // (how far it is: Busy)
             int hit = PadPoll(); if (hit < 0) return; int btn = hit % 100;
             if (btn is Pads.Up) { sel = (sel + rows.Count - 1) % rows.Count; Paint(); }
             else if (btn is Pads.Down) { sel = (sel + 1) % rows.Count; Paint(); }
@@ -220,7 +221,7 @@ public static class Pickers
     public static Action Busy(string en, string ar, Action stop)
     {
         Action close = () => { };
-        Ask("Getting the game ready", "نجهّز اللعبة", en, ar, new[] { ("Stop and go back", "وقّف وارجع للألعاب", "", "") }, _ => stop(), c => close = c);
+        Ask("Getting the game ready", "نجهّز اللعبة", en, ar, new[] { ("Stop and go back", "وقّف وارجع للألعاب", "", "") }, _ => stop(), c => close = c, () => NewConsoles.Percent is >= 0 and var p ? $" {p}%" : "");
         return close;
     }
 

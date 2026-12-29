@@ -23,6 +23,7 @@ public static class NewConsoles
     public sealed class Ready { public List<string> Args = new(); public Dictionary<string, string> Env = new(); public string WhyEn = "", WhyAr = ""; public string Junk = ""; public bool Stopped; }
     /// the player pressed "Stop" while a game was being got ready (WinLaunch.cs, Launcher.cs)
     public static volatile bool Stop;
+    public static volatile int Percent = -1;   // how much of the game is unpacked (shown on Pickers.Busy), -1: not known
     static bool Win => OperatingSystem.IsWindows();
     static string Bios(string sys) => Path.Combine(Paths.Root, "BIOS", sys);
     static readonly UTF8Encoding Utf = new(false);
@@ -334,7 +335,7 @@ public static class NewConsoles
                 var what = rom;
                 if (x == ".7z")   // (Vita3K opens .zip and .vpk, not .7z)
                 {
-                    try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); Unpack(rom, tmp); what = tmp; r.Junk = tmp; }
+                    try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); try { Unpack(rom, tmp); } finally { Percent = -1; } what = tmp; r.Junk = tmp; }
                     catch (Exception e) { log("Vita3K: unpack: " + e.Message); try { Directory.Delete(tmp, true); } catch { } try { File.Delete(mark); } catch { } if (Stop) { r.Stopped = true; say("", ""); return; } No("The game's file could not be opened: it is damaged, or the drive is full", "ما قدرنا نفتح ملف اللعبة: يا خربان، يا القرص مليان"); return; }
                 }
                 r.Args.Add(what); say("", ""); return;   // (it installs the game and goes on into it)
@@ -345,8 +346,8 @@ public static class NewConsoles
     }
     static void Unpack(string arc, string to)
     {
-        Directory.CreateDirectory(to); var top = Path.GetFullPath(to) + Path.DirectorySeparatorChar; long total = 0; int count = 0;
-        using var a = SharpCompress.Archives.ArchiveFactory.Open(arc); using var rd = a.ExtractAllEntries();   // (in the file's order: a solid .7z any other way starts over for each file)
+        Directory.CreateDirectory(to); var top = Path.GetFullPath(to) + Path.DirectorySeparatorChar; long total = 0, done = 0; int count = 0;
+        using var a = SharpCompress.Archives.ArchiveFactory.Open(arc); long all = Math.Max(1, a.Entries.Where(x => !x.IsDirectory).Sum(x => x.Size)); Percent = 0; using var rd = a.ExtractAllEntries();   // (in the file's order: a solid .7z any other way starts over for each file)
         while (rd.MoveToNextEntry())
         {
             if (Stop) throw new OperationCanceledException("stopped by the player");
@@ -355,7 +356,7 @@ public static class NewConsoles
             if (!dst.StartsWith(top, StringComparison.Ordinal) || key.Split('/').Any(p => p is ".." or "")) throw new Exception("a bad name in the archive: " + key);
             total += e.Size; if (total > 64L << 30) throw new Exception("too big unpacked");
             Directory.CreateDirectory(Path.GetDirectoryName(dst)!); using var s = rd.OpenEntryStream(); using var f = File.Create(dst);
-            var buf = new byte[1 << 20]; int n; while ((n = s.Read(buf, 0, buf.Length)) > 0) { if (Stop) { rd.Cancel(); throw new OperationCanceledException("stopped by the player"); } f.Write(buf, 0, n); }   // (Cancel: closing the entry reads the rest of it otherwise)
+            var buf = new byte[1 << 20]; int n; while ((n = s.Read(buf, 0, buf.Length)) > 0) { if (Stop) { rd.Cancel(); throw new OperationCanceledException("stopped by the player"); } f.Write(buf, 0, n); done += n; Percent = (int)Math.Min(100, done * 100 / all); }   // (Cancel: closing the entry reads the rest of it otherwise)
         }
     }
     /// is all of the archive's game in its folder? (Vita3K writes it there straight from the archive, then decrypts it in place, which takes sce_sys/package away)

@@ -25,6 +25,7 @@
 - إذا قفلت البحث ترجع للمكان اللي كنت فيه
 - الماوس ما عاد يطلع معه الإطار البرتقالي حق يد التحكم: بس تظليل خفيف تحت المؤشر، والإطار يرجع أول ما تستخدم يد التحكم أو الكيبورد
 - لو حطيت ألعاب لجهاز ما اخترته، مثل Atari 2600 أو Arcade، البرنامج يقول لك إنه لقاها، وتضيفها بضغطة وحفظ. قبل كانت ما تطلع وبدون ما يقول السبب
+- ويندوز بس: إذا المحاكي انقفل من نفسه أول ما تفتح اللعبة، البرنامج يقول لك إنها ما اشتغلت. قبل كان أحياناً يرجعك للألعاب بدون ما يقول شي
 
 </div>
 
@@ -49,6 +50,7 @@ For **Windows** and **Linux**.
 - Closing the search goes back to where you were
 - The mouse no longer brings the controller's orange frame: only a light mark under the pointer, and the frame is back as soon as you use the controller or the keyboard
 - Games put in the folder of a system you did not choose, such as Atari 2600 or Arcade: the program says it found them, and you add them with one click and Save. They did not show before, with no reason given
+- Windows only: when the emulator closes by itself as soon as a game opens, the program says the game did not start. Before, it sometimes went back to the games without saying anything
 
 ## 0.33.0
 

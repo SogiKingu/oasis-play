@@ -1130,7 +1130,7 @@ public sealed class WinGame
             }
             catch (Exception e) { Log("online: " + e.Message); }
 
-        var playStart = DateTime.Now;
+        var playStart = DateTime.Now; var ranAt = playStart;   // (ranAt: when the emulator itself was started: a PS Vita game is put in for minutes before it)
         // play mode: Windows' notifications quiet, the apps the player picked closed, until the game closes (hidden, behind the game)
         var playMode = PlayMode(true);
         if (Emu == "duckstation" && resumeNow) extra.Add("-resume");
@@ -1196,7 +1196,7 @@ public sealed class WinGame
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, Arguments = string.Join(' ', args0.Select(Quote)), UseShellExecute = false };
             if (room != null) { foreach (var (k, x) in room.Env(Rom)) psi.Environment[k] = x; room.Going(); }
             if (console != null) foreach (var (k, x) in console.Env) psi.Environment[k] = x;
-            Log($"Run: {exe} {Regex.Replace(psi.Arguments, @"(-C 127\.0\.0\.1\|\d+\||ws://\S+?\?)\S+", "$1(not written)")}");   // (a friend's game: its session is the way in, not for a log)
+            ranAt = DateTime.Now; Log($"Run: {exe} {Regex.Replace(psi.Arguments, @"(-C 127\.0\.0\.1\|\d+\||ws://\S+?\?)\S+", "$1(not written)")}");   // (a friend's game: its session is the way in, not for a log)
             if (!DryRun && !File.Exists(exe))
             {
                 Log("emulator not found: " + exe);
@@ -1210,7 +1210,7 @@ public sealed class WinGame
             w = await Watch(proc!, homeMenu, until, manual, dsv, result is not (2 or 3 or 4));
             result = w.Result;
             Log(result switch { 1 => "Closed by the player", 2 => "Restart for cheats (keep spot)", 3 => "Restart for cheats", 4 => "New controller: choose players", 5 => "Play time over", 6 => "Switch player", _ => $"Exited (code {w.ExitCode})" });
-            exeShown = exe; FailedFast = room == null && result == 0 && (w.ExitCode != 0 && (DateTime.Now - playStart).TotalSeconds < 15 || (DateTime.Now - playStart).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
+            exeShown = exe; FailedFast = room == null && result == 0 && (w.ExitCode != 0 && (DateTime.Now - ranAt).TotalSeconds < 15 || (DateTime.Now - ranAt).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
             // RetroArch gone at once on Vulkan (a PC whose Vulkan does not work): this PC keeps Direct3D 11 from now on, and the game starts
             // again on it right away, once (RaVideo.cs; the settings guard reads the same mark, so update and repair leave it)
             if (FailedFast && Emu == "retroarch" && Core != "azahar" && !videoRetried && !DryRun && RaVideo.Driver(root) == "vulkan")
@@ -1429,6 +1429,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             await Task.Run(() => wp.WaitForExit());
             var j = File.Exists(resultFile) ? JsonNode.Parse(File.ReadAllText(resultFile)) : null;
             r.Result = (int?)j?["result"] ?? 0; r.ExitCode = (int?)j?["exitCode"] ?? 0; r.SettingsChanged = (bool?)j?["settingsChanged"] ?? false;
+            try { if (r.ExitCode == 0 && proc.HasExited) r.ExitCode = proc.ExitCode; } catch { }   // (the helper only finds the game by its number: a crash it was too late for reads as 0 there, and the player saw nothing)
             if (j?["settings"] is JsonObject so) foreach (var kv in so) r.Settings[kv.Key] = kv.Value?.ToString() ?? "";
             if (DryRun) { DryNote("watch result", j?.DeepClone()); r.Result = DryResult(); }
             if (j == null) { Log("in-game menu: no answer from Watch.ps1 (exit " + wp.ExitCode + "): the game is waited for"); await Task.Run(() => { try { proc.WaitForExit(); r.ExitCode = proc.ExitCode; } catch { } }); }
