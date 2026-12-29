@@ -30,6 +30,7 @@ public sealed record StepKind(string Way, string Core, string Folder, string Bui
         // (its states have a few bytes of whatever was in the memory before, so they never look the same, and each look is a stop of a frame)
         new("msx", "bluemsx", "blueMSX", "036376d", "C908598A6942178568CA6C3C91C03C4C0CFB24B437567E7E699403AFBDE898D5", "914FB94AA54E24278A7DBA02C2E1B5E106E1ED5B3B8D11187932B60DA9CAD008",
             new[] { ".rom", ".mx1", ".mx2" }, 0, 1800, new() { ["bluemsx_msxtype"] = "Auto", ["bluemsx_vdp_synctype"] = "Auto", ["bluemsx_nospritelimits"] = "OFF", ["bluemsx_ym2413_enable"] = "enabled", ["bluemsx_cartmapper"] = "Auto", ["bluemsx_additional_cart"] = "None", ["bluemsx_sound_io_enable"] = Off }),
+        // (32 KB of its state are never written, so it never looks the same: 2 KB go over at each look, not to be seen)
         new("a78", "prosystem", "ProSystem", "acae250", "B6778DA132B91B88E9094D91C83F4E459EB3694D53B799E4802D5BAA6D1F6DA5", "C3D9436FEE552E03308529CE157231E01CF801E7B32110ECD4BD5E4CCE121ABA",
             new[] { ".a78", ".bin" }, 0, 600, new() { ["prosystem_gamepad_dual_stick_hack"] = Off }),
         // (its states have a few unused bytes that never look the same: a state goes over at each look, 4 KB, not to be seen)
@@ -160,12 +161,12 @@ public abstract class StepPlay : RoomPlay
     protected bool Slow_(bool weak, JsonNode j) { bool slow = (bool?)j["weak"] ?? false; if (!weak && !slow) return false; Mine = weak ? "weak" : ""; Theirs = slow ? "weak" : ""; return true; }
     protected override void Watch()
     {
-        var sw = Stopwatch.StartNew(); var cut = new Stopwatch(); int told = 0, ups = 0;
+        var sw = Stopwatch.StartNew(); var cut = new Stopwatch(); int told = 0, ups = 0; bool settled = false;
         while (!over)
         {
             Thread.Sleep(250); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; Tell("bye", true); return; }
             // the host's game runs: the friend's may start (StepRoom.Wait)
-            if (line is { Ready: true, Met: false } && ups++ % 4 == 0) Tell("up"); if (up && !File.Exists(Room.Out + ".go")) File.WriteAllText(Room.Out + ".go", "");
+            if (line is { Ready: true, Met: false }) { if (!settled) { settled = true; Settle(); } if (ups++ % 4 == 0) Tell("up"); } if (up && !File.Exists(Room.Out + ".go")) File.WriteAllText(Room.Out + ".go", "");
             // the two RetroArchs talked, and do not any more: each would play on alone, and nobody would know. (A game that was closed says so itself in a moment: ".gone", "bye")
             if (line is { } l) { if (l.Seconds > 0) cut.Reset(); else if (l.Met) { cut.Start(); if (cut.Elapsed.TotalSeconds > 8) { Log("the two are not in step any more"); Tell("cut", true); Ui_(() => End("quiet")); return; } } }
             // (as in DsPlay: the host's side sees that the two talk, and tells the friend's)
@@ -174,6 +175,9 @@ public abstract class StepPlay : RoomPlay
             if (!started && sw.Elapsed.TotalSeconds > 180) { Log("the game did not start in three minutes"); Ui_(() => End("program")); return; }
         }
     }
+    /// the host's game runs, the friend's has not started: PlayStation needs a state taken back here (PsxPlay.cs). The others do not: their states are the same whatever lay in the
+    /// memory before (Saturn, two games, leftovers put there on purpose, no press of the friend's: the same at every check, 2026-12-29), or never the same anyway (All, above)
+    protected virtual void Settle() { }
     protected override void Closing() { base.Closing(); if (line is { } l) { line = null; Task.Run(l.Dispose); } }
 }
 

@@ -211,7 +211,7 @@ public class RetroArch : Emulator
     }
 
     public static void Command(string cmd) { Send(cmd); Thread.Sleep(120); }
-    static void Send(string cmd, int times = 1, bool log = true)
+    internal static void Send(string cmd, int times = 1, bool log = true)
     {
         try { using var u = new UdpClient(); var d = Encoding.ASCII.GetBytes(cmd); for (int i = 0; i < times; i++) { u.Send(d, d.Length, "127.0.0.1", 55355); if (times > 1) Thread.Sleep(60); } }
         catch (Exception e) { Ui.Log("ra " + cmd + ": " + e.Message); }

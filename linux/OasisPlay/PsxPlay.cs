@@ -40,7 +40,8 @@ public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string
     protected override void Back() => PsxSave.Back();
     protected override List<string> Extra()
     {
-        string kind = Pad == "d" ? "1" : "517", stick = Pad == "d" ? "1" : "0"; return new[] { 1, 2 }.SelectMany(p => new[] { $"input_libretro_device_p{p} = \"{kind}\"", $"input_player{p}_analog_dpad_mode = \"{stick}\"" }).ToList();
+        string kind = Pad == "d" ? "1" : "517", stick = Pad == "d" ? "1" : "0"; return new[] { 1, 2 }.SelectMany(p => new[] { $"input_libretro_device_p{p} = \"{kind}\"", $"input_player{p}_analog_dpad_mode = \"{stick}\"" })
+            .Concat(new[] { "savestate_auto_index = \"false\"", "state_slot = \"0\"", "savestate_thumbnail_enable = \"false\"", "notification_show_save_state = \"false\"" }).ToList();   // (PsxPlay.Settle)
     }
 }
 
@@ -71,6 +72,20 @@ public sealed class PsxPlay : StepPlay
     protected override FriendRoom Make()
     {
         var r = new PsxRoom(host, Port, Frames, Path.Combine(Folder, "psx.txt"), pad); PsxBios.Put(sys, bios, Path.Combine(r.Dir, "system")); if (host) line = new DsLine(Door, asks: true); return r;
+    }
+    /// The core never gives some of its values a first one (the pads' "dtr"): what lay in this PC's memory is in its state, and a state taken back makes it 0 or 1. The friend's
+    /// side begins with the host's state, so the two differed at every check (600 frames) until the host's took one back too, which only a late press of the friend did: the
+    /// whole state sent and both stopped for 0.2-0.5 s, every ten seconds (a laptop and a ROG Ally X, 2026-12-29). So the host's takes one back before the friend's starts
+    protected override void Settle()
+    {
+        var w = Stopwatch.StartNew(); string dir = Path.Combine(Room!.Dir, "states"), name = Path.GetFileNameWithoutExtension(rom) + ".state", f = Path.Combine(dir, name); bool Go() => !over && !File.Exists(Room.Out + ".gone") && w.Elapsed.TotalSeconds < 8;
+        try
+        {
+            File.Delete(f); long size = 0; for (int n = 0; Go(); n++) { if (n % 10 == 0 && size == 0) RetroArch.Send("SAVE_STATE", log: false); Thread.Sleep(150); long now = File.Exists(f) ? new FileInfo(f).Length : 0; if (now > 0 && now == size) break; size = now; }
+            if (size > 0 && Go()) { RetroArch.Send("LOAD_STATE", log: false); Thread.Sleep(700); }
+            Log(size > 0 ? $"settled, {w.ElapsedMilliseconds} ms" : "not settled: no state was kept"); File.Delete(f);
+        }
+        catch (Exception e) { Log("not settled: " + e.Message); }
     }
 }
 
