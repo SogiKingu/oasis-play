@@ -404,7 +404,7 @@ public class Dolphin : KeysEmulator
 /// a Nintendo 64 game with a friend, each on their own PC (N64Play.cs): only then; a game played alone is RetroArch's
 public class Gopher64 : KeysEmulator
 {
-    public FriendRoom Room = null!; public string Nick = ""; string res = ""; protected virtual string Exe => OnlineKit.N64Exe;
+    public FriendRoom Room = null!; public string Nick = ""; string res = "", wide = ""; protected virtual string Exe => OnlineKit.N64Exe;
     public Gopher64()
     {
         Hints["Fps"] = FpsOn; Hints["Mute"] = NoMute;
@@ -415,10 +415,10 @@ public class Gopher64 : KeysEmulator
     /// (never frozen: the friend's side would give it up after five seconds. The game goes on under the menu)
     public override bool Pause() => false;
     public override void Resume() { }
-    public override void ApplySettings(Dictionary<string, string> mine) => res = mine.GetValueOrDefault("res", "");
+    public override void ApplySettings(Dictionary<string, string> mine) { res = mine.GetValueOrDefault("res", ""); wide = mine.GetValueOrDefault("wide", ""); }
     public override void Start(int slot, bool resume = false)
     {
-        Room.Prepare(Rom, Pads.LeaderPad() is { } p ? Pads.PathOf(p) : "", res);
+        Room.Wide = wide; Room.Prepare(Rom, Pads.LeaderPad() is { } p ? Pads.PathOf(p) : "", res);
         foreach (var (k, x) in Room.Env(Rom)) Env[k] = x;
         var a = Room.Args(Rom, Nick); Room.Going(); Launch(Exe, a.ToArray());
     }
@@ -436,6 +436,12 @@ public class AzaharOwn : Gopher64
 {
     public AzaharOwn() { MuteKey = "ctrl+m"; Hints.Remove("Mute"); Dir = OnlineKit.AzaharHome; }
     protected override string Exe => OnlineKit.AzaharExe;
+}
+/// the same for a Dreamcast game (DreamcastPlay.cs): Flycast itself
+public class FlycastNet : Gopher64
+{
+    public FlycastNet() { ShotKey = "f8"; }
+    protected override string Exe => OnlineKit.FlycastExe;
 }
 public class Rpcs3 : KeysEmulator
 {

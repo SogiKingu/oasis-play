@@ -48,7 +48,9 @@ public sealed class WinPad
     /// Pads.cs asked it before SDL3 started (SDL2 and SDL3 in one program would take Windows' raw input from each other)
     /// the last answer, for these controllers (vendor:product of each, in SDL3's order): asked again only when they change, so a game
     /// picked with the same controllers does not wait for it (~0.3 s). The games window asks it when it opens and when a pad comes or goes
-    static Task<List<(ushort v, ushort p, string guid)>>? cached; static string cachedFor = "";
+    static Task<List<(ushort v, ushort p, string guid)>>? cached; static string cachedFor = ""; static volatile List<string> maps = new();
+    /// SDL2's list of each controller's buttons, from the same question (not on the UI thread)
+    public static List<string> Sdl2Maps() { if (Pads.List.Count == 0) return new(); try { Sdl2Order().Wait(5000); } catch { } return maps; }
     static string Signature() => string.Join(",", Pads.List.Select(p => $"{p.Vendor}:{p.Product}"));
     public static Task<List<(ushort v, ushort p, string guid)>> Sdl2Order()
     {
@@ -62,14 +64,15 @@ public sealed class WinPad
     {
         return Task.Run(() =>
         {
-            var l = new List<(ushort, ushort, string)>();
+            var l = new List<(ushort, ushort, string)>(); var mp = new List<string>();
             var f = Path.Combine(Path.GetTempPath(), $"oasis-sdl2-{Environment.ProcessId}-{Environment.TickCount64}.txt");
             try
             {
                 var psi = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true, ArgumentList = { "sdl2-probe", f } };
                 using var p = Process.Start(psi)!;
                 if (!p.WaitForExit(4000)) { try { p.Kill(); } catch { } return l; }
-                foreach (var line in File.ReadAllLines(f)) { var a = line.Split('\t'); if (a.Length == 3) l.Add((ushort.Parse(a[0]), ushort.Parse(a[1]), a[2])); }
+                foreach (var line in File.ReadAllLines(f)) { var a = line.Split('\t'); if (a.Length < 3) continue; l.Add((ushort.Parse(a[0]), ushort.Parse(a[1]), a[2])); if (a.Length > 3 && a[3] != "") mp.Add(a[3]); }
+                maps = mp;
             }
             catch (Exception e) { Ui.Log("sdl2 probe: " + e.Message); }
             finally { try { File.Delete(f); } catch { } }
@@ -80,10 +83,11 @@ public sealed class WinPad
     [DllImport("SDL2.dll", CallingConvention = CallingConvention.Cdecl)] static extern int SDL_Init(uint flags);
     [DllImport("SDL2.dll", CallingConvention = CallingConvention.Cdecl)] static extern void SDL_Quit();
     [DllImport("SDL2.dll", CallingConvention = CallingConvention.Cdecl)] static extern int SDL_NumJoysticks();
+    [DllImport("SDL2.dll", CallingConvention = CallingConvention.Cdecl)] static extern IntPtr SDL_GameControllerMappingForDeviceIndex(int index);
     [DllImport("SDL2.dll", CallingConvention = CallingConvention.Cdecl)] static extern ushort SDL_JoystickGetDeviceVendor(int index);
     [DllImport("SDL2.dll", CallingConvention = CallingConvention.Cdecl)] static extern ushort SDL_JoystickGetDeviceProduct(int index);
     [DllImport("SDL2.dll", CallingConvention = CallingConvention.Cdecl)] static extern Guid16 SDL_JoystickGetDeviceGUID(int index);
-    /// oasis-play sdl2-probe <file>: SDL2's controllers, one "vendor TAB product TAB guid" line each (SDL2.dll next to the program)
+    /// oasis-play sdl2-probe <file>: SDL2's controllers, one "vendor TAB product TAB guid TAB its buttons" line each (SDL2.dll next to the program)
     public static int Probe(string? file)
     {
         var sb = new StringBuilder();
@@ -91,13 +95,13 @@ public sealed class WinPad
         {
             NativeLibrary.TryLoad(Path.Combine(AppContext.BaseDirectory, "SDL2.dll"), out _);
             SDL_SetHint("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1");
-            if (SDL_Init(0x200) == 0)
+            if (SDL_Init(0x2200) == 0)
             {
                 int n = SDL_NumJoysticks();
                 for (int j = 0; j < n; j++)
                 {
                     var g = SDL_JoystickGetDeviceGUID(j); var b = new byte[16]; BitConverter.GetBytes(g.A).CopyTo(b, 0); BitConverter.GetBytes(g.B).CopyTo(b, 8);
-                    sb.Append($"{SDL_JoystickGetDeviceVendor(j)}\t{SDL_JoystickGetDeviceProduct(j)}\t{Convert.ToHexString(b).ToLowerInvariant()}\n");
+                    sb.Append($"{SDL_JoystickGetDeviceVendor(j)}\t{SDL_JoystickGetDeviceProduct(j)}\t{Convert.ToHexString(b).ToLowerInvariant()}\t{Marshal.PtrToStringUTF8(SDL_GameControllerMappingForDeviceIndex(j))}\n");
                 }
                 SDL_Quit();
             }
@@ -138,7 +142,7 @@ public sealed class WinGame
     /// the emulator's name as people know it (the games screen's words)
     public string EmuName => EmuTitle(Emu);
     /// an emulator's name as it is written for people (the cards, both systems)
-    public static string EmuTitle(string id) => id switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "rpcs3" => "RPCS3", "ppsspp" => "PPSSPP", "retroarch" => "RetroArch", "melonds" => "melonDS", "xemu" => "xemu", "vita3k" => "Vita3K", "" => "", var n => char.ToUpperInvariant(n[0]) + n[1..] };
+    public static string EmuTitle(string id) => id switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "rpcs3" => "RPCS3", "ppsspp" => "PPSSPP", "retroarch" => "RetroArch", "melonds" => "melonDS", "xemu" => "xemu", "vita3k" => "Vita3K", "flynet" => "Flycast", "" => "", var n => char.ToUpperInvariant(n[0]) + n[1..] };
     /// "Switch player" was picked in the game's menu: the games window takes the new player's lists
     public bool SwitchedPlayer;
 
@@ -179,6 +183,8 @@ public sealed class WinGame
         ["flycast"] = new(@"Emulators\Flycast\flycast.exe", g => new() { g.Rom }, "flycast"),
         // Nintendo 64 with a friend, each on their own PC (N64Play.cs says how it is started): its window covers the screen as Cemu's
         ["gopher64"] = new(@"Tools\online\gopher64\gopher64.exe", g => new() { g.Rom }, Borderless: true),
+        // Dreamcast with a friend, the same (DreamcastPlay.cs)
+        ["flynet"] = new(@"Tools\online\flycast\flycast.exe", g => new() { g.Rom }),
         // 3DS with a friend, the same (ThreeDsPlay.cs)
         ["pspnet"] = new(@"Tools\online\ppsspp\PPSSPPWindows64.exe", g => new() { "--fullscreen", g.Rom }),
         ["azahar"] = new(@"Tools\online\azahar\azahar-windows-msvc-2127.1.1\azahar.exe", g => new() { "-f", g.Rom }),
@@ -361,6 +367,7 @@ public sealed class WinGame
             }
             catch (Exception e) { Log("game emulator: " + e.Message); }
         if (Emu == "retroarch" && Room is N64Room) { Emu = "gopher64"; Core = ""; Log("with a friend, each on their own PC: gopher64"); }
+        if (Emu is "retroarch" or "flycast" && Room is FlycastRoom) { Emu = "flynet"; Core = ""; Log("with a friend, each on their own PC: Flycast"); }
         if (Emu == "retroarch" && Room is AzaharRoom) { Emu = "azahar"; Core = ""; Log("with a friend, each on their own PC: Azahar"); }
         if (Room is PsxRoom px && PsxRoom.Takes(Emu, Core)) { px.Was = Emu; Emu = "retroarch"; Core = PsxRoom.CoreFile; Log($"with a friend, each on their own PC: RetroArch (alone: {px.Was})"); }
         if (Friend != null && Emu == "retroarch") Core = FriendPlay.CoreFor(Core, Rom, Path.Combine(root, @"Emulators\RetroArch\cores"));   // (a core both systems can play with)
@@ -416,7 +423,7 @@ public sealed class WinGame
         }
 
         // ---------- BIOS, firmware or keys the game's system needs and this PC does not have
-        if (!resumed && romListed != "" && Room is not PsxRoom)   // (PlayStation with a friend: the core has a free system file of its own)
+        if (!resumed && romListed != "" && Room is not (PsxRoom or FlycastRoom))   // (PlayStation with a friend: the core has a free system file of its own; Dreamcast: Flycast its built-in system)
             try
             {
                 var miss = await Task.Run(() => MissingFiles(romListed, root));
@@ -1095,6 +1102,7 @@ public sealed class WinGame
         if (resumeState != "" && File.Exists(resumeState)) extra = Emu == "dolphin" ? new() { "-s", resumeState } : new() { "-statefile", resumeState };
 
         if (Room == null && PsxRoom.Takes(Emu, Core) && !DryRun) await Task.Run(PsxSave.Back);
+        if (Room == null && (Emu == "flycast" || Emu == "retroarch" && Core == "flycast") && !DryRun) await Task.Run(DcCard.Back);
         if (Emu == "retroarch" && Core == "mupen64plus_next" && !DryRun) await Task.Run(N64Save.Back);   // (a game with a friend that was cut off: its save)
         // ---------- continue where you left off (RetroArch, DuckStation and PCSX2 keep the spot when the game is closed)
         var resumeFile = Path.Combine(here, @"runtime\resume.json");
@@ -1209,7 +1217,7 @@ public sealed class WinGame
             catch (Exception e) { Log("save slot: " + e.Message); }
             var room = Emu == Room?.Emu ? Room : null;
             if (room == null && Emu == "lichii" && !DryRun) LichiiRoom.Back();   // (a game with a friend that was cut off: Lichii gets its own back)
-            if (room != null) { if (!DryRun) await Task.Run(() => room.Prepare(Rom, Pads.LeaderPad() is { } mine ? Pads.PathOf(mine) : "", gsMine.GetValueOrDefault("res", ""))); if (room.Dir == "") args0 = room.Args(Rom, Friend!.Me); }
+            if (room != null) { room.Wide = gsMine.GetValueOrDefault("wide", ""); if (!DryRun) await Task.Run(() => room.Prepare(Rom, Pads.LeaderPad() is { } mine ? Pads.PathOf(mine) : "", gsMine.GetValueOrDefault("res", ""))); if (room.Dir == "") args0 = room.Args(Rom, Friend!.Me); }
             if (room is { Stopped: true } && !DryRun) { Log("the friend left before the start"); await Task.Run(() => room.Done(Rom)); break; }
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, Arguments = string.Join(' ', args0.Select(Quote)), UseShellExecute = false };
             if (room != null) { foreach (var (k, x) in room.Env(Rom)) psi.Environment[k] = x; room.Going(); }
@@ -1276,7 +1284,7 @@ public sealed class WinGame
         Script(Path.Combine(root, @"Tools\save-backup.ps1"), "-Since", playStart.ToString("s"));
         LearnId(proc, playStart);
         // a dated copy of the saves this game changed (Settings > Saves > "Restore a save")
-        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu is "gopher64" or "azahar" or "pspnet" ? "retroarch" : Room is PsxRoom pr ? pr.Was : Emu);
+        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu is "gopher64" or "azahar" or "pspnet" or "flynet" ? "retroarch" : Room is PsxRoom pr ? pr.Was : Emu);
         if (result == 4)
         {
             // the same game again: all the controllers found, "Who's playing?", the emulator set up for them

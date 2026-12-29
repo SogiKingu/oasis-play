@@ -163,36 +163,40 @@ public static class OnlineKit
         : new("PPSSPP", "ppsspp", "https://github.com/hrydgard/ppsspp/releases/download/v2.0.2/PPSSPP-v2.0.2-anylinux-x86_64.AppImage", "39c8fbfa9f36794d92f674213e02c5c5ba3a3accab1cb72c6c7c1eb4f2887298", 61331557, "PPSSPP.AppImage");
     public static string PpssppDir => Of(Ppsspp); public static string PpssppExe => Path.Combine(PpssppDir, Ppsspp.Exe); public static bool HasPpsspp => Has(Ppsspp); public static long PpssppSize => Ppsspp.Size;
     public static void GetPpsspp(Action<int> say) => GetOne(Ppsspp, say);
+    // ---- Dreamcast, each on their own PC (DreamcastPlay.cs): Flycast itself, as its makers released it; the first time such a game is played, always this version
+    static readonly Part Flycast = OperatingSystem.IsWindows()
+        ? new("Flycast", "flycast", "https://github.com/flyinghead/flycast/releases/download/v2.7/flycast-win64-2.7.zip", "7edf489ba6b3053703a18ce8233767eb71a2d89e4bda0421b312c2167a739161", 9885102, "flycast.exe")
+        : new("Flycast", "flycast", "https://github.com/flyinghead/flycast/releases/download/v2.7/flycast-x86_64-2.7.AppImage", "5b9f8a636a6acb8446bc78fe96650d8cb8233ac9f8ce69665dab3f39a1cbaae1", 20396536, "flycast.AppImage");
+    public const string FlycastVersion = "2.7";
+    public static string FlycastDir => Of(Flycast); public static string FlycastExe => Path.Combine(FlycastDir, Flycast.Exe); public static bool HasFlycast => Has(Flycast);
+    public static void GetFlycast(Action<int> say) => GetOne(Flycast, say);
     /// what a way of playing (RoomPlay.Way) needs first and is not here: "" nothing, else what to get
-    public static string Lacks(string way) => way == "gopher64" && !HasN64 || way == "azahar" && !HasAzahar ? way : "";
-    public static long SizeOf(string way) => way == "azahar" ? Azahar.Size : N64.Size;
-    public static void Get(string way, Action<int> say) { if (way == "azahar") GetAzahar(say); else { GetN64(say); QuietN64(); } }
-    /// Windows: gopher64 listens for other PCs' names (mDNS, a part of its network library, and it cannot be turned off), so Windows' firewall
-    /// would ask about it over the first game. It needs nothing from outside: a rule that keeps everything out answers that before,
-    /// with the administrator's yes. No, or it failed: Windows asks by itself then, and whatever is answered the game goes on
-    public static bool N64Quiet
+    public static string Lacks(string way) => way == "gopher64" && !HasN64 || way == "azahar" && !HasAzahar || way == "flycast" && !HasFlycast ? way : "";
+    public static long SizeOf(string way) => way == "azahar" ? Azahar.Size : way == "flycast" ? Flycast.Size : N64.Size;
+    public static void Get(string way, Action<int> say) { if (way == "azahar") GetAzahar(say); else if (way == "flycast") { GetFlycast(say); Quiet(Flycast); } else { GetN64(say); Quiet(N64); } }
+    /// Windows: gopher64 listens for other PCs' names (mDNS, a part of its network library, and it cannot be turned off) and Flycast at its own port,
+    /// so Windows' firewall would ask about them over the first game. They need nothing from outside: a rule that keeps everything out answers that
+    /// before, with the administrator's yes. No, or it failed: Windows asks by itself then, and whatever is answered the game goes on
+    static bool IsQuiet(Part p)
     {
-        get
-        {
-            if (!OperatingSystem.IsWindows()) return true;
-            try { using var p = Process.Start(new ProcessStartInfo("netsh.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, ArgumentList = { "advfirewall", "firewall", "show", "rule", "name=" + N64Rule } })!; p.StandardOutput.ReadToEnd(); p.WaitForExit(5000); return p.ExitCode == 0; } catch { return true; }
-        }
+        if (!OperatingSystem.IsWindows()) return true;
+        try { using var x = Process.Start(new ProcessStartInfo("netsh.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, ArgumentList = { "advfirewall", "firewall", "show", "rule", "name=" + RuleOf(p) } })!; x.StandardOutput.ReadToEnd(); x.WaitForExit(5000); return x.ExitCode == 0; } catch { return true; }
     }
-    static string N64Rule => "Oasis Play gopher64 " + N64Exe;
-    public static void QuietN64()
+    static string RuleOf(Part p) => $"Oasis Play {p.Name} {Path.Combine(Of(p), p.Exe)}";
+    static void Quiet(Part p)
     {
-        if (N64Quiet) return;
+        if (IsQuiet(p)) return;
         try
         {
-            using var p = Process.Start(new ProcessStartInfo("netsh.exe", $"advfirewall firewall add rule name=\"{N64Rule}\" dir=in action=block program=\"{N64Exe}\" profile=any enable=yes") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden })!; p.WaitForExit(120000); Log("gopher64: firewall rule: " + (p.HasExited ? p.ExitCode.ToString() : "still going"));
+            using var x = Process.Start(new ProcessStartInfo("netsh.exe", $"advfirewall firewall add rule name=\"{RuleOf(p)}\" dir=in action=block program=\"{Path.Combine(Of(p), p.Exe)}\" profile=any enable=yes") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden })!; x.WaitForExit(120000); Log(p.Name + ": firewall rule: " + (x.HasExited ? x.ExitCode.ToString() : "still going"));
         }
-        catch (Exception e) { Log("gopher64: firewall rule: " + e.Message); }
+        catch (Exception e) { Log(p.Name + ": firewall rule: " + e.Message); }
     }
     /// takes the programs away again (the driver stays: other programs may use it; Windows' own Apps list removes it)
     public static void Remove()
     {
         if (!one.Wait(0)) return;
-        try { N64Save.Back(); foreach (var p in Parts.Append(N64).Append(Azahar).Append(Ppsspp)) try { if (p == N64 && N64Save.Waiting) { Log("gopher64 stays: a save in it is not back yet"); continue; } if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
+        try { N64Save.Back(); DcCard.Back(); foreach (var p in Parts.Append(N64).Append(Azahar).Append(Ppsspp).Append(Flycast)) try { if (p == N64 && N64Save.Waiting || p == Flycast && DcCard.Waiting) { Log(p.Name + " stays: a save in it is not back yet"); continue; } if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
         finally { one.Release(); }
     }
     /// Linux, KDE: the file that lets Sunshine take the screen (ScreenPlay.Sunshine)
