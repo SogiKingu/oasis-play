@@ -118,7 +118,7 @@ public static class OnlinePage
         Fact(pv, 0, 2, 0xf1eb, Tr("الجهازين يتصلون ببعض مباشرة، فكل واحد يعرف عنوان الثاني على الإنترنت", "The two PCs connect straight to each other, so each knows the other's internet address"));
         Fact(pv, 2, 2, 0xf007, Tr("لا تدعو إلا أحد تعرفه", "Only invite people you know"));
         disk = SettingsView.KSmall(""); disk.Margin = new Thickness(0, 12, 0, 0); sb.Children.Add(disk);
-        del = SettingsView.KChip(0xf1f8, Tr("احذف برامج الأونلاين", "Remove the online programs"), () => { if (ScreenPlay.Now != null || busy >= 0) return; OnlineKit.Remove(); fh.Focus(Avalonia.Input.NavigationMethod.Directional); Now?.Invoke(); });   // (this button goes: the controller stays beside it)
+        del = SettingsView.KChip(0xf1f8, Tr("احذف برامج الأونلاين", "Remove the online programs"), () => { if (ScreenPlay.Now != null || RoomPlay.Now != null || busy >= 0) return; OnlineKit.Remove(); fh.Focus(Avalonia.Input.NavigationMethod.Directional); Now?.Invoke(); });   // (this button goes: the controller stays beside it)
         del.HorizontalAlignment = HorizontalAlignment.Left; del.Margin = new Thickness(0, 10, 0, 14); sb.Children.Add(del);
 
         void Show()

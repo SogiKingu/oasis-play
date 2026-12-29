@@ -68,6 +68,7 @@ public static class PsxTest
         PsxSave.Give(rom, own, dir); File.WriteAllBytes(srm, one); PsxSave.Back(); Ok("no card before, one saved: it is there", File.Exists(own) && File.ReadAllBytes(own).SequenceEqual(one));
         PsxSave.Give(rom, null, dir); File.WriteAllBytes(srm, two); PsxSave.Back(); Ok("the friend's side: theirs is not touched", File.ReadAllBytes(own).SequenceEqual(one));
         File.WriteAllBytes(own, new byte[100]); PsxSave.Give(rom, own, dir); File.WriteAllBytes(srm, two); PsxSave.Back(); Ok("not a card: left alone", new FileInfo(own).Length == 100);
+        Ok("and what was saved is kept beside", Directory.GetFiles(kept, "*", SearchOption.AllDirectories).Any(f => File.ReadAllBytes(f).SequenceEqual(two)));
 
         // ---- its name, by DuckStation's own rule
         string ds = Path.Combine(d, "duck"); Directory.CreateDirectory(Path.Combine(ds, "gamesettings")); void Set(string t) => File.WriteAllText(Path.Combine(ds, "settings.ini"), t); string? Name(string s, string f = "My Game.chd", string? p = null) => PsxData.Card(Path.Combine(d, f), s, ds, p) is { } c ? Path.GetRelativePath(d, c).Replace('\\', '/') : null;

@@ -46,7 +46,7 @@ public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string
         {
             FriendPlay.NotPublic[0], "netplay_nat_traversal = \"false\"", "netplay_password = \"\"", "netplay_spectate_password = \"\"", "netplay_start_as_spectator = \"false\"", "netplay_max_connections = \"1\"", "netplay_max_ping = \"0\"",
             // (every 60 frames cost three frames a second; the core's page says its states can't be trusted between versions, here it is one build: PsxCore)
-            "netplay_check_frames = \"600\"", $"netplay_input_latency_frames_min = \"{Buffer}\"", "netplay_input_latency_frames_range = \"0\"", "core_info_savestate_bypass = \"true\"", "run_ahead_enabled = \"false\"", "preemptive_frames_enable = \"false\"",
+            "netplay_check_frames = \"600\"", $"netplay_input_latency_frames_min = \"{Buffer}\"", "netplay_input_latency_frames_range = \"0\"", "core_info_savestate_bypass = \"true\"", "autosave_interval = \"10\"", "run_ahead_enabled = \"false\"", "preemptive_frames_enable = \"false\"",
             $"system_directory = \"{Slash(Path.Combine(Dir, "system"))}\"", "systemfiles_in_content_dir = \"false\"",
             $"savefile_directory = \"{Slash(Path.Combine(Dir, "saves"))}\"", $"savestate_directory = \"{Slash(states)}\"", "savefiles_in_content_dir = \"false\"", "savestates_in_content_dir = \"false\"",
             "sort_savefiles_enable = \"false\"", "sort_savefiles_by_content_enable = \"false\"", "sort_savestates_enable = \"false\"", "sort_savestates_by_content_enable = \"false\"",
@@ -78,7 +78,7 @@ public sealed class PsxPlay : RoomPlay
         (serial, print) = PsxDisc.Of(rom); pad = PsxData.Sticks(serial) ? "a" : "d"; sys = PsxBios.Here(); weak = !PsxSpeed.Of(rom).Result;
         Log($"{(serial == "" ? "no number" : serial)}, {(pad == "a" ? "analog controller" : "no sticks")}, {sys.Count} system files, core {ver}");
     }
-    protected override void About(JsonObject j) { j["core"] = ver; j["game"] = print; j["pad"] = pad; j["weak"] = weak; j["bios"] = new JsonArray(sys.Take(12).Select(b => (JsonNode?)b.Sum).ToArray()); }
+    protected override void About(JsonObject j) { j["core"] = ver; j["game"] = print; j["pad"] = pad; j["weak"] = weak; j["bios"] = new JsonArray(sys.Take(32).Select(b => (JsonNode?)b.Sum).ToArray()); }
     protected override string Differs(Mate m, JsonNode j)
     {
         (Mine, Theirs) = (ver, (string?)j["core"] ?? ""); if (ver == "" || Theirs != Mine) return "version";
@@ -283,7 +283,7 @@ public static class PsxSave
         Back(); if (File.Exists(Note)) Keep("it could not be put back");   // (never lost: this folder is emptied now)
         if (Directory.Exists(dir)) Directory.Delete(dir, true); Directory.CreateDirectory(dir); if (own == null) return;
         var srm = Path.Combine(dir, Path.GetFileNameWithoutExtension(rom) + ".srm"); bool had = File.Exists(own);
-        if (had) { var b = File.ReadAllBytes(own); if (!Card(b)) { Log($"{Path.GetFileName(own)}: {b.Length} bytes, not a memory card, left alone"); return; } File.WriteAllBytes(srm, b); File.WriteAllBytes(Path.Combine(dir, "given.mcd"), b); }
+        if (had) { var b = File.ReadAllBytes(own); if (!Card(b)) { Log($"{Path.GetFileName(own)}: {b.Length} bytes, not a memory card, left alone: what is saved now goes to psx-kept"); File.WriteAllText(Note, new JsonObject { ["own"] = own, ["srm"] = srm, ["keep"] = true }.ToJsonString()); return; } File.WriteAllBytes(srm, b); File.WriteAllBytes(Path.Combine(dir, "given.mcd"), b); }
         File.WriteAllText(Note, new JsonObject { ["own"] = own, ["srm"] = srm, ["was"] = Hash(own), ["key"] = OldSpot.Key(rom) }.ToJsonString()); Log("given: " + (had ? Path.GetFileName(own) : "none yet"));
     }
     /// a card that is not put back: into a folder of its own beside these games' files, with the time
@@ -302,6 +302,7 @@ public static class PsxSave
         {
             var j = JsonNode.Parse(File.ReadAllText(Note))!; string own = (string)j["own"]!, srm = (string)j["srm"]!, given = Path.Combine(Path.GetDirectoryName(srm)!, "given.mcd");
             var b = File.Exists(srm) ? File.ReadAllBytes(srm) : Array.Empty<byte>(); bool news = Card(b) && (File.Exists(given) ? !Same(b, File.ReadAllBytes(given)) : !Empty(b));
+            if (news && (bool?)j["keep"] == true) { Keep("the player's own file is not a memory card"); return; }
             if (news)
             {
                 if ((string?)j["was"] != Hash(own)) { Keep("the game was saved again since"); return; }   // (played alone since: that card is the newer one, and stays)
