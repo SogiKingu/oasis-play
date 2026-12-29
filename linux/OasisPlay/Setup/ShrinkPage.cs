@@ -22,7 +22,7 @@ public partial class SettingsView
         var headline = new TextBlock { FontSize = Ds.BoxTitle, FontWeight = Ds.Strong, Foreground = ShText, TextWrapping = TextWrapping.Wrap }; var msg = KSmall(""); msg.Margin = new Thickness(0, 4, 0, 0); head.Children.Add(headline); head.Children.Add(msg);
         var bar = new ProgressBar { Height = 8, MinHeight = 8, Minimum = 0, Maximum = 1, Foreground = ShAcc, Background = ShGlass, Margin = new Thickness(0, 14, 0, 0), IsVisible = false }; head.Children.Add(bar);
         var btns = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) }; head.Children.Add(btns);
-        var all = new List<Shrink.Item>(); var off = new HashSet<Shrink.Item>(); var open = new HashSet<string>(); int rest = 0; bool looking = false, getting = false, asked = false, looked = false, was = false; string said = ""; Control? first = null; var test = Environment.GetEnvironmentVariable("OASIS_SHRINK");
+        var all = new List<Shrink.Item>(); var off = new HashSet<Shrink.Item>(); var open = new HashSet<string>(); int rest = 0; bool looking = false, asked = false, looked = false, was = false; string said = ""; Control? first = null; var test = Environment.GetEnvironmentVariable("OASIS_SHRINK");
         Border Chip(Panel to, int icon, string text, Action a, bool main = false) { var c = KChip(icon, text, a, main); c.Margin = new Thickness(0, 0, 10, 0); if (Limited) Lock(c); to.Children.Add(c); return c; }
         bool Can(Shrink.Item i) => !i.NeedsTool || Shrink.Tool.Ready; List<Shrink.Item> Picked() => all.Where(i => !off.Contains(i) && Can(i)).ToList();
         static long Win(IEnumerable<Shrink.Item> l) => l.Sum(i => i.Est < 0 ? 0 : i.Size - i.Est);
@@ -60,19 +60,9 @@ public partial class SettingsView
         }
         void ToolBox()
         {
-            tool.Children.Clear(); var need = all.Where(i => i.NeedsTool).ToList(); bool ready = Shrink.Tool.Ready; Box(tool).IsVisible = !looking && !Shrink.Running && (ready ? Shrink.Tool.Ours : need.Count > 0); if (!Box(tool).IsVisible) return; var (get, keep) = Shrink.Tool.Megabytes;
-            var dp = new DockPanel(); tool.Children.Add(dp); var ch = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(ch, Dock.Right); dp.Children.Add(ch);
-            var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx); var h = new TextBlock { FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap, Text = Tr("أداة تصغير الأقراص", "The tool for disc games") }; tx.Children.Add(h);
-            var s = KSmall(ready ? Tr($"موجودة، وتاخذ {keep} ميجا.", $"It is here and takes {keep} MB.") : Tr($"{Games(need.Count)} تحتاجها، وتوفّر نحو {Shrink.Big(Win(need))}. تنزل {get} ميجا من موقعها الرسمي (chdman من MAME)، ويبقى منها {keep} ميجا، وتقدر تحذفها بعدين.",
-                $"{Games(need.Count)} need it, and it frees about {Shrink.Big(Win(need))}. It is a {get} MB download from its official place (chdman, from MAME); {keep} MB stays, and you can remove it later.")); tx.Children.Add(s);
-            if (ready) { Chip(ch, 0xf1f8, Tr("احذفها", "Remove it"), async () => { if (getting) return; getting = true; s.Text = Tr("نحذفها …", "Removing …"); try { await Task.Run(Shrink.Tool.Remove); } catch (Exception x) { Ui.Log("smaller: remove: " + x.Message); } getting = false; All(); }); return; }
-            Chip(ch, 0xf019, Tr($"حمّلها ({get} ميجا)", $"Download it ({get} MB)"), async () =>
-            {
-                if (getting) return; getting = true; bool ok = false; s.Text = Tr("تنزل الحين …", "Downloading …");
-                try { await Task.Run(() => Shrink.Tool.Install(v => Dispatcher.UIThread.Post(() => { if (getting) s.Text = v > 0.94 ? Tr("نجهّزها …", "Getting it ready …") : Tr($"تنزل الحين … {(int)(v * 100)}%", $"Downloading … {(int)(v * 100)}%"); }))); ok = true; }
-                catch (Exception x) { Ui.Log("smaller: tool: " + x.Message); }
-                getting = false; if (ok) { All(); Focus(); } else { s.Text = Tr("ما نزلت. تأكد إن الإنترنت شغّال وجرّب مرة ثانية.", "It did not download. Check that the internet works and try again."); s.Foreground = ShAccW; }
-            }, true);
+            // (both programs come with ours: only when one is missing is there something to say)
+            tool.Children.Clear(); int need = all.Count(i => i.NeedsTool); Box(tool).IsVisible = !looking && !Shrink.Running && need > 0 && !Shrink.Tool.Ready; if (!Box(tool).IsVisible) return;
+            tool.Children.Add(KSmall(Tr($"{Games(need)} تحتاج ملف ناقص من البرنامج. حدّث أواسيس بلاي أو ثبّته من جديد فوق نفسه، ويرجع الملف.", $"{Games(need)} need a file of Oasis Play that is missing. Update it, or install it again over itself, and the file comes back.")));
         }
         void Rows()
         {
@@ -82,7 +72,7 @@ public partial class SettingsView
                 if (!one) list.Children.Add(new Border { Height = 1, Background = ShLine }); one = false; var l = g.ToList(); bool can = Can(l[0]);
                 var dp = new DockPanel { Margin = new Thickness(0, 14) }; list.Children.Add(dp); var end = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(end, Dock.Right); dp.Children.Add(end);
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx); tx.Children.Add(new TextBlock { Text = l[0].SysName, FontSize = Ds.Label, FontWeight = Ds.Medium, Foreground = ShText });
-                tx.Children.Add(KSmall($"{Games(l.Count)} · {Shrink.Big(l.Sum(i => i.Size))} · " + (l.All(i => i.Est < 0) ? Tr("التوفير يبان بعد التصغير", "how much it frees shows after") : Tr($"توفّر نحو {Shrink.Big(Win(l))}", $"frees about {Shrink.Big(Win(l))}")) + (can ? "" : Tr(" · تحتاج الأداة", " · needs the tool"))));
+                tx.Children.Add(KSmall($"{Games(l.Count)} · {Shrink.Big(l.Sum(i => i.Size))} · " + (l.All(i => i.Est < 0) ? Tr("التوفير يبان بعد التصغير", "how much it frees shows after") : Tr($"توفّر نحو {Shrink.Big(Win(l))}", $"frees about {Shrink.Big(Win(l))}")) + (can ? "" : Tr(" · تحتاج الملف الناقص", " · needs the missing file"))));
                 var more = KChip(open.Contains(g.Key) ? 0xf077 : 0xf078, Tr("الألعاب", "Games"), () => { if (!open.Remove(g.Key)) open.Add(g.Key); int at = list.Children.IndexOf(dp); bool on = TopLevel.GetTopLevel(dp)?.FocusManager?.GetFocusedElement() is Visual fv && fv.GetVisualAncestors().Contains(dp); Rows(); Dispatcher.UIThread.Post(() => { if (on && at >= 0 && at < list.Children.Count) list.Children[at].GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Focusable)?.Focus(); }); }); more.Margin = new Thickness(0, 0, 14, 0); end.Children.Add(more);
                 var st = new CheckBox { IsChecked = l.Any(i => !off.Contains(i)) }; st.IsCheckedChanged += (_, _) => { foreach (var i in l) if (st.IsChecked == true) off.Remove(i); else off.Add(i); asked = false; Top(); if (open.Contains(g.Key)) Rows(); }; var sw = KSwitch(st); if (Limited) Lock(sw); end.Children.Add(sw);
                 if (!open.Contains(g.Key)) continue;

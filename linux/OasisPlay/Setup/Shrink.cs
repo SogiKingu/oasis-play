@@ -1,10 +1,10 @@
 using System.Runtime.InteropServices;
 // Settings > Games and library > "Make games smaller": a game's file packed in the smaller form its own emulator reads (nothing is unpacked
 // to play it), the same game bit for bit:
-//   .chd   PS1, PS2, PSP, Dreamcast, Saturn, Sega CD, TurboGrafx-CD   chdman (MAME), which the person downloads if they want it (Tool)
+//   .chd   PS1, PS2, PSP, Dreamcast, Saturn, Sega CD, TurboGrafx-CD   chdman (MAME), which comes with the program (Tool)
 //   .rvz   GameCube, Wii                                              DolphinTool, which comes with Dolphin
-//   .iso   Xbox: without the film part and the filling                extract-xiso, downloaded with chdman
-//   .wua / .zar / .zcci   Wii U / Xbox 360 / 3DS                      ShrinkPack.cs, nothing to download
+//   .iso   Xbox: without the film part and the filling                extract-xiso, which comes with the program
+//   .wua / .zar / .zcci   Wii U / Xbox 360 / 3DS                      ShrinkPack.cs, our own code
 // Left out, because they do not get smaller in a form their emulator reads: Switch, PS3 and PS Vita (locked files), cartridges and arcade
 // (small, or packed already), NKit discs (already cut).
 // One game at a time: packed into a hidden folder beside it, read back and compared with the game's own file from start to end, everything
@@ -36,59 +36,30 @@ public static class Shrink
     static bool W => OperatingSystem.IsWindows();
     static string Tools => Path.Combine(Paths.Root, "Tools");
 
-    // ================= the tool the person downloads
+    // ================= the two programs that come with ours
+    // Windows: Tools\GameLauncher\smaller, the makers' own files (chdman of MAME 0.289, extract-xiso). Linux: inside the program, put in the
+    // user's home the first time; chdman is built alone from MAME's source (smaller/build), the same bytes come out as with the official one
     public static class Tool
     {
-        const string WinUrl = "https://github.com/mamedev/mame/releases/download/mame0289/mame0289b_x64.exe", WinSha = "a1aa7912168c9d1b05e611906bc21b8b9be3935822aead36d12a1da363150b7d"; const long WinSize = 87626249;
-        const string XUrl = "https://github.com/XboxDev/extract-xiso/releases/download/build-202609111233/", XWin = "extract-xiso-Win64_Release.zip", XLin = "extract-xiso_Linux.zip";
-        const string XWinSha = "fc891dfa72f08e3838a2f8b7ec34a8e4d61678da1cc8fee879677f00bf114ce3", XLinSha = "c4b9fbf86b57c74d07fb643522740ae82034d8280ccde24528752cd1cb0b798d", Mame = "org.mamedev.MAME";
-        static string Home => Path.Combine(Tools, "smaller"); static string OwnChd => Path.Combine(Home, W ? "chdman.exe" : "chdman"); internal static string Xiso => Path.Combine(Home, W ? "extract-xiso.exe" : "extract-xiso");
-        /// megabytes to download, and what stays on the disk
-        public static (int get, int keep) Megabytes => W ? (84, 3) : pak == true ? (1, System.IO.File.Exists(Path.Combine(Home, "mame-is-ours")) ? 620 : 1) : (165, 620);   // (Linux: chdman comes in MAME's Flatpak; one that was there before stays when the tool is removed)
-        static bool? pak;
-        public static bool Ready => System.IO.File.Exists(Xiso) && (System.IO.File.Exists(OwnChd) || !W && (pak ??= InFlatpak()));
-        public static bool Ours => Directory.Exists(Home);
-        static bool InFlatpak() { try { return Proc("flatpak", new[] { "info", Mame }, null, default).code == 0; } catch { return false; } }
-        internal static ProcessStartInfo Chdman(params string[] dirs)
+        static string Home => W ? Path.Combine(Tools, "GameLauncher", "smaller") : Path.Combine(Paths.DataHome, "oasis-play", "smaller");
+        internal static string Chd => Get("chdman"); internal static string Xiso => Get("extract-xiso");
+        static bool put; static readonly object gate = new();
+        static string Get(string name) { if (!W) Put(); return Path.Combine(Home, W ? name + ".exe" : name); }
+        /// false: a file is missing (an antivirus took it, or an update was cut)
+        public static bool Ready { get { try { return System.IO.File.Exists(Chd) && System.IO.File.Exists(Xiso); } catch (Exception e) { Ui.Log("smaller: tool: " + e.Message); return false; } } }
+        static void Put()
         {
-            if (System.IO.File.Exists(OwnChd)) return new(OwnChd);
-            var p = new ProcessStartInfo("flatpak"); foreach (var a in new[] { "run", "--command=chdman" }.Concat(dirs.Distinct().Select(d => "--filesystem=" + d)).Append(Mame)) p.ArgumentList.Add(a); return p;
-        }
-        static void Get(string url, string to, string sha, Action<long, long, int>? on)
-        {
-            Net.Download(url, to, on, log: Ui.Log); using var f = System.IO.File.OpenRead(to);
-            if (!Convert.ToHexString(SHA256.HashData(f)).Equals(sha, StringComparison.OrdinalIgnoreCase)) { f.Dispose(); System.IO.File.Delete(to); throw new InvalidDataException("the download is not the file expected: " + url); }
-        }
-        /// it comes from the makers' own releases, checked against the known fingerprint; of MAME only chdman is kept. on: 0..1
-        public static void Install(Action<double> on)
-        {
-            Directory.CreateDirectory(Home); var tmp = Path.Combine(Home, "download.tmp");
-            try
+            lock (gate)
             {
-                Get(XUrl + (W ? XWin : XLin), tmp, W ? XWinSha : XLinSha, null);
-                using (var z = System.IO.Compression.ZipFile.OpenRead(tmp)) { var e = z.Entries.First(x => x.FullName.Split('/', '\\')[^1] == Path.GetFileName(Xiso)); using var s = e.Open(); using var o = System.IO.File.Create(Xiso); s.CopyTo(o); }
-                System.IO.File.Delete(tmp); if (!W) System.IO.File.SetUnixFileMode(Xiso, (UnixFileMode)0b111_101_101);
-                if (W)
+                if (put) return; Directory.CreateDirectory(Home); var asm = System.Reflection.Assembly.GetExecutingAssembly();
+                foreach (var n in new[] { "chdman", "extract-xiso" })
                 {
-                    Get(WinUrl, tmp, WinSha, (n, _, _) => on(Math.Min(0.95, n * 0.95 / WinSize)));
-                    // (a self-extractor, never started: Windows' own tar takes the one file out of it)
-                    var (code, said) = Proc(Path.Combine(Environment.SystemDirectory, "tar.exe"), new[] { "-xf", tmp, "-C", Home, "chdman.exe" }, null, default); if (!System.IO.File.Exists(OwnChd)) throw new Exception($"tar {code}: {said}");
+                    var f = Path.Combine(Home, n); var tmp = f + ".new";
+                    using (var s = asm.GetManifestResourceStream("smaller/" + n) ?? throw new FileNotFoundException(n)) using (var z = new System.IO.Compression.BrotliStream(s, System.IO.Compression.CompressionMode.Decompress)) using (var o = System.IO.File.Create(tmp)) z.CopyTo(o);
+                    System.IO.File.SetUnixFileMode(tmp, (UnixFileMode)0b111_101_101); System.IO.File.Move(tmp, f, true);
                 }
-                else if (!(pak = InFlatpak()).Value)
-                {
-                    Proc("flatpak", new[] { "remote-add", "--user", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo" }, null, default);
-                    var (code, said) = Proc("flatpak", new[] { "install", "--user", "-y", "--noninteractive", "flathub", Mame }, l => { if (Regex.Match(l, @"(\d+)%") is { Success: true } m) on(int.Parse(m.Groups[1].Value) / 100.0); }, default);
-                    pak = null; if (!Ready) throw new Exception($"flatpak {code}: {said}"); System.IO.File.WriteAllText(Path.Combine(Home, "mame-is-ours"), "");
-                }
-                on(1);
+                put = true;
             }
-            catch { if (!Ready) Remove(); throw; }
-            finally { try { System.IO.File.Delete(tmp); } catch { } }
-        }
-        public static void Remove()
-        {
-            if (!W && System.IO.File.Exists(Path.Combine(Home, "mame-is-ours"))) Proc("flatpak", new[] { "uninstall", "--user", "-y", "--noninteractive", Mame }, null, default);
-            pak = null; if (Directory.Exists(Home)) Directory.Delete(Home, true);
         }
     }
 
@@ -313,6 +284,7 @@ public static class Shrink
             var sw = Stopwatch.StartNew();
             try { Wait(stop); One(it, stop); }
             catch (OperationCanceledException) { it.State = "stopped"; }
+            catch (System.ComponentModel.Win32Exception e) when (W) { it.State = "failed"; it.Error = Tr("ويندوز منع أداة التصغير تشتغل، واللعبة باقية مثل ما كانت", "Windows did not let the tool run; the game stays as it was"); Ui.Log($"smaller: {it.File}: {e.NativeErrorCode} {e.Message}"); }
             catch (Exception e) { it.State = "failed"; if (it.Error == "") it.Error = Tr("ما ضبط التصغير، واللعبة باقية مثل ما كانت", "It did not work; the game stays as it was"); Ui.Log($"smaller: {it.File}: {e}"); }
             finally { Clean(it.Dir); }
             DoneBytes += it.Size; Ui.Log($"smaller: {it.Name} ({it.Sys}): {it.State}, {it.Size >> 20} -> {it.After >> 20} MB (about {it.Est >> 20} said), {sw.Elapsed.TotalSeconds:0} s"); Changed?.Invoke();
@@ -375,7 +347,7 @@ public static class Shrink
                 }
                 else if (it.Cue != null)   // (one file with no .cue of its own; the tool looks from the .cue's folder)
                     System.IO.File.WriteAllText(src = Path.Combine(tmp, "disc.cue"), it.Cue.Replace($"\"{Path.GetFileName(it.File)}\"", $"\"{Path.GetRelativePath(tmp, it.File)}\""));
-                var p = Tool.Chdman(dirs); foreach (var a in new[] { it.How == How.Cd ? "createcd" : "createdvd", "-i", src, "-o", to, "-f", "-np", Pieces.Threads.ToString() }.Concat(it.Sys == "psp" ? new[] { "-hs", "2048" } : Array.Empty<string>())) p.ArgumentList.Add(a);
+                var p = new ProcessStartInfo(Tool.Chd); foreach (var a in new[] { it.How == How.Cd ? "createcd" : "createdvd", "-i", src, "-o", to, "-f", "-np", Pieces.Threads.ToString() }.Concat(it.Sys == "psp" ? new[] { "-hs", "2048" } : Array.Empty<string>())) p.ArgumentList.Add(a);
                 Must(Proc(p, Percent, stop)); break;
             }
             case How.Rvz:
@@ -496,11 +468,9 @@ public static class Shrink
 
     public static string Big(long n) => n >= 1L << 30 ? Tr($"{n / (double)(1L << 30):0.0} جيجا", $"{n / (double)(1L << 30):0.0} GB") : Tr($"{Math.Max(1, n >> 20)} ميجا", $"{Math.Max(1, n >> 20)} MB");
 
-    /// test: oasis-play shrink --root <folder> [list | go] [words in the name]   (get: the tool; the page does the same)
+    /// test: oasis-play shrink --root <folder> [list | go] [words in the name]
     public static int Cli(string[] a)
     {
-        if (a.Contains("get")) { Tool.Install(p => Console.Write($"\r{p:0%} ")); Console.WriteLine(Tool.Ready); return Tool.Ready ? 0 : 1; }
-        if (a.Contains("remove")) { Tool.Remove(); Console.WriteLine(!Tool.Ready); return 0; }
         var sw = Stopwatch.StartNew(); var (l, rest) = Find(); Console.WriteLine($"{l.Count} games, {rest} not, {sw.Elapsed.TotalSeconds:0.0} s, tool: {Tool.Ready}");
         foreach (var i in l) Console.WriteLine($"  {i.Sys,-10} {i.How,-5} {i.Size >> 20,6} MB -> {(i.Est < 0 ? "?" : (i.Est >> 20).ToString()),6} MB  {Path.GetRelativePath(i.Dir, i.File)}");
         if (!a.Contains("go")) return 0; var w = a.SkipWhile(x => x != "go").Skip(1).ToList(); Start(l.Where(i => (Tool.Ready || !i.NeedsTool) && (w.Count == 0 || w.Any(x => i.File.Contains(x, StringComparison.OrdinalIgnoreCase)))).ToList());

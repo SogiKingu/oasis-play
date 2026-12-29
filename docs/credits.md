@@ -57,6 +57,8 @@ All trademarks belong to their owners. See also [PRIVACY.md](../PRIVACY.md).
 - [MangoHud](https://github.com/flightlessmango/MangoHud) · MIT (FPS counter on Linux, included)
 - [SDL](https://www.libsdl.org) · zlib (controllers, included)
 - [7-Zip](https://www.7-zip.org) · LGPL-2.1 with unRAR restriction (included)
+- [chdman (MAME)](https://www.mamedev.org) · GPL-2.0 (makes disc games smaller, included)
+- [extract-xiso](https://github.com/XboxDev/extract-xiso) · BSD-style (makes Xbox games smaller, included)
 - [rclone](https://rclone.org) · MIT (cloud saves, downloaded)
 - [Avalonia](https://avaloniaui.net) · MIT (Linux app)
 - [.NET](https://dotnet.microsoft.com) · MIT (Linux app)
