@@ -148,7 +148,9 @@ public class RetroArch : Emulator
             "pause_nonactive = \"false\"", "video_driver = \"" + (Core == "ppsspp" ? "vulkan" : "glcore") + "\"" /* (PSP with glcore on a Wayland desktop: glewInit fails and RetroArch crashes, Steam Deck 2026-12-22) */, "input_shader_next = \"nul\"" /* (M: our Ctrl+Shift+M menu key, MenuKeyboard.cs) */, "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
             "desktop_menu_enable = \"false\"",   // (its Qt window for the desktop is built at every start of the Flathub one, never shown, and at times crashes it there: RetroArch 1.22.2 with Qt 6, seen 2026-12-27)
             NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n", Room?.Lines(Rom, Nick) ?? NetLines));   // + which pad each player is, + this player's saves
-        var args = new List<string> { "run", "org.libretro.RetroArch" }; Room?.Going(); args.AddRange(Room?.Args(Rom, Nick) ?? NetArgs);
+        // (PlayStation with a friend: the core keeps a few bytes it never wrote in its state. On Linux they are leftovers of other memory, other ones on each PC,
+        // and RetroArch took the two for out of step at every check and sent the whole state again. This has the C library hand out zeros, as Windows does)
+        var args = new List<string> { "run" }; if (Room is PsxRoom) args.Add("--env=MALLOC_PERTURB_=255"); args.Add("org.libretro.RetroArch"); Room?.Going(); args.AddRange(Room?.Args(Rom, Nick) ?? NetArgs);
         args.AddRange(new[] { "-L", Room is PsxRoom ? PsxCore.Put() : Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1") args.AddRange(new[] { "--verbose", "--log-file", Path.Combine(Home, "ra.log") });
         Launch("flatpak", args.ToArray());

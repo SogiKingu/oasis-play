@@ -31,7 +31,7 @@ public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string
     public static bool Takes(string emu, string core) => emu == "duckstation" || emu == "retroarch" && core == CoreFile;
     protected override Dictionary<string, string> Set => new[]
     {
-        ("skip_bios", "disabled"), ("override_bios", "disabled"), ("renderer_software_fb", "enabled"), ("cpu_dynarec", "disabled"), ("cpu_freq_scale", "100%"), ("gte_overclock", "disabled"),
+        ("skip_bios", "disabled"), ("override_bios", "disabled"), ("renderer_software_fb", "enabled"), ("cpu_dynarec", "disabled"), ("cpu_freq_scale", "100%(native)"), ("gte_overclock", "disabled"),
         ("gpu_overclock", "1x(native)"), ("cd_access_method", "sync"), ("cd_fastload", "2x(native)"), ("core_timing_fps", "auto_toggle"),
         ("pal_video_timing_override", "disabled"), ("image_offset_cycles", "0"), ("frame_duping", "disabled"), ("widescreen_hack", "disabled"), ("pgxp_nclip", "disabled"), ("mdec_yuv", "disabled"),
         ("enable_multitap_port1", "disabled"), ("enable_multitap_port2", "disabled"), ("enable_memcard1", "disabled"), ("use_mednafen_memcard0_method", "libretro"), ("shared_memory_cards", "disabled"),
