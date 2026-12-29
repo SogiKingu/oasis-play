@@ -719,8 +719,11 @@ public sealed partial class LibraryWindow : Window
         if (scr is { Started: false } wm) { string wn = wm.Shown; ScreenCancel(); Notify(Lang.Tr($"انلغت دعوتك لـ {wn}، لأنك بدأت لعبة ثانية.", $"Your invite to {wn} is called off, as you started another game."), ms: 6000); }
         WaitToPlay(s, g, r => PlayNow(s, g, r, friend));   // (its own saves first, its emulator while a new version goes in, "Who are you?": LibraryJobs.cs)
     }
+    /// the next start goes from the beginning, no question (the card of a spot that did not open: GameFailed)
+    bool fromStart;
     void PlayNow(LibSystem s, LibGame g, GameRun r, FriendWant? friend = null)
     {
+        bool anew = fromStart; fromStart = false;
         var home = v.Found ?? v.CurSystem;   // (the list the game was started from: the player comes back to it, BackTo)
         s = g.From ?? s;   // (a game of the favourites list starts with its own system)
         var cmd = s.Command.Replace("%ESPATH%", Path.Combine(Paths.Root, "ES-DE")).Replace("%ROMPATH%", Paths.Games);
@@ -737,13 +740,15 @@ public sealed partial class LibraryWindow : Window
                 LibData.Played(s, g, started); LibData.Recents(v.Systems); BackTo(home, g);
             }
             // "Switch player" in the game's menu: then the new player's favourites and last played (accounts on)
-            if (Failed(started) is { } em && v.CurSystem is { } fs) GameFailed(g.From ?? fs, g, em);
+            if (Failed(started) is { } em && v.CurSystem is { } fs) GameFailed(g.From ?? fs, g, em.Split('|')[0], em.EndsWith("|spot"));
             try { var to = Players.ListsWanted(); if (Players.ListsOwner() != to) { Players.SwapLists(to); Reload(); } } catch (Exception e) { Ui.Log("library: lists: " + e.Message); }
         };
         // Windows: the game started here, in C# (WinLaunch.cs), not through GameLauncher.exe and Launch.ps1 (OASIS_LAUNCH_PS=1: the old way)
-        if (fakeSec == 0 && WinGame.For(parts[0], args) is { } wg) { wg.Friend = friend; PlayHere(g, r, wg, after); FriendsPlaying(s, g); return; }
+        if (fakeSec == 0 && WinGame.For(parts[0], args) is { } wg) { wg.Friend = friend; wg.FromStart = anew; PlayHere(g, r, wg, after); FriendsPlaying(s, g); return; }
         friendTalk = OperatingSystem.IsWindows() ? null : FriendTalk.Make(friend); talkReady = friend?.Ready;
+        Environment.SetEnvironmentVariable("OASIS_FROM_START", anew ? "1" : null);   // (the game's own process reads it: Launcher.Continue)
         Run(Lang.Tr($"جاري تشغيل {g.Name}...", $"Starting {g.Name}..."), (parts[0], args), after);
+        Environment.SetEnvironmentVariable("OASIS_FROM_START", null);
         if (running != null) FriendsPlaying(s, g);
         if (running == null) GameDone(r);   // (it did not start)
         else Timing.Mark($"game: launcher started ({(DateTime.Now - r.Picked).TotalMilliseconds:0} ms after the pick)");
@@ -782,7 +787,7 @@ public sealed partial class LibraryWindow : Window
         {
             running = null; v.Busy = null; InAppWarm();
             try { after(); } catch (Exception e) { Ui.Log("library: after: " + e.Message); }
-            if (wg.FailedFast && v.CurSystem is { } cs) GameFailed(g.From ?? cs, g, wg.EmuName);   // (the emulator stopped with an error at once: say so, LibraryStates.cs)
+            if (wg.FailedFast && v.CurSystem is { } cs) GameFailed(g.From ?? cs, g, wg.EmuName, wg.SpotFailed);   // (the emulator stopped with an error at once: say so, LibraryStates.cs)
             Pads.Poll(); Front(); v.Focus(); v.InvalidateVisual();
         });
         wg.Start();

@@ -243,9 +243,27 @@ public sealed partial class LibraryWindow
     }
 
     // ---------------- 5: a game that closed at once (the emulator stopped with an error in its first seconds)
-    void GameFailed(LibSystem s, LibGame g, string emu)
+    // spot: it was on its way back to where the player left off: the beginning is offered, the game's file is not blamed
+    void GameFailed(LibSystem s, LibGame g, string emu, bool spot = false)
     {
         string name = g.Name;
+        if (spot)
+        {
+            v.Alert = new StateCard
+            {
+                Icon = '', Warn = true, Title = Lang.Tr($"{name} ما رجعت لمكانك", $"{name} couldn't go back to your spot"),
+                Sub = Lang.Tr("ما تغيّر شي في ملفات الحفظ حقتك، كلها سليمة.", "Nothing changed in your saves, they are all safe."),
+                What = Lang.Tr($"وش صار: المحاكي {emu} انقفل وهو يرجّعك للمكان اللي وقفت فيه.\nالسبب غالباً: المحاكي تحدّث، والمكان محفوظ من نسخته القديمة.", $"What happened: the emulator {emu} closed while going back to where you left off.\nThe likely cause: the emulator was updated, and the spot is from its older version."),
+                Note = Lang.Tr("«ابدأ من جديد» تفتح اللعبة من أولها، واللي حفظته داخل اللعبة موجود.", "\"Start over\" opens the game from the beginning, and what you saved inside the game is still there."),
+                Buttons = new() { ("✕", Lang.Tr("ابدأ من جديد", "Start over"), true), ("○", Lang.Tr("ارجع", "Back"), false) },
+            };
+            AlertAct = b =>
+            {
+                if (b is not (Pads.East or Pads.South)) return;
+                v.Alert = null; SetHelp(); v.InvalidateVisual(); if (b == Pads.South) { Ui.Log($"library: {name}: from the beginning"); fromStart = true; Play(s, g); }
+            };
+            Ui.Log($"library: {name} closed on its way to a spot ({emu}): the card says so"); SetHelp(); v.InvalidateVisual(); return;
+        }
         v.Alert = new StateCard
         {
             Icon = '', Bad = true, Title = Lang.Tr($"{name} ما اشتغلت", $"{name} didn't start"),
@@ -317,6 +335,7 @@ public sealed partial class LibraryWindow
             case "pad": v.Toast = (Lang.Tr("يد التحكم انفصلت", "Controller disconnected"), Lang.Tr("شغّلها أو اشبكها، وتكمل من نفس المكان. الماوس والكيبورد شغّالين.", "Turn it on or plug it in and go on where you were. The mouse and keyboard still work."), DateTime.Now.AddSeconds(60)); break;
             case "offline": v.Offline = true; break;
             case "failed": if (v.CurGame is { } g0 && v.CurSystem is { } s0) GameFailed(g0.From ?? s0, g0, "PCSX2"); break;
+            case "spot": if (v.CurGame is { } g1 && v.CurSystem is { } s1) GameFailed(g1.From ?? s1, g1, "PCSX2", true); break;
             default: return;
         }
         SetHelp(); v.InvalidateVisual();

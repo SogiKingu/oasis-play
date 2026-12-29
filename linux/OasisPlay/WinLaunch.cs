@@ -133,6 +133,8 @@ public sealed class WinGame
     public Action<Process?>? Started; public Action? Ended;
     /// the emulator stopped by itself with an error in its first seconds (not closed by the player): the games screen says so
     public bool FailedFast;
+    /// it stopped at once on its way back to a spot: the card offers the beginning (FromStart: that was chosen, no question)
+    public bool SpotFailed, FromStart;
     /// the emulator's name as people know it (the games screen's words)
     public string EmuName => Path.GetFileNameWithoutExtension(exeShown ?? Emu);
     string? exeShown;
@@ -1088,7 +1090,7 @@ public sealed class WinGame
             if (t2 != t) { WriteRaw(cs, t2); Log("Cemu own FPS counter off"); }
         }
 
-        var extra = new List<string>(); int result = 0; string? playerState = null;
+        var extra = new List<string>(); int result = 0; bool spotTried = false; string? playerState = null;
         if (resumeState != "" && File.Exists(resumeState)) extra = Emu == "dolphin" ? new() { "-s", resumeState } : new() { "-statefile", resumeState };
 
         if (Room == null && PsxRoom.Takes(Emu, Core) && !DryRun) await Task.Run(PsxSave.Back);
@@ -1098,19 +1100,22 @@ public sealed class WinGame
         JsonObject resumeMap = new(); try { if (File.Exists(resumeFile)) resumeMap = JsonNode.Parse(File.ReadAllText(resumeFile)) as JsonObject ?? new(); } catch { }
         var resumeKey = pBase != null ? $"{who!.id}|{Rom}" : Rom; var pcsx2Key = "pcsx2|" + resumeKey;
         var raStates = pBase != null ? Path.Combine(pBase, @"RetroArch\states") : Path.Combine(root, @"Emulators\RetroArch\states");
-        bool canResume = false;
+        bool canResume = false; string? spotFile = null;
         if (resumeState == "")
         {
-            if (Emu == "retroarch") { var b = Path.GetFileNameWithoutExtension(Rom); try { canResume = Directory.Exists(raStates) && Directory.EnumerateFiles(raStates, b + ".state.auto", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchType = MatchType.Win32 }).Any(f => !OldSpot.Is(Rom, f)); } catch { } }
+            if (Emu == "retroarch") { var b = Path.GetFileNameWithoutExtension(Rom); try { canResume = Directory.Exists(raStates) && Directory.EnumerateFiles(raStates, b + ".state.auto", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchType = MatchType.Win32 }).FirstOrDefault(f => !OldSpot.Is(Rom, f)) is { } sf && (spotFile = sf) != ""; } catch { } }
             else if (Emu == "duckstation") canResume = Prop(resumeMap, resumeKey) is { } dp && !OldSpot.Since(Rom, dp.ToString());
-            else if (Emu == "pcsx2") canResume = Prop(resumeMap, pcsx2Key) is { } rp && File.Exists(rp.ToString());
+            else if (Emu == "pcsx2") canResume = Prop(resumeMap, pcsx2Key) is { } rp && File.Exists(spotFile = rp.ToString());
         }
         bool resumeNow = false; if (Friend != null) canResume = false;   // (the host's game is the one both play)
         bool PlayOn(string id, bool def) => gsMine.TryGetValue(id, out var gv) && gv != "" ? gv == "on" : Paths.Play(id, def, root);   // this game's own choice, else Settings > Playing
         if (canResume && (!PlayOn("resume", true) || PlayOn("hardcore", false))) { canResume = false; Log("resume: off in Settings"); }   // (Settings > Playing: always from the start; hardcore: no states)
+        if (canResume && FromStart) { canResume = false; Log("resume: from the beginning, chosen on the card"); if (spotFile != null && !DryRun) Ps2Spot.Keep(spotFile); }
+        if (canResume && Emu == "pcsx2" && await Task.Run(() => Ps2Spot.Old(spotFile!))) { canResume = false; if (!DryRun) Ps2Spot.Keep(spotFile!); Say(Ps2Spot.Words.ar, Ps2Spot.Words.en); }   // (an update of PCSX2 closed the door on it)
         if (canResume)
         {
-            int c = await Ask("resume", 0, done => Pickers.PickVersion(new() { ("", "Continue", "كمّل من وين وقفت"), ("", "Start over", "ابدأ من جديد") }, done, "Continue where you left off?", "تكمّل من وين وقفت؟"));
+            var waits = Emu == "pcsx2" ? await Task.Run(Ps2Spot.Note) : ("", "");
+            int c = await Ask("resume", 0, done => Pickers.PickVersion(new() { ("", "Continue", "كمّل من وين وقفت"), ("", "Start over", "ابدأ من جديد") }, done, "Continue where you left off?", "تكمّل من وين وقفت؟", waits));
             if (c < 0) { Log("resume picker: back"); return false; }
             resumeNow = c == 0; Log("resume: " + resumeNow);
         }
@@ -1223,6 +1228,7 @@ public sealed class WinGame
             result = w.Result;
             Log(result switch { 1 => "Closed by the player", 2 => "Restart for cheats (keep spot)", 3 => "Restart for cheats", 4 => "New controller: choose players", 5 => "Play time over", 6 => "Switch player", _ => $"Exited (code {w.ExitCode})" });
             exeShown = exe; FailedFast = room is null or PspNetRoom && result == 0 && (w.ExitCode != 0 && (DateTime.Now - ranAt).TotalSeconds < 15 || (DateTime.Now - ranAt).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
+            if (resumeNow && !spotTried && room == null && result == 0 && (DateTime.Now - ranAt).TotalSeconds < 8) FailedFast = true;   // (PCSX2 with a spot it does not open: code 0 after about 3 s)
             // RetroArch gone at once on Vulkan (a PC whose Vulkan does not work): this PC keeps Direct3D 11 from now on, and the game starts
             // again on it right away, once (RaVideo.cs; the settings guard reads the same mark, so update and repair leave it)
             if (FailedFast && Emu == "retroarch" && Core != "azahar" && !videoRetried && !DryRun && RaVideo.Driver(root) == "vulkan")
@@ -1231,6 +1237,7 @@ public sealed class WinGame
                 try { File.AppendAllText(Path.Combine(here, @"runtime\retroarch-players.cfg"), "video_driver = \"d3d11\"\r\n"); } catch (Exception e) { Log("video driver: " + e.Message); }
                 Log("RetroArch quit at once on Vulkan: again on d3d11, kept for this PC"); FailedFast = false; result = 3; continue;
             }
+            SpotFailed = resumeNow && !spotTried && FailedFast; spotTried = true; if (SpotFailed) Log("it stopped on its way back to the spot: the card offers the beginning");
             extra = new();
             if (result == 4) playerState = FreshState();
             if (result == 2)

@@ -171,8 +171,10 @@ public static class EmuStage
         catch (Exception e) { Log("background: " + e.Message); }
     }
 
-    static List<string> Pending() { try { return Directory.Exists(Stage) ? Directory.GetDirectories(Stage).Where(d => File.Exists(Path.Combine(d, "ready.json"))).ToList() : new(); } catch { return new(); } }
+    static List<string> Pending() { try { return Directory.Exists(Stage) ? Directory.GetDirectories(Stage).Where(d => File.Exists(Path.Combine(d, "ready.json")) && !Held(d)).ToList() : new(); } catch { return new(); } }
 
+    /// a new PCSX2 that does not open the spots kept with this one waits up to two weeks (Ps2Spot.cs), and nothing newer is downloaded meanwhile
+    static bool Held(string sd) => Path.GetFileName(sd) == "PCSX2" && Path.Combine(sd, "x", "pcsx2-qt.exe") is var x && File.Exists(x) && Ps2Spot.Holds(x) != null;
     static void Check(Action<string> notify)
     {
         var st = State();
@@ -188,6 +190,7 @@ public static class EmuStage
             try
             {
                 var dir = Path.Combine(Emus, s.Dir);
+                if (File.Exists(Path.Combine(Stage, s.Name, "ready.json")) && Held(Path.Combine(Stage, s.Name))) { Log($"{s.Name}: the new version waits, the spots kept here do not open in it"); continue; }
                 if (Newest(s) is not { } nw) continue;
                 st = State();
                 // its program gone (the folder deleted by hand): not "up to date", it comes back

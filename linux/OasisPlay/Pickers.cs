@@ -152,10 +152,10 @@ public static class Pickers
         return l;
     }
     /// a choice on the controller (titled "Which version?" unless another title is given: "Online", play time). done(-1): back
-    public static void PickVersion(List<(string file, string en, string ar)> v, Action<int> done, string titleEn = "Which version?", string titleAr = "أي نسخة؟")
+    public static void PickVersion(List<(string file, string en, string ar)> v, Action<int> done, string titleEn = "Which version?", string titleAr = "أي نسخة؟", (string ar, string en) note = default)
     {
         var w = Screen(); int sel = 0; bool closed = false;
-        var sp = new StackPanel { Spacing = Ds.S3 }; L.Head(sp, Lang.Tr(titleAr, titleEn), "");
+        var sp = new StackPanel { Spacing = Ds.S3 }; L.Head(sp, Lang.Tr(titleAr, titleEn), Lang.Tr(note.ar ?? "", note.en ?? ""));
         var body = new StackPanel { Margin = new Thickness(0, Ds.S3, 0, 0) }; var rows = new List<Border>();
         foreach (var (_, en, ar) in v) { var b = Row(en, ar); rows.Add(b); body.Children.Add(b); }
         sp.Children.Add(new ScrollViewer { Content = body, MaxHeight = 7 * (Ds.RowH + Ds.S2), VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden });

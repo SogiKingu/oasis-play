@@ -119,6 +119,7 @@ public static class EmuUpdate
             var exe = Target(name); if (!File.Exists(exe)) continue;
             try
             {
+                if (name == "PCSX2" && Held()) { Log("PCSX2: the new version waits, the spots kept here do not open in it"); continue; }
                 var (id, url) = Newest(name);
                 if ((string?)have[name] == id) continue;
                 var idFile = Path.Combine(Stage, name + ".txt"); if (File.Exists(idFile) && File.ReadAllText(idFile).Trim() == id) continue;   // downloaded already
@@ -130,14 +131,18 @@ public static class EmuUpdate
         }
     }
 
-    public static void Install()
+    /// a new PCSX2 that does not open the spots kept with this one waits up to two weeks (Ps2Spot.cs), and nothing newer is downloaded meanwhile
+    static bool Held() => Path.Combine(Stage, "PCSX2.AppImage") is var a && File.Exists(a) && File.Exists(Path.Combine(Stage, "PCSX2.txt")) && Ps2Spot.Holds(a) != null;
+    /// now: asked for in Settings, nothing waits
+    public static void Install() => Install(false);
+    static void Install(bool now)
     {
         if (!Directory.Exists(Stage)) return;
         try { PutCores(); } catch (Exception x) { Log("cores: " + x.Message); }
         var have = Versions(); bool changed = false;
         foreach (var idFile in Directory.GetFiles(Stage, "*.txt"))
         {
-            var name = Path.GetFileNameWithoutExtension(idFile); var src = Path.Combine(Stage, name + ".AppImage"); if (!File.Exists(src)) continue;
+            var name = Path.GetFileNameWithoutExtension(idFile); var src = Path.Combine(Stage, name + ".AppImage"); if (!File.Exists(src) || !now && name == "PCSX2" && File.Exists(Target(name)) && Held()) continue;
             if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) { Log($"{name}: an emulator or ES-DE is open, next time"); return; }
             try
             {
@@ -159,7 +164,7 @@ public static class EmuUpdate
         {
             var (id, url) = Newest(name); Directory.CreateDirectory(Stage); var to = Path.Combine(Stage, name + ".AppImage");
             Fetch(url, to); File.WriteAllText(Path.Combine(Stage, name + ".txt"), id); Log($"{name} {id} downloaded (Check and fix)");
-            Install(); return File.Exists(Target(name));
+            Install(true); return File.Exists(Target(name));
         }
         catch (Exception x) { Log($"{name}: restore: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } return false; }
     }
@@ -191,7 +196,7 @@ public static class EmuUpdate
             Directory.CreateDirectory(Stage); var to = Path.Combine(Stage, name + ".AppImage");
             Fetch(url, to); File.WriteAllText(Path.Combine(Stage, name + ".txt"), id);
             Log($"{name} {id} downloaded (Settings: update now)");
-            Install();   // in place now (nothing is open)
+            Install(true);   // in place now (nothing is open)
             return (string?)Versions()[name] == id ? (true, Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version.")) : (false, Tr("ما قدرت أركّب النسخة الجديدة. حاول بعدين.", "Couldn't install the new version. Try again later."));
         }
         catch (Exception x) { Log($"{name}: update now: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن الإنترنت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again.")); }

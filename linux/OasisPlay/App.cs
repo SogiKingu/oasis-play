@@ -61,7 +61,7 @@ public class App : Application
                 d.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 var wg = WinGame.For("GameLauncher.exe", new() { "-Emu", Arg("--emu"), "-Core", Arg("--core"), "-Rom", Arg("--rom") });
                 if (wg == null) Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown());
-                else { wg.Ended = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown()); Avalonia.Threading.Dispatcher.UIThread.Post(wg.Start); }
+                else { wg.FromStart = Environment.GetEnvironmentVariable("OASIS_FROM_START") == "1"; wg.Ended = () => Avalonia.Threading.Dispatcher.UIThread.Post(() => d.Shutdown()); Avalonia.Threading.Dispatcher.UIThread.Post(wg.Start); }
             }
             else if (mode == "launch")
             {
@@ -88,6 +88,7 @@ public class App : Application
                 switch (Args.Skip(1).FirstOrDefault())
                 {
                     case "ask": Pickers.Ask("Online", "أونلاين", "Play with friends over the internet", "العب مع أصحابك عبر الإنترنت", new[] { ("Host a game", "افتح لعبة", "Your friends join you", "أصحابك يدخلون عندك"), ("Join a friend", "ادخل عند صاحبك", "Type the code your friend sends", "اكتب الرمز اللي يرسله صاحبك"), ("Back", "رجوع", "", "") }, i => End(i)); break;
+                    case "resume": Pickers.PickVersion(new() { ("", "Continue", "كمّل من وين وقفت"), ("", "Start over", "ابدأ من جديد") }, i => End(i), "Continue where you left off?", "تكمّل من وين وقفت؟", Ps2Spot.Note()); break;
                     case "players": Pickers.PickPlayers(4, l => End(l), 3); break;
                     case "connectpad": Pickers.WaitForPad(r => End(r)); break;   // (a handheld on a TV with only its own buttons)
                     case "who": Pickers.Who(new() { new() { Name = Lang.Tr("فيصل", "Faisal"), Ar = "مسؤول", En = "Admin", Color = "#FFB062", Locked = true }, new() { Name = Lang.Tr("سارة", "Sara"), Ar = "باقي ساعة و10 دقائق", En = "1 hour 10 min left", Color = "#FF6B93" },

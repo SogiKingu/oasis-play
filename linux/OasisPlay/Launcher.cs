@@ -309,7 +309,7 @@ public class GameSession
 
     // ---------- "Continue where you left off?" (like Windows, WinLaunch.cs): RetroArch, DuckStation and PCSX2 keep the spot when the game is
     // closed. RetroArch: <game>.state.auto in this player's states; the other two: <config>/resume.json, the spot file by player and game
-    bool resumeNow;
+    bool resumeNow, spotStart;   // (spotStart: this start goes to a spot; one that stops at once gets its own card)
     static string ResumeFile => Path.Combine(Paths.Config, "resume.json");
     static System.Text.Json.Nodes.JsonObject ResumeMap() { try { return System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(ResumeFile)) as System.Text.Json.Nodes.JsonObject ?? new(); } catch { return new(); } }
     string ResumeKey { get { var p = OasisPlay.Players.Current(); return $"{emuName}|{(OasisPlay.Players.Base(p) != null ? p.id + "|" : "")}{rom}"; } }
@@ -335,13 +335,15 @@ public class GameSession
         if (PsxRoom.Takes(emuName, core)) PsxSave.Back();
         if (emuName == "retroarch" && core == "mupen64plus_next") N64Save.Back();   // (a game with a friend that was cut off: its save)
         string? spot = null; try { spot = Spot(); } catch (Exception x) { Ui.Log("resume: " + x.Message); }
+        if (spot != null && Environment.GetEnvironmentVariable("OASIS_FROM_START") == "1") { Ui.Log("resume: from the beginning, chosen on the card"); Ps2Spot.Keep(spot); spot = null; }
+        if (spot != null && emuName == "pcsx2" && Ps2Spot.Old(spot)) { Ps2Spot.Keep(spot); spot = null; Pickers.Notice(Ps2Spot.Words.en, Ps2Spot.Words.ar, 7000); }   // (an update of PCSX2 closed the door on it)
         if (spot == null) { Online(); return; }
         Pickers.PickVersion(new() { ("", "Continue", "كمّل من وين وقفت"), ("", "Start over", "ابدأ من جديد") }, i =>
         {
             if (i < 0) { Ui.Log("resume picker: back"); Pads.Shutdown(); life.Shutdown(); return; }
-            resumeNow = i == 0; Ui.Log("resume: " + resumeNow); if (resumeNow) emu.Spot = spot;
+            resumeNow = spotStart = i == 0; Ui.Log("resume: " + resumeNow); if (resumeNow) emu.Spot = spot;
             Online();
-        }, "Continue where you left off?", "تكمّل من وين وقفت؟");
+        }, "Continue where you left off?", "تكمّل من وين وقفت؟", emuName == "pcsx2" ? Ps2Spot.Note() : default);
     }
     /// the game closed: the spot DuckStation (SaveStateOnExit) and PCSX2 (SaveStateOnShutdown) wrote on the way out, for the next start
     void KeepSpot()
@@ -499,8 +501,8 @@ public class GameSession
         try
         {
             double up = (DateTime.Now - emu.Began).TotalSeconds; int code = emu.ExitCode;
-            if (weClosed || Net is not (null or PspNetRoom) || !(up < 3 || up < 15 && code != 0)) { File.Delete(FailFile); return; }
-            File.WriteAllText(FailFile, emu.Name switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "rpcs3" => "RPCS3", "ppsspp" => "PPSSPP", "retroarch" => "RetroArch", "melonds" => "melonDS", "xemu" => "xemu", "vita3k" => "Vita3K", var n => char.ToUpperInvariant(n[0]) + n[1..] }); Ui.Log($"the emulator closed by itself after {up:0.0} s (code {code})");
+            if (weClosed || Net is not (null or PspNetRoom) || !(up < 3 || up < 15 && code != 0 || up < 8 && spotStart)) { File.Delete(FailFile); return; }
+            File.WriteAllText(FailFile, emu.Name switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "rpcs3" => "RPCS3", "ppsspp" => "PPSSPP", "retroarch" => "RetroArch", "melonds" => "melonDS", "xemu" => "xemu", "vita3k" => "Vita3K", var n => char.ToUpperInvariant(n[0]) + n[1..] } + (spotStart ? "|spot" : "")); Ui.Log($"the emulator closed by itself after {up:0.0} s (code {code})");
         }
         catch (Exception x) { Ui.Log("last fail: " + x.Message); }
     }
@@ -530,7 +532,7 @@ public class GameSession
         if (!emu.Running)
         {
             if (cheatsDue) WriteCheats();   // the emulator has closed (it writes its own settings on the way out): now the cheats
-            if (relaunching) { relaunching = false; Run(resume: resumeAfter); resumeAfter = true; return; }
+            if (relaunching) { relaunching = false; spotStart = false; Run(resume: resumeAfter); resumeAfter = true; return; }
             NoteFail(); KeepSpot(); FriendLink.Current?.Dispose();   // (a game with a friend is over)
             Ui.Log("game closed"); timer.Stop(); menuKeys?.Dispose(); menuKeys = null; Desktop.StopScreen(); DeviceEnd(); PlayMode.Exit(); emu.Finish(); LearnId(); Pads.Shutdown();
             // (first: a save folder this game made in the home folder, RetroArch's for a core played the first time, goes to the games' drive: SaveDrive.cs)
