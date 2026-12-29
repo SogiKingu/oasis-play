@@ -284,8 +284,8 @@ public static class Shrink
             var sw = Stopwatch.StartNew();
             try { Wait(stop); One(it, stop); }
             catch (OperationCanceledException) { it.State = "stopped"; }
-            catch (System.ComponentModel.Win32Exception e) when (W) { it.State = "failed"; it.Error = Tr("ويندوز منع أداة التصغير تشتغل، واللعبة باقية مثل ما كانت", "Windows did not let the tool run; the game stays as it was"); Ui.Log($"smaller: {it.File}: {e.NativeErrorCode} {e.Message}"); }
-            catch (Exception e) { it.State = "failed"; if (it.Error == "") it.Error = Tr("ما ضبط التصغير، واللعبة باقية مثل ما كانت", "It did not work; the game stays as it was"); Ui.Log($"smaller: {it.File}: {e}"); }
+            catch (System.ComponentModel.Win32Exception e) when (W) { it.State = "failed"; it.Error = Tr("ويندوز منع أداة التصغير تشتغل", "Windows did not let the tool run"); Ui.Log($"smaller: {it.File}: {e.NativeErrorCode} {e.Message}"); }
+            catch (Exception e) { it.State = "failed"; if (it.Error == "") it.Error = Tr("ما ضبط التصغير", "it did not work"); Ui.Log($"smaller: {it.File}: {e}"); }
             finally { Clean(it.Dir); }
             DoneBytes += it.Size; Ui.Log($"smaller: {it.Name} ({it.Sys}): {it.State}, {it.Size >> 20} -> {it.After >> 20} MB (about {it.Est >> 20} said), {sw.Elapsed.TotalSeconds:0} s"); Changed?.Invoke();
         }

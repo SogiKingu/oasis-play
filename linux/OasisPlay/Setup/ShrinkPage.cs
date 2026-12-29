@@ -41,7 +41,7 @@ public partial class SettingsView
                 headline.Text = Tr($"نصغّر {Games(pick.Count)}؟", $"Make {Games(pick.Count)} smaller?");
                 msg.Text = Tr($"نسوي من كل لعبة نسخة أصغر ونقارنها بالأصل كلها. إذا طلعت نفسها نحط الصغيرة مكانها ونحذف القديمة. مفضلتك وملفات الحفظ ووقت اللعب تبقى. تاخذ {Mins(Secs(pick))}، وأطول لو القرص بطيء{(InGames ? "، وتقدر تتصفّح ألعابك وهي شغّالة" : "")}.",
                     $"Each game gets a smaller copy, compared with the original from start to end. When they match, the small one takes its place and the old file is deleted. Favourites, saves and play time stay. It takes {Mins(Secs(pick))}, longer on a slow disk{(InGames ? ", and you can go on using Oasis Play" : "")}.");
-                first = Chip(btns, 0xf00c, Tr("إيه، صغّرها", "Yes, make them smaller"), () => { asked = false; said = ""; Shrink.Start(pick); }, true); Chip(btns, 0xf00d, Tr("لا", "No"), () => { asked = false; Top(); Focus(); }); return;
+                first = Chip(btns, 0xf00c, Tr("إيه، صغّرها", "Yes, make them smaller"), () => { asked = false; said = ""; Go(pick); }, true); Chip(btns, 0xf00d, Tr("لا", "No"), () => { asked = false; Top(); Focus(); }); return;
             }
             asked = false; long could = Win(all.Where(i => !off.Contains(i)));
             headline.Text = said != "" ? said : could > 0 ? Tr($"تقدر توفّر نحو {Shrink.Big(could)}", $"You can free about {Shrink.Big(could)}") : Tr("فيه ألعاب تقدر تصغّرها", "Some games can get smaller");
@@ -94,13 +94,15 @@ public partial class SettingsView
             if (looking || Shrink.Running) return; looking = looked = true; All(); var keep = off.Select(i => i.File).ToHashSet();
             try { (all, rest) = await Task.Run(() => Shrink.Find()); } catch (Exception x) { Ui.Log("smaller: look: " + x.Message); all = new(); }
             off.Clear(); foreach (var i in all.Where(i => keep.Contains(i.File))) off.Add(i); looking = false; All();
-            if (test is { Length: > 0 } t) { test = null; if (t == "open") foreach (var g in all.Take(1)) open.Add(g.Sys); else if (t == "ask") asked = true; else if (t == "go") { Shrink.Start(Picked()); return; } All(); }   // (a test: a picture of what comes after a press)
+            if (test is { Length: > 0 } t) { test = null; if (t == "open") foreach (var g in all.Take(1)) open.Add(g.Sys); else if (t == "ask") asked = true; else if (t == "go") { Go(Picked()); return; } All(); }   // (a test: a picture of what comes after a press)
         }
+        // (was before the start: when Windows stops the tool every game is over in a moment, before this page heard that it began, and nothing was said)
+        void Go(List<Shrink.Item> l) { was = true; Shrink.Start(l); All(); Focus(); }
         void Heard() => Dispatcher.UIThread.Post(() =>
         {
             if (Shrink.Running) { if (!was) { was = true; All(); Focus(); } else Now(); return; } if (!was) return; was = false; var j = Shrink.Jobs; long won = j.Where(i => i.State == "done").Sum(i => i.Size - i.After); int ok = j.Count(i => i.State == "done"), bad = j.Count(i => i.State == "failed");
             said = ok == 0 ? (bad == 0 ? Tr("توقّف، وما تغيّر شي", "Stopped; nothing changed") : Tr("ما ضبط، وألعابك باقية مثل ما كانت", "It did not work; your games stay as they were")) : Tr($"خلص: وفّرت {Shrink.Big(won)} من {Games(ok)}", $"Done: {Shrink.Big(won)} freed from {Games(ok)}");
-            foreach (var i in j.Where(i => i.State == "failed").Take(3)) said += $"\n{i.Name}: {i.Error}"; if (j.Count(i => i.State == "same") is > 0 and var sm) said += "\n" + Tr($"{Games(sm)} ما صغرت، فخليناها مثل ما هي", $"{Games(sm)} did not get smaller and stay as they are");
+            foreach (var g in j.Where(i => i.State == "failed").GroupBy(i => i.Error).Take(3)) said += $"\n{(g.Count() == 1 ? g.First().Name : Games(g.Count()))}: {g.Key}"; if (ok > 0 && bad > 0) said += "\n" + Tr("اللي ما ضبط باقي مثل ما كان", "What did not work stays as it was"); if (j.Count(i => i.State == "same") is > 0 and var sm) said += "\n" + Tr($"{Games(sm)} ما صغرت، فخليناها مثل ما هي", $"{Games(sm)} did not get smaller and stay as they are");
             _ = Look();
         });
         p.AttachedToVisualTree += (_, _) => { Shrink.Changed = Heard; was = Shrink.Running; if (!looked && !Shrink.Running) _ = Look(); else All(); };
