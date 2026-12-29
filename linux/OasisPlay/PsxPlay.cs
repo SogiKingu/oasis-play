@@ -55,6 +55,7 @@ public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string
             $"system_directory = \"{Slash(Path.Combine(Dir, "system"))}\"", "systemfiles_in_content_dir = \"false\"",
             $"savefile_directory = \"{Slash(Path.Combine(Dir, "saves"))}\"", $"savestate_directory = \"{Slash(states)}\"", "savefiles_in_content_dir = \"false\"", "savestates_in_content_dir = \"false\"",
             "sort_savefiles_enable = \"false\"", "sort_savefiles_by_content_enable = \"false\"", "sort_savestates_enable = \"false\"", "sort_savestates_by_content_enable = \"false\"",
+            "savestate_auto_index = \"false\"", "state_slot = \"0\"", "savestate_thumbnail_enable = \"false\"", "notification_show_save_state = \"false\"",   // (PsxPlay.Settle)
         };
         string kind = Pad == "d" ? "1" : "517", stick = Pad == "d" ? "1" : "0"; foreach (int p in new[] { 1, 2 }) { l.Add($"input_libretro_device_p{p} = \"{kind}\""); l.Add($"input_player{p}_analog_dpad_mode = \"{stick}\""); }
         if (Host) l.AddRange(new[] { "netplay_use_mitm_server = \"true\"", "netplay_mitm_server = \"custom\"", $"netplay_custom_mitm_server = \"127.0.0.1|{Port}\"" });
@@ -112,12 +113,12 @@ public sealed class PsxPlay : RoomPlay
     }
     protected override void Watch()
     {
-        var sw = Stopwatch.StartNew(); var cut = new Stopwatch(); int told = 0, ups = 0;
+        var sw = Stopwatch.StartNew(); var cut = new Stopwatch(); int told = 0, ups = 0; bool settled = false;
         while (!over)
         {
             Thread.Sleep(250); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; Tell("bye", true); return; }
             // the host's game runs: the friend's may start (PsxRoom.Wait)
-            if (line is { Ready: true, Met: false } && ups++ % 4 == 0) Tell("up"); if (up && !File.Exists(Room.Out + ".go")) File.WriteAllText(Room.Out + ".go", "");
+            if (line is { Ready: true, Met: false }) { if (!settled) { settled = true; Settle(); } if (ups++ % 4 == 0) Tell("up"); } if (up && !File.Exists(Room.Out + ".go")) File.WriteAllText(Room.Out + ".go", "");
             // the two RetroArchs talked, and do not any more: each would play on alone, and nobody would know. (A game that was closed says so itself in a moment: ".gone", "bye")
             if (line is { } l) { if (l.Seconds > 0) cut.Reset(); else if (l.Met) { cut.Start(); if (cut.Elapsed.TotalSeconds > 8) { Log("the two are not in step any more"); Tell("cut", true); Ui_(() => End("quiet")); return; } } }
             // (as in DsPlay: the host's side sees that the two talk, and tells the friend's. The first thing the friend's gets is the memory card and the whole state: more than this)
@@ -125,6 +126,20 @@ public sealed class PsxPlay : RoomPlay
             if (both && !started) { started = true; if (!host) Tell("here", true); Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open, {Least:0} ms, {Room.Buffer} frames, picture {size}x"); Playing(); }
             if (!started && sw.Elapsed.TotalSeconds > 180) { Log("the game did not start in three minutes"); Ui_(() => End("program")); return; }
         }
+    }
+    /// The core never gives some of its values a first one (the pads' "dtr"): what lay in this PC's memory is in its state, and a state taken back makes it 0 or 1. The friend's
+    /// side begins with the host's state, so the two differed at every check (600 frames) until the host's took one back too, which only a late press of the friend did: the
+    /// whole state sent and both stopped for 0.2-0.5 s, every ten seconds (a laptop and a ROG Ally X, 2026-12-29). So the host's takes one back before the friend's starts
+    void Settle()
+    {
+        var w = Stopwatch.StartNew(); string dir = Path.Combine(Room!.Dir, "states"), name = Path.GetFileNameWithoutExtension(rom) + ".state", f = Path.Combine(dir, name); bool Go() => !over && !File.Exists(Room.Out + ".gone") && w.Elapsed.TotalSeconds < 8;
+        try
+        {
+            File.Delete(f); long size = 0; for (int n = 0; Go(); n++) { if (n % 10 == 0 && size == 0) RetroArch.Send("SAVE_STATE", log: false); Thread.Sleep(150); long now = File.Exists(f) ? new FileInfo(f).Length : 0; if (now > 0 && now == size) break; size = now; }
+            if (size > 0 && Go()) { RetroArch.Send("LOAD_STATE", log: false); Thread.Sleep(700); }
+            Log(size > 0 ? $"settled, {w.ElapsedMilliseconds} ms" : "not settled: no state was kept"); File.Delete(f);
+        }
+        catch (Exception e) { Log("not settled: " + e.Message); }
     }
     protected override void Closing() { base.Closing(); if (line is { } l) { line = null; Task.Run(l.Dispose); } }
 }
