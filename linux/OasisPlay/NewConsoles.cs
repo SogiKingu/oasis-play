@@ -190,11 +190,12 @@ public static class NewConsoles
         int a = 0, b = 0; for (int i = 0; i < data.Length; i++) { a = (a + 1) & 255; b = (b + s[a]) & 255; (s[a], s[b]) = (s[b], s[a]); data[i] ^= s[(s[a] + s[b]) & 255]; }
         return hash.Concat(data).ToArray();
     }
-    /// Windows: Xenia's first message (a disclaimer) was seen on this PC: the same mark Xenia keeps (emulator.cc: XEFLAGS, bit 1)
-    public static bool XeniaTold
+    /// Windows: Xenia's own first message (a Windows message no controller can answer) is never shown: marked as read, the way Xenia marks it
+    /// itself (emulator.cc: XEFLAGS, bit 1; the owner, 2026-12-29: for every user). The same in Update-Emulators.ps1 (Smoke)
+    public static void XeniaQuiet()
     {
-        get { if (!OperatingSystem.IsWindows()) return true; try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Xenia"); return k?.GetValue("XEFLAGS") is long v && (v & 1) != 0; } catch { return true; } }
-        set { if (!OperatingSystem.IsWindows()) return; try { using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Xenia"); var v = k.GetValue("XEFLAGS") is long o ? o : 0; k.SetValue("XEFLAGS", v | 1, Microsoft.Win32.RegistryValueKind.QWord); } catch (Exception e) { Ui.Log("xenia: " + e.Message); } }
+        if (!OperatingSystem.IsWindows()) return;
+        try { using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Xenia"); var v = k.GetValue("XEFLAGS") is long o ? o : 0; if ((v & 1) == 0) k.SetValue("XEFLAGS", v | 1, Microsoft.Win32.RegistryValueKind.QWord); } catch (Exception e) { Ui.Log("xenia: " + e.Message); }
     }
     static void Xenia(Ready r, string rom, Player? who, int players, string res, bool home, Action<string> log)
     {

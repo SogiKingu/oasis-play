@@ -1168,16 +1168,7 @@ public sealed class WinGame
                     await Ask("console", 0, done => Pickers.Ask("The game can't start yet", "اللعبة ما تشتغل الحين", console.WhyEn, console.WhyAr, new[] { ("Back to the games", "ارجع للألعاب", "", "") }, done));
                     break;
                 }
-                // (Xenia's own first message, once on a PC: said here, where a controller can answer it, instead of in a small Windows message)
-                if (Emu == "xenia" && !DryRun && !NewConsoles.XeniaTold)
-                {
-                    int a = await Ask("xenia", 0, done => Pickers.Ask("Before your first Xbox 360 game", "قبل أول لعبة Xbox 360",
-                        "From the makers of the Xenia emulator, once only: Xenia is not for enabling illegal activity, and they give no support for illegally obtained software. Play the games you own.",
-                        "رسالة من صنّاع محاكي Xenia، تطلع مرة وحدة: المحاكي ما هو لأي شي يخالف القانون، وما يساعدون في الألعاب اللي ما أخذتها بشكل نظامي. العب ألعابك اللي تملكها.",
-                        new[] { ("OK, play", "تمام، شغّل اللعبة", "", ""), ("Back to the games", "ارجع للألعاب", "", "") }, done));
-                    if (a != 0) break;
-                    NewConsoles.XeniaTold = true;
-                }
+                if (Emu == "xenia" && !DryRun) NewConsoles.XeniaQuiet();
             }
             var args0 = E.Args(this);
             var before = extra.Concat(netArgs).ToList();

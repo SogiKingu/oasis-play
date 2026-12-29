@@ -104,6 +104,12 @@ function Extract($archive, $dest) {
 }
 
 function Smoke($exePath) {
+  # Xenia's own first message (a Windows message no controller can answer) is never shown: marked as read, the way Xenia marks it itself
+  # (XEFLAGS, bit 1; the same before a game: NewConsoles.XeniaQuiet)
+  if ((Split-Path $exePath -Leaf) -eq 'xenia_canary.exe') {
+    $xk = 'HKCU:\Software\Xenia'; $xf = [long]0; try { $xf = [long](Get-ItemProperty $xk -Name XEFLAGS -ErrorAction Stop).XEFLAGS } catch {}
+    try { if (-not (Test-Path $xk)) { New-Item $xk -Force | Out-Null }; New-ItemProperty $xk -Name XEFLAGS -PropertyType QWord -Value ($xf -bor 1) -Force | Out-Null } catch { Log "Xenia: $_" }
+  }
   $p = Start-Process $exePath -WorkingDirectory (Split-Path $exePath) -PassThru -WindowStyle Minimized
   Start-Sleep 8; $p.Refresh(); $ok = -not $p.HasExited
   Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$(Split-Path $exePath)\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
