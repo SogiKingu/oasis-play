@@ -12,7 +12,7 @@
 //           closed; else when it closes (looked at every few seconds while Oasis Play is open); else at the next start.
 //           RetroArch's cores here (one file each, the copy as the script made it).
 // A game whose emulator is being put in waits for it (Busy: the card names it and says how far); the other systems play.
-// Linux: Setup/EmuUpdate.cs (AppImages from the same kind of list: Check downloads aside, Install puts them in at the next start).
+// Linux: Setup/EmuUpdate.cs, the same times and the same rules, for AppImages (Busy, TryStartGame and TakeIfFree here are for both).
 // Tests: OASIS_EMU_FAKE=<folder> (no internet): <folder>\<name>.json {"id": "...", "file": "..."} is the newest version and
 // <folder>\<file> its download (OASIS_EMU_FAKE_MS: a download takes that long); the script then skips its settings guard and start check.
 using System.Diagnostics;
@@ -68,13 +68,13 @@ public static class EmuStage
     }
     public static void GameEnded(string name) { if (name == "") return; lock (gate) { if (inGame.GetValueOrDefault(name) <= 1) inGame.Remove(name); else inGame[name]--; } }
     /// this emulator is closed and no game of ours uses it: it is "busy" from now (true) until the end of Apply
-    static bool TakeIfFree(string name, string dir, string say)
+    internal static bool TakeIfFree(string name, Func<bool> running, string say)
     {
-        if (Running(dir)) return false;
+        if (running()) return false;
         lock (gate) { if (inGame.ContainsKey(name)) return false; busy[name] = say; return true; }
     }
     static void Say(string name, string s) { lock (gate) if (busy.ContainsKey(name)) busy[name] = s; }
-    static void Free(string name) { lock (gate) busy.Remove(name); }
+    internal static void Free(string name) { lock (gate) busy.Remove(name); }
     /// a program running from the emulator's folder (the script: Get-Process whose path is in it)
     static bool Running(string dir)
     {
@@ -252,7 +252,7 @@ public static class EmuStage
         {
             var key = Path.GetFileName(sd); bool core = key.StartsWith("core-"); var name = core ? "RetroArch" : key;
             var s = All.FirstOrDefault(x => x.Name == name); if (s == null) { try { Directory.Delete(sd, true); } catch { } continue; }
-            if (!TakeIfFree(name, Path.Combine(Emus, s.Dir), Lang.Tr($"جاري تحديث {name} …", $"Updating {name} …"))) continue;
+            if (!TakeIfFree(name, () => Running(Path.Combine(Emus, s.Dir)), Lang.Tr($"جاري تحديث {name} …", $"Updating {name} …"))) continue;
             try { if (core) ApplyCore(sd, key[5..]); else Apply(s, sd); }
             catch (Exception e) { Log($"{key} apply ERROR: {e.Message}"); }
             finally { Free(name); }

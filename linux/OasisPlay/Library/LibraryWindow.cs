@@ -145,7 +145,7 @@ public sealed partial class LibraryWindow : Window
             if (Arg("--bench") != "") Bench.Run(this, v, loadMs); else Shot.After(this);
             InAppWarm();   // (Settings made ahead behind the games: LibrarySettings.cs)
         };
-        Closed += (_, _) => { timer.Stop(); Images.Ready = null; Friends.GuestLeaves(); ApplyOnClose(); };   // (a downloaded update goes in now, Windows)
+        Closed += (_, _) => { timer.Stop(); Images.Ready = null; Friends.GuestLeaves(); ApplyOnClose(); };   // (a downloaded update goes in now)
         v.Focusable = true;   // (the keys come to the browser's picture, the only thing in the window)
         // (a picture made outside the screen, on a PC in use: Windows gave such a window the keyboard when another one closed. Never)
         // (turned off as a window for the keyboard and the mouse before it shows, and once more after: it is still drawn)
@@ -561,7 +561,7 @@ public sealed partial class LibraryWindow : Window
                 var psi = new ProcessStartInfo("/bin/sh") { UseShellExecute = false };
                 foreach (var a in new[] { "-c", "p=$1; o=$2; shift 2; while kill -0 \"$p\" 2>/dev/null; do sleep 0.2; done; exec \"$o\" play --update \"$@\"", "sh", Environment.ProcessId.ToString(), Path.Combine(Paths.Root, "Tools", "oasis-play") }.Concat(more)) psi.ArgumentList.Add(a);
                 Ui.Log($"library: update now: {psi.FileName} {string.Join(' ', psi.ArgumentList)}{(fake ? " (test: not started)" : "")}");
-                if (!fake) Process.Start(psi);
+                if (!fake) { Process.Start(psi); Setup.SelfUpdate.ApplyStarted = true; }   // (not on the close too)
             }
         }
         catch (Exception e) { Ui.Log("library: update now: " + e.Message); CloseMenu(); return; }
@@ -569,11 +569,11 @@ public sealed partial class LibraryWindow : Window
         Timing.Mark("update: games close for the apply");
         DispatcherTimer.RunOnce(Close, TimeSpan.FromMilliseconds(OperatingSystem.IsWindows() ? 150 : 700));
     }
-    /// Windows: a downloaded version goes in by itself when the games close (StartGames.exe apply, seconds; they stay closed). Only the
+    /// a downloaded version goes in by itself when the games close (Windows: StartGames.exe apply; Linux: Start.ApplyAfter; seconds, they stay closed). Only the
     /// desktop icon's games (--start), not a test's picture; nothing while "Update now" already started it
     void ApplyOnClose()
     {
-        if (!OperatingSystem.IsWindows() || !StartMode || Setup.SelfUpdate.ApplyStarted || Setup.SaveJob.FullRunning || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_UPDATE"))) return;
+        if (!StartMode || Setup.SelfUpdate.ApplyStarted || Setup.SaveJob.FullRunning || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_UPDATE"))) return;
         try { if (Setup.SelfUpdate.Staged() is { } nv) { Ui.Log($"library: closing: {nv} goes in now"); Timing.Mark("update: games closed, apply"); Setup.SelfUpdate.StartApply(false); } }
         catch (Exception e) { Ui.Log("library: apply on close: " + e.Message); }
     }

@@ -1,9 +1,13 @@
 // The emulators' new versions (Update-Emulators.ps1 on Windows): the same official sources and the same choice of build
 // (PCSX2 and Cemu: their newest builds, the others: their releases). Dolphin and RetroArch come from Flathub, which updates them itself;
-// RetroArch's cores do not, so they are looked at here once a week (Cores): the arcade's learns new games every week.
-//   Check (in the background when Oasis Play opens, once a day): a newer AppImage is downloaded into <root>/Updates/emulators
-//   Install (when Oasis Play opens): the downloaded ones go in place of the old ones (an emulator that is running is left for next time)
-// Versions: Tools/emulator-versions.json (the setup writes it too).
+// RetroArch's cores do not, so they are looked at here (Cores): the arcade's learns new games every week.
+// When, the same as on Windows (EmuStage.cs; the owner, 2026-12-29: one experience on both):
+//   Run (behind the games, Library/StartSteps.cs): what was downloaded before goes in, then a look at the sources (at most every 20
+//   minutes), a newer AppImage or core downloaded into <root>/Updates/emulators, and in while that emulator is closed: at once, or as soon
+//   as it closes, or at the next start. A game whose emulator is being put in waits for it (EmuStage.Busy, a moment: a file is moved).
+//   A new PCSX2 that does not open the spots kept here waits (Held, Ps2Spot.cs).
+//   Not here: the 8-second start check of Windows (the emulator would open over the games; an AppImage is one whole file, checked by its size).
+// Versions: Tools/emulator-versions.json (the setup writes it too). Tests: OASIS_EMU_FAKE, as in EmuStage.cs (<name>.json, core-<core>.json).
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -38,9 +42,21 @@ public static class EmuUpdate
     static string Stage => Path.Combine(Paths.Root, "Updates", "emulators");
     static void Log(string m) { try { File.AppendAllText(Path.Combine(Tools, "emulator-update.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {m}\n"); } catch { } Ui.Log("emulators: " + m); }
 
+    static string? Fake => Environment.GetEnvironmentVariable("OASIS_EMU_FAKE") is { Length: > 0 } f ? f : null;
+    static (string id, string url)? Faked(string what)
+    {
+        if (Fake is not { } d) return null; var j = JsonNode.Parse(File.ReadAllText(Path.Combine(d, what + ".json")))!;
+        return ((string)j["id"]!, Path.Combine(d, (string)j["file"]!));
+    }
+    static void Get(string url, string to)
+    {
+        if (Fake == null) { Net.Download(url, to); return; }
+        if (int.TryParse(Environment.GetEnvironmentVariable("OASIS_EMU_FAKE_MS"), out var ms)) Thread.Sleep(ms); File.Copy(url, to, true);
+    }
     /// the newest build of an emulator: its version and download address
     public static (string id, string url) Newest(string name)
     {
+        if (Faked(name) is { } fk) return fk;
         var (repo, pre, asset, idFromAsset) = Sources[name];
         var j = JsonNode.Parse(Net.GetString($"https://api.github.com/repos/{repo}/releases" + (pre ? "?per_page=1" : "/latest")))!;
         var rel = pre ? j.AsArray()[0]! : j;
@@ -51,8 +67,8 @@ public static class EmuUpdate
     /// a download into the AppImage file "to": an AppImage as it is, a zip by the AppImage inside it (melonDS)
     static void Fetch(string url, string to)
     {
-        if (!url.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) { Net.Download(url, to + ".part"); File.Move(to + ".part", to, true); return; }
-        var z = to + ".zip"; Net.Download(url, z);
+        if (!url.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) { Get(url, to + ".part"); File.Move(to + ".part", to, true); return; }
+        var z = to + ".zip"; Get(url, z);
         try
         {
             using var za = System.IO.Compression.ZipFile.OpenRead(z);
@@ -66,95 +82,160 @@ public static class EmuUpdate
     // ---------------- RetroArch's cores: the newest nightly of each one this PC chose, known by its size (as on Windows, EmuStage.cs)
     static string CoreFile(string c) => Path.Combine(Paths.RetroArchDir, "cores", c + "_libretro.so");
     public static string CoreUrl(string c) => $"https://buildbot.libretro.com/nightly/linux/x86_64/latest/{c}_libretro.so.zip";
-    static void Save(JsonObject have) => File.WriteAllText(VerFile, have.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
-    static void Cores(bool force)
+    static readonly object file = new();
+    static void Save(string key, string id)
     {
-        var stamp = Path.Combine(Tools, "cores-checked.txt");
-        if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalDays < 7) return;
-        List<string> mine; try { mine = JsonNode.Parse(File.ReadAllText(Path.Combine(Tools, "installed.json")))!["cores"]!.AsArray().Select(x => (string)x!).ToList(); } catch { return; }
-        mine = mine.Where(c => File.Exists(CoreFile(c))).ToList(); if (mine.Count == 0) return;
-        File.WriteAllText(stamp, DateTime.Now.ToString("s")); var have = Versions();
-        using var h = new HttpClient { Timeout = TimeSpan.FromSeconds(20) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("OasisPlay");
-        foreach (var c in mine)
-            try
-            {
-                using var r = h.Send(new HttpRequestMessage(HttpMethod.Head, CoreUrl(c))); r.EnsureSuccessStatusCode();
-                var id = "size:" + r.Content.Headers.ContentLength; if ((string?)have["core:" + c] == id) continue;
-                // the setup's own, not written down: its file has the day it was built (the zip keeps it, in the server's own hours)
-                if (have["core:" + c] == null && r.Content.Headers.LastModified is { } made && File.GetLastWriteTimeUtc(CoreFile(c)) > made.UtcDateTime.AddHours(-14)) { have["core:" + c] = id; Save(have); continue; }
-                var idFile = Path.Combine(Stage, c + ".core"); if (File.Exists(idFile) && File.ReadAllText(idFile).Trim() == id) continue;   // downloaded already
-                Directory.CreateDirectory(Stage); var zip = Path.Combine(Stage, c + ".core.zip"); Net.Download(CoreUrl(c), zip + ".part"); File.Move(zip + ".part", zip, true); File.WriteAllText(idFile, id);
-                Log($"core {c} downloaded ({id}): goes in the next time Oasis Play opens");
-            }
-            catch (Exception x) { Log($"core {c}: {x.Message}"); try { File.Delete(Path.Combine(Stage, c + ".core.zip.part")); } catch { } }
+        lock (file) { var have = Versions(); have[key] = id; File.WriteAllText(VerFile, have.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true })); }
     }
-    /// the downloaded cores go in (the old file stays until the new one is whole)
-    static void PutCores()
+    /// one at a time for one emulator: the start's look, a press in Settings, "Check and fix"
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, object> gates = new();
+    static object Gate(string name) => gates.GetOrAdd(name, _ => new object());
+
+    /// only what this PC chose in the setup (Tools/installed.json), one deleted by hand too (it comes back); the ones for one game: once they are here
+    static (List<string> emus, List<string> cores) Mine()
     {
-        foreach (var idFile in Directory.GetFiles(Stage, "*.core"))
-        {
-            var c = Path.GetFileNameWithoutExtension(idFile); var zip = idFile + ".zip"; if (!File.Exists(zip)) { File.Delete(idFile); continue; }
-            if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) { Log($"core {c}: an emulator or ES-DE is open, next time"); return; }
-            try
-            {
-                var to = CoreFile(c); var part = to + ".new";
-                using (var za = System.IO.Compression.ZipFile.OpenRead(zip)) System.IO.Compression.ZipFileExtensions.ExtractToFile(za.GetEntry(c + "_libretro.so") ?? throw new Exception("no core in the download"), part, true);
-                File.Move(part, to, true);
-                var have = Versions(); have["core:" + c] = File.ReadAllText(idFile).Trim(); Save(have); Log($"core {c} updated ({have["core:" + c]})");
-            }
-            catch (Exception x) { Log($"core {c}: install failed: {x.Message}"); try { File.Delete(CoreFile(c) + ".new"); } catch { } }
-            File.Delete(zip); File.Delete(idFile);
-        }
+        JsonNode? sel = null; try { sel = JsonNode.Parse(File.ReadAllText(Path.Combine(Tools, "installed.json"))); } catch { }
+        HashSet<string?> Of(string k) => (sel?[k] as JsonArray)?.Select(x => (string?)x).ToHashSet() ?? new();
+        var picked = Of("emulators");
+        return (Sources.Keys.Where(n => File.Exists(Target(n)) || !Optional(n) && picked.Contains(n)).ToList(),
+            Directory.Exists(Path.Combine(Paths.RetroArchDir, "cores")) ? Of("cores").Where(c => c != null).Select(c => c!).ToList() : new());
     }
 
-    public static void Check(bool force = false)
+    /// the whole job, behind the games (it returns when nothing is left to put in, or Oasis Play closes)
+    public static void Run(Action<string> notify)
     {
-        try { Cores(force); } catch (Exception x) { Log("cores: " + x.Message); }
-        var stamp = Path.Combine(Tools, "emulators-checked.txt");
-        if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return;
-        Directory.CreateDirectory(Tools); File.WriteAllText(stamp, DateTime.Now.ToString("s"));
-        var have = Versions();
-        foreach (var name in Sources.Keys)
+        try
         {
-            var exe = Target(name); if (!File.Exists(exe)) continue;
-            try
-            {
-                if (name == "PCSX2" && Held()) { Log("PCSX2: the new version waits, the spots kept here do not open in it"); continue; }
-                var (id, url) = Newest(name);
-                if ((string?)have[name] == id) continue;
-                var idFile = Path.Combine(Stage, name + ".txt"); if (File.Exists(idFile) && File.ReadAllText(idFile).Trim() == id) continue;   // downloaded already
-                Directory.CreateDirectory(Stage); var to = Path.Combine(Stage, name + ".AppImage");
-                Fetch(url, to); File.WriteAllText(idFile, id);
-                Log($"{name} {id} downloaded (have {have[name]}): goes in the next time Oasis Play opens");
-            }
-            catch (Exception x) { Log($"{name}: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } }
+            ApplyFree();
+            Check(notify);
+            // what is downloaded and waits for its emulator to close: looked at again every few seconds
+            while (Pending().Count > 0) { Thread.Sleep(4000); ApplyFree(); }
         }
+        catch (Exception e) { Log("background: " + e.Message); }
+    }
+
+    static void Check(Action<string> notify)
+    {
+        var stamp = Path.Combine(Tools, "emulators-checked.txt");
+        if (File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalMinutes is >= 0 and < 20) { Ui.Log("emulators: looked at less than 20 minutes ago"); return; }
+        if (Fake == null)
+            try { using var h = new HttpClient { Timeout = TimeSpan.FromSeconds(5) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("OasisPlay"); h.Send(new HttpRequestMessage(HttpMethod.Head, "https://api.github.com")); }
+            catch { Ui.Log("emulators: no internet: not looked at"); return; }
+        var (emus, cores) = Mine(); bool told = false;
+        void Tell() { if (told) return; told = true; notify(Tr("تحديثات المحاكيات تتحمّل في الخلفية: العب عادي، وكل محاكي يتحدّث وهو مقفول", "Emulator updates are downloading in the background: play as usual, each emulator is updated while it is closed")); }
+        foreach (var name in emus)
+            lock (Gate(name))
+                try
+                {
+                    if (name == "PCSX2" && Held()) { Log("PCSX2: the new version waits, the spots kept here do not open in it"); continue; }
+                    if (Fake is { } fd && !File.Exists(Path.Combine(fd, name + ".json"))) continue;
+                    var (id, url) = Newest(name); var have = (string?)Versions()[name];
+                    if (have == id && File.Exists(Target(name))) continue;   // (its file deleted by hand: not "up to date", it comes back)
+                    var idFile = Path.Combine(Stage, name + ".txt"); if (File.Exists(idFile) && File.ReadAllText(idFile).Trim() == id) continue;   // downloaded already: it waits to go in
+                    Tell(); Directory.CreateDirectory(Stage); try { File.Delete(idFile); } catch { }
+                    Fetch(url, Path.Combine(Stage, name + ".AppImage")); File.WriteAllText(idFile, id);
+                    Log($"{name} {id} downloaded (have {have}): it goes in while {name} is closed");
+                    ApplyFree();   // (closed now: at once)
+                }
+                catch (Exception x) { Log($"{name}: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } }
+        try { Cores(cores, Tell); } catch (Exception x) { Log("cores: " + x.Message); }
+        ApplyFree();
+        Directory.CreateDirectory(Tools); File.WriteAllText(stamp, DateTime.Now.ToString("s"));
+    }
+    static void Cores(List<string> mine, Action tell)
+    {
+        if (mine.Count == 0) return;
+        using var h = new HttpClient { Timeout = TimeSpan.FromSeconds(20) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("OasisPlay");
+        foreach (var c in mine)
+            lock (Gate("core:" + c))
+                try
+                {
+                    string id, url; DateTimeOffset? made = null; var have = (string?)Versions()["core:" + c]; bool here = File.Exists(CoreFile(c));
+                    if (Fake is { } fd) { if (!File.Exists(Path.Combine(fd, $"core-{c}.json"))) continue; (id, url) = Faked("core-" + c)!.Value; }
+                    else
+                    {
+                        url = CoreUrl(c); using var r = h.Send(new HttpRequestMessage(HttpMethod.Head, url)); r.EnsureSuccessStatusCode();
+                        id = "size:" + r.Content.Headers.ContentLength; made = r.Content.Headers.LastModified;
+                    }
+                    if (have == id && here) continue;
+                    // the setup's own, not written down: its file has the day it was built (the zip keeps it, in the server's own hours)
+                    if (have == null && here && made is { } m && File.GetLastWriteTimeUtc(CoreFile(c)) > m.UtcDateTime.AddHours(-14)) { Save("core:" + c, id); continue; }
+                    var idFile = Path.Combine(Stage, c + ".core"); if (File.Exists(idFile) && File.ReadAllText(idFile).Trim() == id) continue;   // downloaded already
+                    tell(); Directory.CreateDirectory(Stage); try { File.Delete(idFile); } catch { }
+                    var zip = Path.Combine(Stage, c + ".core.zip"); Get(url, zip + ".part"); File.Move(zip + ".part", zip, true); File.WriteAllText(idFile, id);
+                    Log($"core {c} downloaded ({id}): it goes in while RetroArch is closed");
+                }
+                catch (Exception x) { Log($"core {c}: {x.Message}"); try { File.Delete(Path.Combine(Stage, c + ".core.zip.part")); } catch { } }
     }
 
     /// a new PCSX2 that does not open the spots kept with this one waits up to two weeks (Ps2Spot.cs), and nothing newer is downloaded meanwhile
-    static bool Held() => Path.Combine(Stage, "PCSX2.AppImage") is var a && File.Exists(a) && File.Exists(Path.Combine(Stage, "PCSX2.txt")) && Ps2Spot.Holds(a) != null;
-    /// now: asked for in Settings, nothing waits
-    public static void Install() => Install(false);
-    static void Install(bool now)
+    static bool Held() => Path.Combine(Stage, "PCSX2.AppImage") is var a && File.Exists(a) && File.Exists(Path.Combine(Stage, "PCSX2.txt")) && File.Exists(Target("PCSX2")) && Ps2Spot.Holds(a) != null;
+    /// downloaded, and nothing but its emulator (open, or in a game) keeps it from going in: the emulator's name, or a core's "core:<core>"
+    static List<string> Pending()
     {
-        if (!Directory.Exists(Stage)) return;
-        try { PutCores(); } catch (Exception x) { Log("cores: " + x.Message); }
-        var have = Versions(); bool changed = false;
-        foreach (var idFile in Directory.GetFiles(Stage, "*.txt"))
+        try
         {
-            var name = Path.GetFileNameWithoutExtension(idFile); var src = Path.Combine(Stage, name + ".AppImage"); if (!File.Exists(src) || !now && name == "PCSX2" && File.Exists(Target(name)) && Held()) continue;
-            if (GameFilesWindow.EmulatorOpen() || EsDeOpen()) { Log($"{name}: an emulator or ES-DE is open, next time"); return; }
+            if (!Directory.Exists(Stage)) return new();
+            return Directory.GetFiles(Stage, "*.txt").Where(f => File.Exists(Path.ChangeExtension(f, ".AppImage"))).Select(f => Path.GetFileNameWithoutExtension(f)).Where(n => Sources.ContainsKey(n) && !(n == "PCSX2" && Held()))
+                .Concat(Directory.GetFiles(Stage, "*.core").Where(f => File.Exists(f + ".zip")).Select(f => "core:" + Path.GetFileNameWithoutExtension(f))).ToList();
+        }
+        catch { return new(); }
+    }
+    /// a program of this emulator is open: its AppImage (the name every program inside one is given by it), RetroArch by its name
+    static bool Running(string name)
+    {
+        // (the path as it is and as it really is: /home is a link to /var/home on Bazzite)
+        var given = Target(name); var app = Paths.Real(given); string mark = "\0APPIMAGE=" + app + "\0", mark2 = "\0APPIMAGE=" + given + "\0";
+        foreach (var d in Directory.GetDirectories("/proc"))
+        {
+            if (!int.TryParse(Path.GetFileName(d), out var id) || id == Environment.ProcessId) continue;
             try
             {
-                var to = Target(name);
-                File.SetUnixFileMode(src, File.GetUnixFileMode(src) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
-                File.Move(src, to, true);
-                have[name] = File.ReadAllText(idFile).Trim(); File.Delete(idFile); changed = true;
-                Log($"{name} {have[name]} installed");
+                if (name == "RetroArch") { if (File.ReadAllText(Path.Combine(d, "comm")).StartsWith("retroarch", StringComparison.OrdinalIgnoreCase)) return true; continue; }
+                if (File.ResolveLinkTarget(Path.Combine(d, "exe"), false)?.FullName is { } x && (x == app || x == app + " (deleted)")) return true;
+                var env = "\0" + File.ReadAllText(Path.Combine(d, "environ")); if (env.Contains(mark) || env.Contains(mark2)) return true;
             }
-            catch (Exception x) { Log($"{name}: install failed: {x.Message}"); }
+            catch { }
         }
-        if (changed) File.WriteAllText(VerFile, have.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        return false;
+    }
+    /// every downloaded one whose emulator is closed now goes in
+    static void ApplyFree()
+    {
+        foreach (var what in Pending())
+        {
+            var name = what.StartsWith("core:") ? "RetroArch" : what; var g = Gate(what); if (!Monitor.TryEnter(g)) continue;   // (Settings is at it)
+            try
+            {
+                if (!EmuStage.TakeIfFree(name, () => Running(name), Tr($"جاري تحديث {name} …", $"Updating {name} …"))) continue;
+                try { Put(what); } finally { EmuStage.Free(name); }
+            }
+            finally { Monitor.Exit(g); }
+        }
+    }
+    /// a downloaded one in place of the old one, which stays until the new one is whole
+    static void Put(string what)
+    {
+        bool core = what.StartsWith("core:"); var c = core ? what[5..] : what;
+        var idFile = Path.Combine(Stage, c + (core ? ".core" : ".txt")); var src = core ? idFile + ".zip" : Path.Combine(Stage, c + ".AppImage");
+        try
+        {
+            if (core)
+            {
+                var part = CoreFile(c) + ".new";
+                using (var za = System.IO.Compression.ZipFile.OpenRead(src)) System.IO.Compression.ZipFileExtensions.ExtractToFile(za.GetEntry(c + "_libretro.so") ?? throw new Exception("no core in the download"), part, true);
+                File.Move(part, CoreFile(c), true);
+            }
+            else
+            {
+                File.SetUnixFileMode(src, File.GetUnixFileMode(src) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
+                Directory.CreateDirectory(Path.GetDirectoryName(Target(c))!); File.Move(src, Target(c), true);
+            }
+            var id = File.ReadAllText(idFile).Trim(); Save(what, id); Log($"{what} {id} installed");
+        }
+        catch (Exception x) { Log($"{what}: install failed: {x.Message}"); if (core) try { File.Delete(CoreFile(c) + ".new"); } catch { } }
+        // (gone also when it failed: a broken download is not tried again and again, the next look takes a new one)
+        try { File.Delete(idFile); File.Delete(src); } catch { }
     }
 
     /// Settings > "Check and fix": a missing emulator comes back now (its newest version)
@@ -162,9 +243,12 @@ public static class EmuUpdate
     {
         try
         {
-            var (id, url) = Newest(name); Directory.CreateDirectory(Stage); var to = Path.Combine(Stage, name + ".AppImage");
-            Fetch(url, to); File.WriteAllText(Path.Combine(Stage, name + ".txt"), id); Log($"{name} {id} downloaded (Check and fix)");
-            Install(true); return File.Exists(Target(name));
+            lock (Gate(name))
+            {
+                var (id, url) = Newest(name); Directory.CreateDirectory(Stage); var to = Path.Combine(Stage, name + ".AppImage");
+                Fetch(url, to); File.WriteAllText(Path.Combine(Stage, name + ".txt"), id); Log($"{name} {id} downloaded (Check and fix)");
+                Put(name); return File.Exists(Target(name));
+            }
         }
         catch (Exception x) { Log($"{name}: restore: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } return false; }
     }
@@ -185,19 +269,22 @@ public static class EmuUpdate
                 using var p = System.Diagnostics.Process.Start(psi)!; var o = p.StandardOutput.ReadToEndAsync(); var er = p.StandardError.ReadToEndAsync();
                 if (!p.WaitForExit(30 * 60000)) { try { p.Kill(true); } catch { } return (false, Tr("التحديث طوّل كثير. حاول بعدين.", "The update took too long. Try again later.")); }
                 var all = o.Result + er.Result; Log($"{name} (Flathub): exit {p.ExitCode} {all.Trim().Split('\n').LastOrDefault()}");
-                bool cores = false; if (name == "RetroArch") { var was = Versions().ToJsonString(); Cores(true); if (Directory.Exists(Stage)) PutCores(); cores = Versions().Count(k => k.Key.StartsWith("core:")) > 0 && was != Versions().ToJsonString(); }   // (its cores too, as on Windows)
+                bool cores = false; if (name == "RetroArch") { var was = Versions().ToJsonString(); Cores(Mine().cores, () => { }); foreach (var c in Pending().Where(x => x.StartsWith("core:"))) lock (Gate(c)) Put(c); cores = Versions().Count(k => k.Key.StartsWith("core:")) > 0 && was != Versions().ToJsonString(); }   // (its cores too, as on Windows)
                 if (p.ExitCode != 0) return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن الإنترنت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again."));
                 return (true, !cores && Regex.IsMatch(all, "Nothing to do|لا شيء", RegexOptions.IgnoreCase) ? Tr($"{shown} على آخر نسخة.", $"{shown} is up to date.") : Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version."));
             }
             if (!Sources.ContainsKey(name) || (!File.Exists(Target(name)) && !Optional(name))) return (false, Tr("هالمحاكي ما يتحدّث من هنا.", "This emulator isn't updated from here."));
+            lock (Gate(name))
+            {
             var (id, url) = Newest(name); var have = Versions();
             // its file gone (deleted by hand): not "up to date", it comes back
             if ((string?)have[name] == id && File.Exists(Target(name))) { Log($"{name} up to date ({id})"); return (true, Tr($"{shown} على آخر نسخة.", $"{shown} is up to date.")); }
             Directory.CreateDirectory(Stage); var to = Path.Combine(Stage, name + ".AppImage");
             Fetch(url, to); File.WriteAllText(Path.Combine(Stage, name + ".txt"), id);
             Log($"{name} {id} downloaded (Settings: update now)");
-            Install(true);   // in place now (nothing is open)
+            Put(name);   // in place now (nothing is open)
             return (string?)Versions()[name] == id ? (true, Tr($"انحدّث {shown} لآخر نسخة.", $"{shown} is updated to the newest version.")) : (false, Tr("ما قدرت أركّب النسخة الجديدة. حاول بعدين.", "Couldn't install the new version. Try again later."));
+            }
         }
         catch (Exception x) { Log($"{name}: update now: {x.Message}"); try { File.Delete(Path.Combine(Stage, name + ".AppImage.part")); } catch { } return (false, Tr("ما قدرت أحدّثه الحين. تأكد إن الإنترنت شغّال وحاول مرة ثانية.", "Couldn't update it now. Check that the internet works and try again.")); }
     }

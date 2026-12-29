@@ -77,8 +77,8 @@ public sealed partial class LibraryWindow
     void AskCard((string ver, bool ready, List<string> notes) up)
     {
         var have = Setup.SelfUpdate.Have; bool line = askFile == null;
-        // from the top bar's line: it goes in within seconds, now or by itself (Windows: StartGames.exe apply, at the next close or start;
-        // Linux: at the next start, App.cs "play")
+        // from the top bar's line: it goes in within seconds, now or by itself (at the next close or start: StartGames.exe apply;
+        // Linux: Start.ApplyAfter, App.cs "play")
         if (line)
         {
             card.Ask(Lang.Tr("فيه تحديث جديد", "A new version is out"),
@@ -86,8 +86,7 @@ public sealed partial class LibraryWindow
                 up.notes,
                 new[] { (Lang.Tr("حدّث الحين", "Update now"), up.ready ? Lang.Tr("تنقفل الألعاب ثواني وترجع تنفتح على نفس المكان. ألعابك وملفات الحفظ ما تتأثر.", "Closes for a few seconds, then opens where you were. Your saves stay.")
                                                                        : Lang.Tr("يتحمّل أول، وبعدها تنقفل الألعاب ثواني وترجع تنفتح على نفس المكان.", "Downloads first, then closes for a few seconds and opens again.")),
-                        (Lang.Tr("بعدين", "Later"), OperatingSystem.IsWindows() ? Lang.Tr("يتركّب بروحه في ثواني الجاية اللي تقفل أو تفتح فيها Oasis Play.", "It goes in by itself, in seconds, the next time you close or open Oasis Play.")
-                                                          : Lang.Tr("يتركّب بروحه في ثواني الجاية اللي تفتح فيها Oasis Play.", "It goes in by itself, in seconds, the next time you open Oasis Play.")) });
+                        (Lang.Tr("بعدين", "Later"), Lang.Tr("يتركّب بروحه في ثواني الجاية اللي تقفل أو تفتح فيها Oasis Play.", "It goes in by itself, in seconds, the next time you close or open Oasis Play.")) });
             return;
         }
         card.Ask(Lang.Tr("فيه تحديث جديد", "A new version is out"),

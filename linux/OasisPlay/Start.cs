@@ -2,6 +2,7 @@
 // draws with the graphics card, Program.Main; ES-DE is no longer opened). What the start does behind them: Library/StartSteps.cs, as on
 // Windows. Until 0.29 the games came up blurred on Linux and waited for all of it (up to a minute with a slow cloud).
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -25,6 +26,35 @@ public static class Start
         try { Directory.CreateDirectory(Paths.Config); held = new FileStream(Path.Combine(Paths.Config, "starting.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); return true; }
         catch (IOException) { return false; }
         catch { return true; }   // (no lock possible: start anyway)
+    }
+
+    /// a downloaded Oasis Play goes in: one at a time, here (Main "play") or after the games closed (ApplyAfter). An opening waits for the other one
+    public static bool PutIn(bool open)
+    {
+        FileStream? l = null;
+        for (var t = Stopwatch.StartNew(); l == null; Thread.Sleep(100))
+            try { Directory.CreateDirectory(Paths.Config); l = new FileStream(Path.Combine(Paths.Config, "updating.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException) { if (!open || t.Elapsed.TotalSeconds > 60) return false; }
+            catch { break; }
+        using (l) return Setup.SelfUpdate.Staged() != null && (open || !BrowserOpen()) && Setup.SelfUpdate.Install();
+    }
+    /// oasis-play apply --wait <pid> (Library's ApplyOnClose, as StartGames.exe apply on Windows): the games closed, a downloaded version goes
+    /// in behind them and they stay closed. What of this program is still at work (the cheat lists, the saves on their way) ends first: it
+    /// reads its own file while it runs. Not done in two minutes, or the games opened again: the next opening puts it in
+    public static void ApplyAfter(int pid)
+    {
+        for (var t = Stopwatch.StartNew(); t.Elapsed.TotalSeconds < 120; Thread.Sleep(300))
+        {
+            if (Setup.SelfUpdate.Staged() == null) return;
+            if (Directory.Exists("/proc/" + pid) || Others()) continue;
+            Ui.Log("update: the games are closed: " + (PutIn(false) ? "in" : "not in")); return;
+        }
+        Ui.Log("update: Oasis Play is still in use: it goes in the next time it opens");
+    }
+    static bool Others()
+    {
+        var me = Environment.ProcessId.ToString(); var app = Paths.Real(Path.Combine(Paths.Root, "Tools", "oasis-play"));   // (/home is a link on Bazzite)
+        return Directory.GetDirectories("/proc").Any(d => { try { return char.IsDigit(Path.GetFileName(d)[0]) && Path.GetFileName(d) != me && File.ResolveLinkTarget(Path.Combine(d, "exe"), false)?.FullName is { } x && (x == app || x == app + " (deleted)"); } catch { return false; } });
     }
 
     /// the games already open (the game browser, or ES-DE of an older Oasis Play): nothing to start
@@ -57,6 +87,12 @@ public static class Start
         }
         catch { }
         return false;
+    }
+    /// the icon again while the games are open: they come to the front, as on Windows (LibraryJobs.cs StartOnce)
+    public static void Front()
+    {
+        bool ok = false; try { ok = XFront.Raise("oasis-play", "Oasis Play"); } catch (Exception e) { Ui.Log("play: to the front: " + e.Message); }
+        Ui.Log("play: open already" + (ok ? ": brought to the front" : ""));
     }
 
     /// "your saves are on a drive that isn't connected" on the card over the games (LibraryStarting.cs DriveCard): it waits for the player, or
@@ -117,6 +153,48 @@ public static class Start
             Process.Start(psi);
         }
         catch (Exception e) { Ui.Log("browser: " + e.Message); }
+    }
+}
+
+/// another program's window to the front, asked of the window manager the way a taskbar asks (X11, which our windows use on Wayland too):
+/// a program that asks for itself may be refused, or only blinks
+static class XFront
+{
+    const string X = "libX11.so.6";
+    [DllImport(X)] static extern nint XOpenDisplay(nint name);
+    [DllImport(X)] static extern int XCloseDisplay(nint d);
+    [DllImport(X)] static extern nint XDefaultRootWindow(nint d);
+    [DllImport(X)] static extern nint XInternAtom(nint d, string name, bool only);
+    [DllImport(X)] static extern int XGetWindowProperty(nint d, nint w, nint prop, nint off, nint len, bool del, nint type, out nint aType, out int format, out nint n, out nint after, out nint data);
+    [DllImport(X)] static extern int XFree(nint p);
+    [DllImport(X)] static extern int XSendEvent(nint d, nint w, bool prop, nint mask, nint[] ev);
+    [DllImport(X)] static extern int XSync(nint d, bool discard);
+    [DllImport(X)] static extern nint XSetErrorHandler(Handler h);
+    delegate int Handler(nint d, nint e);
+    static readonly Handler quiet = (_, _) => 0;   // (a window that closes while it is looked at would end this program)
+
+    static T? Prop<T>(nint d, nint w, string name, Func<nint, int, T> read) where T : class
+    {
+        if (XGetWindowProperty(d, w, XInternAtom(d, name, false), 0, 4096, false, 0, out _, out _, out var n, out _, out var p) != 0 || p == 0) return null;
+        try { return n > 0 ? read(p, (int)n) : null; } finally { XFree(p); }
+    }
+    static nint[]? Longs(nint d, nint w, string name) => Prop(d, w, name, (p, n) => { var a = new nint[n]; Marshal.Copy(p, a, 0, n); return a; });
+    public static bool Raise(string program, string title)
+    {
+        var d = XOpenDisplay(0); if (d == 0) return false;
+        try
+        {
+            XSetErrorHandler(quiet); var root = XDefaultRootWindow(d);
+            foreach (var w in Longs(d, root, "_NET_CLIENT_LIST") ?? Array.Empty<nint>())
+            {
+                if (Prop(d, w, "_NET_WM_NAME", Marshal.PtrToStringUTF8) != title || Prop(d, w, "WM_CLASS", Marshal.PtrToStringUTF8)?.Split('\0')[0] != program) continue;   // (Avalonia gives its windows no process number)
+                // XClientMessageEvent (33): window, _NET_ACTIVE_WINDOW, 32 bits; 2: asked by a taskbar
+                var ev = new nint[24]; ev[0] = 33; ev[2] = 1; ev[3] = d; ev[4] = w; ev[5] = XInternAtom(d, "_NET_ACTIVE_WINDOW", false); ev[6] = 32; ev[7] = 2;
+                XSendEvent(d, root, false, (1 << 20) | (1 << 19), ev); XSync(d, false); return true;
+            }
+            return false;
+        }
+        finally { XCloseDisplay(d); }
     }
 }
 

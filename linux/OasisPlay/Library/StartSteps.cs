@@ -30,11 +30,9 @@ public sealed partial class LibraryWindow
     static string Checking => Lang.Tr("جاري تجهيز الإعدادات …", "Checking the settings …");
     bool startClosed;   // (the window went while the steps run)
     long listsRead;     // the lists as they were read last
-    Process? linuxCheats;
 
     StartStep[] SettingsSteps() => new StartStep[]
     {
-        new("emulators downloaded last time", Not("each one goes in while it is closed, also during play (EmuStage, below)"), On(Setup.EmuUpdate.Install), "emulators"),
         new("icons", Not("inside the program's own file"), On(() => Setup.AppIcons.Refresh(Paths.Root))),
         // left on by a launcher stopped halfway: back now, no game runs yet
         new("play mode left on", On(() =>
@@ -68,15 +66,12 @@ public sealed partial class LibraryWindow
 
     StartStep[] RestSteps(bool who) => new StartStep[]
     {
-        // new versions, behind the games. (Linux: the cheats, Oasis Play and the emulators in one process of its own, which goes on when the
-        // games close: App.cs "cheats --auto"; --no-saves: WholeSync takes them up)
+        // new versions, behind the games. (--no-saves: WholeSync takes them up)
         new("cheats", On(() => WinJobs.Ps(Path.Combine(GL, "cheats", "Update-Cheats.ps1"), "-Auto", "-Root", Paths.Root)),
-            On(() => linuxCheats = Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "cheats", "--auto", "--no-saves" } })), "cheats"),
-        new("emulator updates", On(() => Behind("emulator updates", () => Setup.EmuStage.Run(s => Notify(s, ms: 10000)))),
-            Not("downloaded by the cheats' process, put in as the first step of the next start"), Environment.GetEnvironmentVariable("OASIS_EMU_FAKE") is { Length: > 0 } ? "" : "emulators"),
-        new("Oasis Play update", On(() => Behind("Oasis Play update", OwnUpdate)),
-            On(() => { if (linuxCheats is { } p) Behind("Oasis Play update", () => { p.WaitForExit(); if (Setup.SelfUpdate.Staged() != null && updateFound?.ready != true) FindUpdate(); }); }),
-            Environment.GetEnvironmentVariable("OASIS_UPDATE_SOURCE") is { Length: > 0 } ? "" : "update"),
+            On(() => Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "cheats", "--auto", "--no-saves" } })), "cheats"),
+        Both("emulator updates", () => Behind("emulator updates", () => { void Say(string t) => Notify(t, ms: 10000); if (OperatingSystem.IsWindows()) Setup.EmuStage.Run(Say); else Setup.EmuUpdate.Run(Say); }),
+            Environment.GetEnvironmentVariable("OASIS_EMU_FAKE") is { Length: > 0 } ? "" : "emulators"),
+        Both("Oasis Play update", () => Behind("Oasis Play update", OwnUpdate), Environment.GetEnvironmentVariable("OASIS_UPDATE_SOURCE") is { Length: > 0 } ? "" : "update"),
         // who plays (accounts on): "Who are you?" in its own window over the games, then their favourites and last played
         new("who", On(() => { if (who) WinWho(); }), On(() => { if (who) LinuxWho(); }), "who"),
         Both("the player's lists", () => { lock (Setup.GameList.Gate) Players.SwapLists(Players.ListsWanted()); }, "who"),

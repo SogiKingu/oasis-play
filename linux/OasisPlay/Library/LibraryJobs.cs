@@ -5,12 +5,12 @@
 //   emulators' settings guard (Update-Emulators.ps1 -GuardOnly); "Who are you?" (Settings > Players, accounts on); Steam's guide button
 //   (steam-guide.ps1); ES-DE's leftovers (C#); a new Oasis Play downloaded, checked and unpacked for next time (Setup/SelfUpdate.cs, C#).
 //   The PowerShell ones run hidden (Setup/WinJobs.cs). Beside them: the newest saves (Setup/SaveSync.cs) and the emulators' new versions
-//   (Setup/EmuStage.cs).
+//   (Setup/EmuStage.cs; Linux: Setup/EmuUpdate.cs).
 // What they have to say comes as a small notice over the games (Notify): saves changed on two devices, Smart App Control,
 // the first start's controller check, emulator updates downloading ("What's new" after an update opens by itself: NewsNotice). A new Oasis Play is one line in the top bar ("Update ready"), which
 // opens the question (the card, LibraryStarting.cs): "Update now" closes the games, puts it in (StartGames.exe apply, seconds) and opens
-// them again where they were (UpdateNow); "Later": Windows puts it in by itself when the games close (ApplyOnClose) or before they open
-// next (StartGames.exe), in seconds, no setup pages. Linux: at its next start (App.cs "play").
+// them again where they were (UpdateNow); "Later": it goes in by itself when the games close (ApplyOnClose) or before they open
+// next (StartGames.exe; Linux: Start.ApplyAfter, App.cs "play"), in seconds, no setup pages.
 // A game picked waits only for what it needs (WaitToPlay: the words over the games say what for, then it starts by itself, ○ lets it
 // go): "Who are you?" and the settings guard (every game); its own emulator while a new version of it goes in (the other systems play);
 // its own saves, fetched first (seconds; offline it starts with this PC's and the card says so).
@@ -86,7 +86,7 @@ public sealed partial class LibraryWindow
     {
         if (waitTimer != null) return;
         var (emu, core) = GameInfo.EmuOf(s, g);
-        var r = new GameRun { Emu = emu, Core = core, Upd = OperatingSystem.IsWindows() ? Setup.EmuStage.NameOf(emu) : "" };
+        var r = new GameRun { Emu = emu, Core = core, Upd = Setup.EmuStage.NameOf(emu) };
         Timing.Mark($"game: picked ({g.Name}, {emu}{(core != "" ? "/" + core : "")})");
         if (Holds(r) is not { } why) { go(r); return; }
         static string Say(string w, bool tail) => tail ? w.TrimEnd(' ', '…', '.') + " …\n" + Lang.Tr("اللعبة تشتغل أول ما يخلص، و ○ يرجّعك للألعاب", "The game starts as soon as it is done; ○ takes you back to the games") : w;
@@ -258,35 +258,24 @@ public sealed partial class LibraryWindow
         Notify(Lang.Tr("خاصية Smart App Control شغّالة: ويندوز بيمنع المحاكيات والألعاب ما بتفتح. اضغط هنا وطفّها", "Smart App Control is on: Windows blocks the emulators and the games won't open. Click here to turn it off"),
             warn: true, act: () => { try { Process.Start(new ProcessStartInfo("windowsdefender://smartapp/") { UseShellExecute = true }); } catch { WinJobs.Open("windowsdefender:"); } }, ms: 30000);
     }
-    /// after an update: what is new, in front by itself (Windows: Show-WhatsNew.ps1 over the whole screen, as the updater showed it before the
-    /// games opened at once; Linux: oasis-play whatsnew, the same way). The games wait under it: the controller is ignored meanwhile
-    /// (Run), "Who are you?" comes after it (the "who" step waits for newsShown). It clears the mark itself. Not started (an offscreen test, no
-    /// script): the notice, as before (Show-WhatsNew.ps1 -Window / whatsnew --window from a click).
+    /// after an update: what is new, in front by itself (oasis-play whatsnew over the whole screen, the same card on Windows and Linux; until
+    /// 0.33 Windows drew its own, Show-WhatsNew.ps1, which Update-OasisPlay.ps1 still has). The games wait under it: the controller is ignored
+    /// meanwhile (Run), "Who are you?" comes after it (the "who" step waits for newsShown). It clears the mark itself. Not started (an
+    /// offscreen test): the notice, and the card in a window from a click.
     Process? newsShown;
     void NewsNotice()
     {
         var flag = Setup.SelfUpdate.FlagFile; if (!File.Exists(flag)) return;
         string to = ""; try { var p = File.ReadAllText(flag).Trim().Split('|'); to = p.Length > 1 ? p[1] : ""; } catch { }
-        if (OperatingSystem.IsWindows() && !Offscreen)   // (an offscreen test: nothing over the screen)
+        if (!Offscreen)   // (an offscreen test: nothing over the screen)
         {
-            var script = Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Show-WhatsNew.ps1");
-            Topmost = false; AllowSetForegroundWindow(-1);   // (it takes the front itself: Show-WhatsNew.ps1's Take)
-            if (WinJobs.Ps(script) is { } p)
-            {
-                newsShown = running = p; v.Busy = Lang.Tr("يفتح وش الجديد …", "Opening what's new …"); v.InvalidateVisual();
-                Watch(p, null); DispatcherTimer.RunOnce(() => { if (running == p) { v.Busy = null; v.InvalidateVisual(); } }, TimeSpan.FromSeconds(4));
-                return;
-            }
-        }
-        if (OperatingSystem.IsLinux() && !Offscreen)
-        {
-            Run(Lang.Tr("يفتح وش الجديد …", "Opening what's new …"), (Environment.ProcessPath!, new List<string> { "whatsnew" })); newsShown = running;
+            Run(Lang.Tr("يفتح وش الجديد …", "Opening what's new …"), (Environment.ProcessPath!, new List<string> { "whatsnew", "--root", Paths.Root })); newsShown = running;
             if (newsShown != null) return;
         }
         Notify(Lang.Tr($"تحدّث Oasis Play{(to != "" ? " إلى " + to : "")}: اضغط هنا وشوف الجديد", $"Oasis Play is updated{(to != "" ? " to " + to : "")}: click here to see what's new"), act: () =>
         {
-            if (OperatingSystem.IsWindows()) { AllowSetForegroundWindow(-1); WinJobs.Ps(Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater", "Show-WhatsNew.ps1"), "-Window"); }
-            else try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew", "--window" } }); } catch (Exception e) { Ui.Log("library: what's new: " + e.Message); }
+            if (OperatingSystem.IsWindows()) AllowSetForegroundWindow(-1);
+            try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "whatsnew", "--window", "--root", Paths.Root } }); } catch (Exception e) { Ui.Log("library: what's new: " + e.Message); }
         });
     }
     /// games in the folder of a system that was not chosen (Setup/NewSystems.cs): they are not in the lists, so it is said here; pressed:
@@ -479,7 +468,7 @@ public sealed partial class LibraryWindow
     }
 }
 
-/// one games window from the desktop icon at a time (Windows; Linux: Start.TakeLock): a second click (or a double-click twice) brings
+/// one games window from the desktop icon at a time (Windows; Linux: Start.Front): a second click (or a double-click twice) brings
 /// the open one to the front and ends. (Start-Games.ps1 did it with its own lock and a look at the running programs.)
 public static class StartOnce
 {

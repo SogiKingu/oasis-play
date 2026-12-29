@@ -4,7 +4,7 @@
 //          Windows: the release zip into <root>\Updates\oasis-play\<version>, Updates\oasis-staged pointing to it; it goes in through
 //          StartGames.exe apply (StartApply) when the games close or before they open, in seconds, no setup pages
 //          (Update-OasisPlay.ps1 stays for the PowerShell Settings, Check and fix's -Repair and Start-Games.ps1)
-//   Install (when Oasis Play opens, before anything else): the new program goes in (a running program can be replaced on Linux by
+//   Install (Linux: once the games have closed, Start.ApplyAfter, or when Oasis Play opens, before anything else): the new program goes in (a running program can be replaced on Linux by
 //          renaming over it), then it starts itself again; saves, settings and this PC's choices are not touched
 //   WhatsNew: what is new, once, from the package's CHANGELOG (the Arabic part of each newer version); any button closes it
 // A program built by hand (version 0.0.0, no Tools/oasis-version.txt) is never updated, and neither is a developer's copy
@@ -58,7 +58,7 @@ public static class SelfUpdate
     }
 
     /// in the background, once a day: a newer release is downloaded, checked and unpacked (it goes in the next time Oasis Play opens or
-    /// closes on Windows, the next time it opens on Linux). Settings > "Check for an update" and the update card (force): what happened
+    /// closes). Settings > "Check for an update" and the update card (force): what happened
     /// comes back: newest, ready, offline, failed (and the version); downloading: called with the new version before its download starts.
     /// Windows and Linux share the release lookup, the once-a-day stamp and the size / sha256 check; the package and its unpacking differ.
     public static (string state, string ver) Check(bool force = false, Action<string>? downloading = null)
@@ -71,17 +71,18 @@ public static class SelfUpdate
             // (Windows keeps its stamp where Update-OasisPlay.ps1 kept it: one daily check for both)
             var stamp = OperatingSystem.IsWindows() ? Path.Combine(Tools, "GameLauncher", "updater", "oasis-checked.txt") : Path.Combine(Tools, "oasis-checked.txt");
             if (!force && File.Exists(stamp) && (DateTime.Now - File.GetLastWriteTime(stamp)).TotalHours < 20) return Staged() is { } sv ? ("ready", sv) : ("newest", have);
-            try { File.WriteAllText(stamp, DateTime.Now.ToString("s")); } catch { }
-            JsonNode rel; try { rel = Release(); } catch (Exception x) { Log("no answer from GitHub: " + x.Message); return ("offline", ""); }
+            // (the day's look is over once it is answered and the download is done: closed in the middle of it, the next opening goes on)
+            void Looked() { try { File.WriteAllText(stamp, DateTime.Now.ToString("s")); } catch { } }
+            JsonNode rel; try { rel = Release(); } catch (Exception x) { Log("no answer from GitHub: " + x.Message); Looked(); return ("offline", ""); }
             var ver = ((string)rel["tag_name"]!).TrimStart('v');
             if (V(ver) is not { } nv || V(have) is not { } hv) { Log($"unreadable version '{ver}' / '{have}'"); return ("failed", ver); }
-            if (nv <= hv) return ("newest", have);
-            if (Staged() == ver) return ("ready", ver);
+            if (nv <= hv) { Looked(); return ("newest", have); }
+            if (Staged() == ver) { Looked(); return ("ready", ver); }
             var asset = rel["assets"]!.AsArray().FirstOrDefault(a => Regex.IsMatch((string)a!["name"]!, OperatingSystem.IsWindows() ? @"^OasisPlay-Windows-.*\.zip$" : @"^OasisPlay-Linux-.*\.tar\.gz$"))
                 ?? rel["assets"]!.AsArray().FirstOrDefault(a => OperatingSystem.IsWindows() && Regex.IsMatch((string)a!["name"]!, @"^OasisPlay-(?!Linux).*\.zip$"));   // (the full package by name: 0.28.0 and 0.29.0 also carry OasisPlay-Update-<ver>.zip, without Setup.exe)
-            if (asset == null) { Log($"{ver}: the release has no {(OperatingSystem.IsWindows() ? "Windows" : "Linux")} package"); return ("failed", ver); }
+            if (asset == null) { Log($"{ver}: the release has no {(OperatingSystem.IsWindows() ? "Windows" : "Linux")} package"); Looked(); return ("failed", ver); }
             downloading?.Invoke(ver);
-            return OperatingSystem.IsWindows() ? StageWindows(ver, asset) : StageLinux(ver, asset);
+            var done = OperatingSystem.IsWindows() ? StageWindows(ver, asset) : StageLinux(ver, asset); Looked(); return done;
         }
     }
     static readonly object checking = new();
@@ -127,7 +128,7 @@ public static class SelfUpdate
             File.Delete(tgz);
             if (!File.Exists(Path.Combine(Stage, "oasis-play"))) throw new Exception("the package has no oasis-play");
             File.WriteAllText(ready, ver);
-            Log($"{ver} downloaded: goes in the next time Oasis Play opens");
+            Log($"{ver} downloaded: goes in when Oasis Play closes, or the next time it opens");
             return ("ready", ver);
         }
         catch (Exception x) { Log($"{ver}: download failed: {x.Message}"); try { Directory.Delete(Stage, true); } catch { } return ("failed", ver); }
@@ -220,7 +221,7 @@ public static class SelfUpdate
         try { var d = File.ReadAllText(Path.Combine(Stage, "dir.txt")).Trim(); return Directory.Exists(Path.Combine(d, "payload", "Tools")) ? d : null; } catch { return null; }
     }
 
-    /// Windows: the apply step started (the games close after this): not started twice (Update now, then the window's close)
+    /// the apply step started (the games close after this): not started twice (Update now, then the window's close)
     public static bool ApplyStarted;
     /// Windows: the downloaded version goes in once this program has closed. A running program's files cannot be replaced, so a small
     /// helper does it: StartGames.exe apply, copied out of Tools first (Updates\oasis-play\apply), because Tools\GameLauncher\StartGames.exe
@@ -230,7 +231,13 @@ public static class SelfUpdate
     /// takes longer than half a second while the games are to open again.
     public static bool StartApply(bool reopen, params string[] more)
     {
-        if (!OperatingSystem.IsWindows() || ApplyStarted) return ApplyStarted;
+        if (ApplyStarted) return true;
+        if (!OperatingSystem.IsWindows())   // (the games open again: LibraryWindow.UpdateNow has its own way)
+        {
+            if (reopen) return false;
+            Process.Start(new ProcessStartInfo(Path.Combine(Tools, "oasis-play")) { UseShellExecute = false, ArgumentList = { "apply", "--wait", Environment.ProcessId.ToString() } })?.Dispose();
+            Log("apply: once the games are closed"); return ApplyStarted = true;
+        }
         try
         {
             var sg = Path.Combine(Tools, "GameLauncher", "StartGames.exe"); if (!File.Exists(sg)) { Log("apply: no StartGames.exe"); return false; }

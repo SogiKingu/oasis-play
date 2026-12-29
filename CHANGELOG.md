@@ -25,6 +25,9 @@
 - شرح الأونلاين في الإعدادات صار أوضح: أربع خطوات للعب مع صاحبك، وتختار جهازك وتشوف برسمة كيف تلعبون عليه، ومعه جدول لكل الأجهزة
 - تقدر تستخدم البرنامج كله بالماوس بس: زر رجوع في كل شاشة، وكلمات الشريط اللي تحت في النوافذ وقائمة اللعبة صارت تنضغط، وزر الرجوع اللي في الماوس نفسه يشتغل
 - البحث فيه زر يقفله وزر كيبورد تكتب فيه بالماوس، ودليل اللعبة فيه أسهم تقلّب الصفحات
+- لينكس بس: تحديثات المحاكيات تدخل وأنت فاتح البرنامج، كل محاكي أول ما يكون مقفول. قبل كانت تنتظر المرة الجاية اللي تفتحه فيها
+- لينكس بس: تحديث Oasis Play يتركّب لحاله لما تقفل البرنامج، مو بس لما تفتحه
+- لينكس بس: إذا ضغطت أيقونة Oasis Play وهو مفتوح، تجيك نافذته قدام
 
 **🐛 إصلاحات**
 - عجلة الماوس كانت ما تحرّك الأجهزة في شكل «عجلة». الحين تشتغل فيه، وفي قوائم صفحة اللعبة وقائمة اللعبة وشريط الأجهزة
@@ -61,6 +64,9 @@ For **Windows** and **Linux**.
 - Settings, Online: a clearer explanation. Four steps to play with a friend, pick your system to see in a drawing how you play on it, and a table of every system
 - The whole program can be used with the mouse only: a back button on every screen, the words in the bottom bar of the cards and the in-game menu can be clicked, and the mouse's own back button works
 - The search has a button that closes it and a keyboard to type on with the mouse, and a game's manual has arrows that turn its pages
+- Linux only: emulator updates go in while the program is open, each emulator as soon as it is closed. Before, they waited for the next time you opened it
+- Linux only: an Oasis Play update goes in by itself when you close the program, not only when you open it
+- Linux only: pressing the Oasis Play icon while it is open brings its window to the front
 
 **🐛 Fixes**
 - The mouse wheel did not move the systems in the "Wheel" view. It works there now, and in the lists of a game's page, the in-game menu and the strip of systems

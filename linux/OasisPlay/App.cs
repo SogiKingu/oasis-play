@@ -314,14 +314,17 @@ public static class Program
         // starts "library" without --start) held none, so the icon (StartGames.exe), or the update's own start of the games, opened a
         // second one beside it. Pictures and tests (--offscreen, --shot, --walk) stay out of it: they run beside the real games
         if (OperatingSystem.IsWindows() && args.FirstOrDefault() == "library" && !args.Contains("--offscreen") && !args.Contains("--shot") && !args.Contains("--walk") && !Library.StartOnce.Take()) { Ui.Log("library: open already: brought to the front"); return 0; }
+        // a downloaded Oasis Play goes in once the games have closed (Linux; LibraryWindow.ApplyOnClose)
+        if (args.FirstOrDefault() == "apply") { if (!OperatingSystem.IsWindows() && int.TryParse(args.SkipWhile(a => a != "--wait").Skip(1).FirstOrDefault(), out var gp)) Start.ApplyAfter(gp); return 0; }
         if (args.FirstOrDefault() == "play")
         {
             // the "Oasis Play" icon: our settings back in every emulator, then the game browser (it reads the game lists in <root>/ES-DE/ES-DE, like Windows)
             // already open, or a second click while the first one is still getting ready: only one goes on (Start.cs)
+            if (!args.Contains("--shot") && Start.BrowserOpen()) { Start.Front(); return 0; }   // (as on Windows)
             if (!args.Contains("--shot") && (Start.EsDeOpen() || !Start.TakeLock())) { Ui.Log("play: already starting or open"); return 0; }
             // a new Oasis Play downloaded behind the games: it goes in now, in seconds, and starts as itself ("What's new" over the games).
             // --update: "Update now" in the games (LibraryWindow.UpdateNow), the same way
-            if (!args.Contains("--shot") && Setup.SelfUpdate.Staged() != null && Setup.SelfUpdate.Install())
+            if (!args.Contains("--shot") && Start.PutIn(true))
             {
                 Start.DropLock();
                 var again = new System.Diagnostics.ProcessStartInfo(Path.Combine(Paths.Root, "Tools", "oasis-play")) { UseShellExecute = false };
@@ -368,8 +371,6 @@ public static class Program
             {
                 try { Setup.CheatUpdate.Run(false, true); } catch (Exception e) { Ui.Log("cheats: " + e.Message); }
                 if (!args.Contains("--no-saves")) try { Setup.SaveBackup.Backup(); } catch (Exception e) { Ui.Log("saves: " + e.Message); }
-                try { Setup.SelfUpdate.Check(); } catch (Exception e) { Ui.Log("update: " + e.Message); }   // a new Oasis Play: downloaded now, in next time
-                try { Setup.EmuUpdate.Check(); } catch (Exception e) { Ui.Log("emulators: " + e.Message); }   // new emulator versions: the same
                 return 0;
             }
             Setup.CheatUpdate.Run(args.Contains("--online"), false, (en, ar) => Console.WriteLine(en));
