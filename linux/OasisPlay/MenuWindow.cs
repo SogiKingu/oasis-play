@@ -41,7 +41,7 @@ public class GameSetting
         // the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below (as on Windows)
         if (emu == "duckstation") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "crt" }, new[] { "Off", "CRT" }, new[] { "بدون", "شاشة CRT" }));
         if (emu == "pcsx2") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
-        else if (emu is "ppsspp" or "rpcs3" or "lichii" or "fritchii" or "xemu" or "xenia" or "vita3k") l.Add(res);
+        else if (emu is "ppsspp" or "pspnet" or "rpcs3" or "lichii" or "fritchii" or "xemu" or "xenia" or "vita3k") l.Add(res);
         else if (emu == "retroarch")
         {
             // N64, Dreamcast, 3DS: their core's own options, in a file for this game (RaOpt)

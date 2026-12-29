@@ -74,6 +74,12 @@ public sealed class Chd : IDisposable
         if (left > 0) throw new InvalidDataException("the .chd ends too early");
     }
 
+    /// one sector of a disc of 2048-byte sectors (a DVD's or a PSP's)
+    public byte[] Sector(int no)
+    {
+        if (!cd) return Hunk((int)(no * 2048L / HunkBytes)).AsSpan((int)(no * 2048L % HunkBytes), 2048).ToArray();
+        int per = HunkBytes / Frame; return Hunk(no / per).AsSpan(no % per * Frame + (trackSector == FrameData ? 16 : 0), 2048).ToArray();
+    }
     /// one piece, unpacked and checked against its CRC
     public byte[] Hunk(int i)
     {

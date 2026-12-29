@@ -751,7 +751,7 @@ function Set-AllSettings {
     if (-not (Test-Path "$pp\installed.txt") -or [IO.File]::ReadAllText("$pp\installed.txt").Trim() -ne $ms) { [IO.File]::WriteAllText("$pp\installed.txt", $ms); Log 'guard: PPSSPP memory stick = RetroArch''s' }
     $ppRes = @{ high = '8'; desktop = '6'; handheld = '3' }[(PQ 'PPSSPP')]; $ppFps = $on
     Edit-Text "$ms\PSP\SYSTEM\ppsspp.ini" { param($t)
-      foreach ($kv in @(@('General', 'FirstRun', 'False'), @('General', 'CheckForNewVersion', 'False'), @('General', 'PauseOnLostFocus', 'False'), @('Graphics', 'FullScreen', 'True'), @('Graphics', 'InternalResolution', $ppRes),
+      foreach ($kv in @(@('General', 'FirstRun', 'False'), @('General', 'CheckForNewVersion', 'False'), @('General', 'PauseOnLostFocus', 'False'), @('General', 'AskForExitConfirmationAfterSeconds', '0'), @('Graphics', 'FullScreen', 'True'), @('Graphics', 'InternalResolution', $ppRes),
                         @('Graphics', 'iShowStatusFlags', $(if ($ppFps) { '2' } else { '0' })), @('Graphics', 'ReplaceTextures', 'True'))) { $t = Set-IniKey $t $kv[0] $kv[1] $kv[2] }
       $t } -Empty "[General]`r`n"
     # keyboard codes are Android's: F2 132, F4 134, F6 136, F7 137, F8 138, F9 139, F10 140, Tab 61, H 36 (1- = keyboard)

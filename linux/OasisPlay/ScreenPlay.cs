@@ -139,23 +139,30 @@ public static class OnlineKit
     public static string AzaharExe => Path.Combine(Of(Azahar), Azahar.Exe); public static bool HasAzahar => Has(Azahar);
     /// the folder it is started in: it keeps its files in "user" there
     public static string AzaharHome => Path.GetDirectoryName(AzaharExe)!;
-    public static void GetAzahar(Action<int> say)
+    public static void GetAzahar(Action<int> say) => GetOne(Azahar, say);
+    static void GetOne(Part p, Action<int> say)
     {
         while (!one.Wait(200)) say(at);
         try
         {
-            if (HasAzahar) { say(100); return; }
-            at = 0; var d = Of(Azahar); Directory.CreateDirectory(d); var file = Path.Combine(Dir, "azahar.new");
-            Net.Download(Azahar.Url, file, (done, _, _) => say(at = (int)Math.Min(100, done * 100 / Azahar.Size)), Azahar.Size, Log); Check(file, Azahar.Sha);
+            if (Has(p)) { say(100); return; }
+            at = 0; var d = Of(p); Directory.CreateDirectory(d); var file = Path.Combine(Dir, p.Dir + ".new"); var exe = Path.Combine(d, p.Exe);
+            Net.Download(p.Url, file, (done, _, _) => say(at = (int)Math.Min(100, done * 100 / p.Size)), p.Size, Log); Check(file, p.Sha);
             if (OperatingSystem.IsWindows()) { System.IO.Compression.ZipFile.ExtractToDirectory(file, d, true); File.Delete(file); }
             else
             {
-                File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute); File.Move(file, AzaharExe, true);
+                File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute); File.Move(file, exe, true);
             }
-            if (!File.Exists(AzaharExe)) throw new Exception("Azahar did not unpack"); File.WriteAllText(Path.Combine(d, "version.txt"), Azahar.Sha); Log("Azahar is here"); say(100);
+            if (!File.Exists(exe)) throw new Exception(p.Name + " did not unpack"); File.WriteAllText(Path.Combine(d, "version.txt"), p.Sha); Log(p.Name + " is here"); say(100);
         }
         finally { one.Release(); }
     }
+    // ---- the PSP games' own online (PspNet.cs): PPSSPP itself, as its makers released it; when the player sets that up in Settings > Online
+    static readonly Part Ppsspp = OperatingSystem.IsWindows()
+        ? new("PPSSPP", "ppsspp", "https://github.com/hrydgard/ppsspp/releases/download/v2.0.2/PPSSPP-v2.0.2-Windows-x64.zip", "2daea2ef643667d199978168d4a45d15dea50a37d0136a6f5283a68855250b0c", 20742586, "PPSSPPWindows64.exe")
+        : new("PPSSPP", "ppsspp", "https://github.com/hrydgard/ppsspp/releases/download/v2.0.2/PPSSPP-v2.0.2-anylinux-x86_64.AppImage", "39c8fbfa9f36794d92f674213e02c5c5ba3a3accab1cb72c6c7c1eb4f2887298", 61331557, "PPSSPP.AppImage");
+    public static string PpssppDir => Of(Ppsspp); public static string PpssppExe => Path.Combine(PpssppDir, Ppsspp.Exe); public static bool HasPpsspp => Has(Ppsspp); public static long PpssppSize => Ppsspp.Size;
+    public static void GetPpsspp(Action<int> say) => GetOne(Ppsspp, say);
     /// what a way of playing (RoomPlay.Way) needs first and is not here: "" nothing, else what to get
     public static string Lacks(string way) => way == "gopher64" && !HasN64 || way == "azahar" && !HasAzahar ? way : "";
     public static long SizeOf(string way) => way == "azahar" ? Azahar.Size : N64.Size;
@@ -185,7 +192,7 @@ public static class OnlineKit
     public static void Remove()
     {
         if (!one.Wait(0)) return;
-        try { N64Save.Back(); foreach (var p in Parts.Append(N64).Append(Azahar)) try { if (p == N64 && N64Save.Waiting) { Log("gopher64 stays: a save in it is not back yet"); continue; } if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
+        try { N64Save.Back(); foreach (var p in Parts.Append(N64).Append(Azahar).Append(Ppsspp)) try { if (p == N64 && N64Save.Waiting) { Log("gopher64 stays: a save in it is not back yet"); continue; } if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
         finally { one.Release(); }
     }
     /// Linux, KDE: the file that lets Sunshine take the screen (ScreenPlay.Sunshine)

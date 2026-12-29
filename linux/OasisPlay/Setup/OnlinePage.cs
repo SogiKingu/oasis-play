@@ -87,6 +87,13 @@ public static class OnlinePage
             });
             ps3 = Line(box, 0xf0ac, Tr("أونلاين PlayStation 3", "PlayStation 3 online"), "", ps3Chip).sub;
         }
+        // the PSP games': a name and one program (PspAccount.cs)
+        TextBlock? psp = null; Border? pspChip = null;
+        if (PspAccount.Here)
+        {
+            pspChip = SettingsView.KChip(0xf007, "", () => { var id = Who(); _ = PspAccount.Open(w, id, id == "main" ? "" : Players.Active().name); });
+            psp = Line(box, 0xf0ac, Tr("أونلاين PSP", "PSP online"), "", pspChip).sub;
+        }
         far.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.FriendsOn = far.IsChecked == true; Players.Save(o, c, l); Players.FriendsSwitched?.Invoke(); Show(); };
         kids.IsCheckedChanged += (_, _) => { var (o, c, l) = Players.Load(); Players.FriendsKids = kids.IsChecked == true; Players.Save(o, c, l); Players.FriendsSwitched?.Invoke(); };
 
@@ -117,6 +124,7 @@ public static class OnlinePage
         void Show()
         {
             if (ps3 != null) { var (_, state, chip) = Ps3Account.Now(Who()); ps3.Text = state; ps3Chip!.IsVisible = chip != ""; SettingsView.ChipText(ps3Chip).Text = chip; }
+            if (psp != null) { var (state, chip) = PspAccount.Now(Who()); psp.Text = state; SettingsView.ChipText(pspChip!).Text = chip; }
             bool held = main.IsFocused || me.Chip.IsFocused || pc.Chip.IsFocused || net.Chip.IsFocused;
             bool inGames = SettingsView.OpenFriends != null, on = Players.FriendsOn;
             me.Say(on && Friends.State != "out", !on ? Tr("الأصدقاء طافي. شغّله من تحت.", "Friends is off. Turn it on below.") : Friends.State != "out" ? Tr($"مسجّل باسم {Friends.Name}.", $"Signed in as {Friends.Name}.") : inGames ? Tr("ما سجّلت دخولك. يوزر وكلمة سر بس، بدون إيميل ولا جوال.", "Not signed in. Just a username and a password, no email and no phone.") : Tr("سجّل من زر الأصدقاء فوق في شاشة الألعاب.", "Sign in from the friends button on top of the games screen."),
@@ -140,7 +148,7 @@ public static class OnlinePage
             long d = busy >= 0 ? 0 : OnlineKit.OnDisk; del!.IsVisible = disk!.IsVisible = d > 0; disk.Text = Tr($"برامج الأونلاين ماخذة {Math.Max(1, d / 1048576)} ميجا. لو حذفتها تنزل مرة ثانية أول ما تحتاجها.", $"The online programs take {Math.Max(1, d / 1048576)} MB. If you remove them, they come down again when needed.");
         }
         void Again() => Dispatcher.UIThread.Post(Show);
-        p.AttachedToVisualTree += (_, _) => { Now += Again; Friends.Changed += Again; Ps3Account.Changed += Again; Show(); }; p.DetachedFromVisualTree += (_, _) => { Now -= Again; Friends.Changed -= Again; Ps3Account.Changed -= Again; };
+        p.AttachedToVisualTree += (_, _) => { Now += Again; Friends.Changed += Again; Ps3Account.Changed += Again; PspAccount.Changed += Again; Show(); }; p.DetachedFromVisualTree += (_, _) => { Now -= Again; Friends.Changed -= Again; Ps3Account.Changed -= Again; PspAccount.Changed -= Again; };
         Show(); return p;
     }
 
@@ -172,7 +180,7 @@ public static class OnlinePage
         string sep = " · ", arcade = Tr("الأركيد", "Arcade"), invite = Tr("بدعوة صديق", "By inviting a friend"), code = Tr("بدعوة أو برمز", "An invite or a code"), local = Tr("ألعاب اللعب المحلي، بدعوة", "Local wireless games, by invite"), free = Tr("بحساب مجاني", "With a free account");
         return new (string names, string? screen, string? each, string? world)[]
         {
-            ("PlayStation 1" + sep + "PlayStation 2", "", null, null), ("PlayStation 3", "", null, free), ("PSP", null, Tr("ألعاب Ad\u00a0Hoc، بدعوة", "Ad Hoc games, by invite"), null),
+            ("PlayStation 1" + sep + "PlayStation 2", "", null, null), ("PlayStation 3", "", null, free), ("PSP", null, Tr("ألعاب Ad\u00a0Hoc، بدعوة", "Ad Hoc games, by invite"), Tr("36 لعبة، باسم تختاره", "36 games, with a name you pick")),
             ("NES" + sep + "SNES", "", code, null), ("Nintendo 64" + sep + "GameCube" + sep + "Wii", "", invite, null), ("Wii U", "", null, null), ("Switch" + sep + "Switch 2", "", local, null),
             ("Nintendo 3DS", null, local, null), ("Nintendo DS", null, Tr("وأنتم في نفس البيت", "When in the same home"), null),
             ("Genesis" + sep + "Master System" + sep + "Sega CD" + sep + "Sega 32X", "", code, null), ("Saturn", "", null, null), ("Dreamcast", "", null, Tr("ألعاب فيها أونلاين، بدون حساب", "Games with online, no account")), ("Xbox" + sep + "Xbox 360", "", null, null),
@@ -205,12 +213,12 @@ public static class OnlinePage
         }
         return new Border { Margin = new Thickness(0, 14, 0, 0), CornerRadius = new CornerRadius(Ds.RCard), BorderBrush = SettingsView.ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(6), Child = g };
     }
-    static void WayAt(Grid g, int col, int way, Control? under = null, bool account = true)
+    static void WayAt(Grid g, int col, int way, Control? under = null, string world = "")
     {
         string you = Tr("أنت", "You"), pal = Tr("صاحبك", "Your friend"), has = Tr("عنده اللعبة", "Has the game"), mine = Tr("عندك اللعبة", "You have the game");
         if (way == 0) Way(g, col, screenWay, Tr("يشوف شاشتك ويلعب معك بيده", "They see your screen and play with their controller"), (0xf108, you, mine, true), (0xf11b, pal, Tr("ما يحتاجها", "Doesn't need it"), false), under);
         else if (way == 1) Way(g, col, eachWay, Tr("نفس اللعبة عند الاثنين. أخف على الإنترنت", "The same game on both sides. Lighter on the internet"), (0xf108, you, mine, true), (0xf108, pal, has, true), under);
-        else Way(g, col, worldWay, account ? Tr("تدخله من قائمة اللعبة، بحساب مجاني", "Entered from the game's menu, with a free account") : Tr("تدخله من قائمة اللعبة، بدون حساب", "Entered from the game's menu, no account needed"), (0xf108, you, mine, true), (0xf0ac, Tr("أي أحد", "Anyone"), Tr("في العالم", "In the world"), false), under);
+        else Way(g, col, worldWay, world, (0xf108, you, mine, true), (0xf0ac, Tr("أي أحد", "Anyone"), Tr("في العالم", "In the world"), false), under);
     }
     /// four numbered steps with a line between them, and what to do for a friend without an account
     static Control Steps()
@@ -243,7 +251,7 @@ public static class OnlinePage
         {
             var r = all.First(x => x.n == k).r; show.Children.Clear(); var g = Three(); int at = 0;
             foreach (var (how, i) in new[] { (r.screen, 0), (r.each, 1), (r.world, 2) })
-                if (how != null) { var u = how == "" || i == 2 ? null : Words(how, Ds.Small, SettingsView.ShAccW, true); if (u != null) u.Margin = new Thickness(0, 12, 0, 0); WayAt(g, at++ * 2, i, u, k != "Dreamcast"); }
+                if (how != null) { var u = how == "" || i == 2 ? null : Words(how, Ds.Small, SettingsView.ShAccW, true); if (u != null) u.Margin = new Thickness(0, 12, 0, 0); WayAt(g, at++ * 2, i, u, k switch { "Dreamcast" => Tr("تدخله من قائمة اللعبة، بدون حساب", "Entered from the game's menu, no account needed"), "PSP" => Tr("لبعض الألعاب، باسم تختاره من هالصفحة", "For some games, with a name you pick on this page"), _ => Tr("تدخله من قائمة اللعبة، بحساب مجاني", "Entered from the game's menu, with a free account") }); }
             show.Children.Add(at > 0 ? g : Note(Tr("شاشته للاعب واحد، فما فيه لعب مع صاحبك.", "Its screen is for one player: no playing with a friend.")));
         }
         SettingsView.KPills(sp, Tr("اختر الجهاز وشف كيف تلعبون عليه:", "Pick a system to see how you play on it:"), all.Select(x => (x.n, x.n)).ToArray(), "PlayStation 3", Show); Show("PlayStation 3"); sp.Children.Add(show);

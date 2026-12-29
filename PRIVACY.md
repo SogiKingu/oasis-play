@@ -44,6 +44,10 @@ Some PlayStation 3 games have online play in their own menu. It goes through [RP
 
 Some Dreamcast games have internet play in their own menu. It goes through DCNet, the free network of the Flycast emulator, run by its developer, not by us. Nothing is sent until you go online from inside the game; then DCNet, and the people you play with, may see your internet address. The game itself may ask you to choose a name. When online play is closed for a child in Settings > Online, it is closed here too.
 
+## PSP games' own online (only if you set it up)
+
+Some PSP games play online again through free servers run by fans, not by us, which PPSSPP knows. It is off until you pick a name in Settings > Online. The name is kept on your PC, there is no password, and Oasis Play sends it nowhere: PPSSPP gives it to the game's server when you choose to play online. That server, and the people you play with, may then see your internet address, and the server shows you its own rules. PPSSPP also fetches the list of these servers from ppsspp.org. "Turn PSP online off" there removes the name. When online play is closed for a child in Settings > Online, it is closed here too.
+
 ## Google Drive, OneDrive and Dropbox
 
 If you choose to keep your saves in one of them, Oasis Play uses [rclone](https://rclone.org) to:
@@ -107,6 +111,16 @@ Oasis Play برنامج مجاني ومفتوح المصدر يشتغل على �
 - **على شاشة واحد منكم** (أجهزة بلايستيشن ونينتندو وسيجا اللي تلعبها على التلفزيون): الجهاز اللي فيه اللعبة يرسل صورته وصوته لجهاز صاحبك، وترجع له ضغطات يد صاحبك. الجهازين يتصلون ببعض مباشرة ومشفّر، بدون أي شي من عندنا بالنص، عشان كذا **كل جهاز يعرف عنوان الثاني على الإنترنت**، وصاحبك يشوف **الشاشة كلها** مو اللعبة بس. معه يد تحكم بس: لا ماوس ولا كيبورد ولا ملفات. وتوقف أول ما تنقفل اللعبة. وعشان يلقون بعض، كل جهاز يسأل سيرفر عام من Cloudflare (stun.cloudflare.com) عن عنوانه على الإنترنت. لا تدعو إلا أحد تعرفه.
 
 اللعب على شاشة واحد منكم يحتاج برنامجين مجانيين، Sunshine و Moonlight، ومعها في ويندوز تعريف صغير ليد التحكم اسمه ViGEmBus. تنزل مرة وحدة من صفحاتها في GitHub أول ما تستخدمها، وتشتغل وقت اللعب بهالطريقة بس. وألعاب Nintendo 64 اللي كل واحد يلعبها من جهازه تحتاج برنامج ثالث اسمه gopher64، وألعاب 3DS برنامج اسمه Azahar، وكل واحد ينزل مرة وحدة من صفحته في GitHub بنفس الطريقة، أول ما تلعب لعبة منها مع صاحبك. وزر «احذف برامج الأونلاين» في الإعدادات ثم الأونلاين يشيل هالبرامج؛ أما تعريف يد التحكم فيبقى لين تشيله من قائمة التطبيقات في ويندوز، وفي لينكس تبقى قاعدة صغيرة ليد التحكم (/etc/udev/rules.d/60-oasis-uinput.rules). وزر «افحص الاتصال» في الإعدادات ثم الأونلاين يسأل نفس سيرفر Cloudflare وخدمة الأصدقاء حقتنا، وما يرسل شي عنك.
+
+## أونلاين الألعاب نفسها (بس لو دخلته)
+
+بعض الألعاب فيها أونلاين من قائمتها، ويمر من شبكات مجانية يشغّلها ناس غيرنا. ما ينرسل شي لين تدخله أنت، ووقتها الشبكة واللي تلعب معهم ممكن يشوفون عنوانك على الإنترنت، مثل أغلب ألعاب الأونلاين:
+
+- **PlayStation 3**: من شبكة [RPCN](https://github.com/RipleyTom/rpcn). لما تسوي حساب أو تسجّل دخولك من الإعدادات، ينرسل لها اليوزر، وقيمة محسوبة من كلمة السر بدل كلمة السر نفسها، والإيميل لو الحساب جديد أو نسيت كلمة السر. الإيميل ما نحتفظ فيه، والدخول ينحفظ في ملف RPCS3 على جهازك.
+- **Dreamcast**: من شبكة DCNet حقت محاكي Flycast، بدون حساب.
+- **PSP**: من سيرفرات سوّاها محبين الألعاب، ويعرفها برنامج PPSSPP. طافي لين تختار اسم من الإعدادات. الاسم ينحفظ على جهازك وبدون كلمة سر، و PPSSPP يعطيه لسيرفر اللعبة لما تختار تلعب أونلاين، ويجيب قائمة السيرفرات من ppsspp.org. والسيرفر يعرض لك شروطه. وزر «وقّف أونلاين PSP» يشيل الاسم.
+
+ولو الأونلاين مقفول على الأطفال في الإعدادات، ينقفل عليهم في Dreamcast و PSP بعد.
 
 ## Google Drive و OneDrive و Dropbox
 

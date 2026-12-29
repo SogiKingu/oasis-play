@@ -131,6 +131,7 @@ switch ($Emu) {
     $spec.Hints['Cheats'] = 'Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها أكواد غش في Cemu'
   }
   'gopher64' { $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute; [GameLauncher.InGameMenu]::GoesOn = $true }   # Nintendo 64 with a friend: the game goes on under the menu
+  'pspnet' { $spec.Screenshot = 'f8'; $spec.Mute = 'f9'; $spec.Hints['Fps'] = $hFpsOn; [GameLauncher.InGameMenu]::Online = $true }   # a PSP game online with people: PPSSPP itself (PspNet.cs)
   'azahar' { $spec.Mute = 'ctrl+m'; $spec.Hints['Fps'] = $hFpsOn }   # 3DS with a friend: Azahar itself
   'rpcs3' { $spec.Hints['Cheats'] = 'PS3: no cheats, only performance patches|PS3: ما فيه أكواد غش، بس باتشات أداء' }
 }
@@ -205,7 +206,7 @@ $gsIds = @($gsDefs.Keys)
 if ($plan.net) {
   if ($Emu -in 'lichii', 'retroarch', 'azahar') { [GameLauncher.InGameMenu]::Wireless = $true }   # Switch, PSP, 3DS: not paused either, and the players find each other in the game's own menu
   $spec.Net = [string]$plan.net; $spec.Save = $spec.Load = $spec.SlotNext = $spec.SlotPrev = $spec.FastForward = $spec.Restart = ''; $stateKeys = @(0, 0, 0)
-  $spec.SettingsHint = 'Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك'; foreach ($k in 'Save', 'Load', 'Slot', 'Rewind', 'Fast', 'Restart', 'Cheats') { $spec.Hints[$k] = $spec.SettingsHint }
+  $spec.SettingsHint = $(if ($Emu -eq 'pspnet') { 'Not while you play online|مو متوفر وأنت تلعب أونلاين' } else { 'Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك' }); foreach ($k in 'Save', 'Load', 'Slot', 'Rewind', 'Fast', 'Restart', 'Cheats') { $spec.Hints[$k] = $spec.SettingsHint }
 }
 if ($plan.noFast) { $spec.FastForward = ''; $spec.Hints['Fast'] = 'Not for this version: it must run at normal speed|مو لهالنسخة: لازم تشتغل بالسرعة العادية' }
 

@@ -12,6 +12,7 @@
 - أربعة أجهزة جديدة: Xbox و Xbox 360 و PS Vita و TurboGrafx-CD، واسمه في اليابان PC Engine CD. اخترها من الإعدادات، والمحاكيات تنزل لحالها. Xbox و PS Vita و TurboGrafx-CD يحتاجون ملفات النظام من جهازك، والبرنامج يقول لك وش الملف ووين تحطه
 - كل لاعب له حفظه في الأجهزة الجديدة
 - «العب مع صاحبك» وكل واحد من جهازه صار يشتغل مع الأركيد و Atari 2600 و TurboGrafx-CD، بدعوة أو برمز. ولو اللعبة ما تثبت على الجهازين، البرنامج ينبهكم وتلعبونها على شاشة واحد منكم
+- أونلاين PSP رجع في 36 لعبة، مثل Syphon Filter: Dark Mirror و FIFA و Need for Speed، تلعبها مع ناس من كل مكان. اختر اسمك من الإعدادات، صفحة الأونلاين، وبعدها لما تفتح اللعبة نسألك: عادي أو أونلاين؟
 - الألعاب المترجمة، لكل الأجهزة: حط في اسم الملف ‎(T-En)‎ إذا مترجمة للإنجليزي أو ‎(T-Ar)‎ للعربي، والبرنامج يعرفها: يكتب جنبها إنها مترجمة، ويجيب غلاف اللعبة الأصلية ومعلوماتها. والشرح في الإعدادات، صفحة «الألعاب والمكتبة»
 
 **🔧 تحسينات**
@@ -39,6 +40,7 @@ For **Windows** and **Linux**.
 - Four new systems: Xbox, Xbox 360, PS Vita and TurboGrafx-CD, called PC Engine CD in Japan. Pick them in Settings and their emulators download by themselves. Xbox, PS Vita and TurboGrafx-CD need the system files from your own console, and the program says which file and where it goes
 - Every player has their own saves on the new systems
 - "Play with a friend", each on their own PC, now works with Arcade, Atari 2600 and TurboGrafx-CD, by an invite or a code. If a game does not stay the same on both PCs, the program tells you, and you play it on one player's screen
+- PSP online is back for 36 games, such as Syphon Filter: Dark Mirror, FIFA and Need for Speed, with people anywhere. Pick your name in Settings, on the Online page; then opening one of these games asks: normally or online?
 - Translated games, on every system: put (T-En) in the file's name for a game translated to English, or (T-Ar) for Arabic, and the program knows it: it says the game is translated, and gets the original game's cover and information. It is explained in Settings, on the "Games and library" page
 
 **🔧 Improvements**

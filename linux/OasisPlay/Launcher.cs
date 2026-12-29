@@ -12,7 +12,7 @@ namespace OasisPlay;
 
 public class GameSession
 {
-    Emulator emu; string rom; readonly string emuName, core;
+    Emulator emu; string rom; string emuName, core;
     string manual = "";   // the game's manual: the folder of its pages (Manual.cs)
     MenuWindow? menu;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(30) };
@@ -178,9 +178,31 @@ public class GameSession
         {
             if (i < 0) { Pads.Shutdown(); life.Shutdown(); return; }
             if (i > 0) { listed = rom; rom = versions[i].file; GameSetting.Adopt(GameKey, k => k == KeyOf(rom)); emu = Emulator.For(emuName, core, rom); Ui.Log("other version: " + rom); }
-            Missing(Players);
+            AskOnline(() => Missing(Players));
         });
-        else Missing(Players);
+        else AskOnline(() => Missing(Players));
+    }
+    /// a PSP game that has online again: the usual way, or online with people (PspNet.cs; the same as on Windows, WinLaunch.cs)
+    void AskOnline(Action go)
+    {
+        if (want != null || !PspNet.Offers(emuName, core, rom)) { go(); return; }
+        void Back() { Pads.Shutdown(); life.Shutdown(); }
+        Pickers.PickVersion(PspNet.Ways, i =>
+        {
+            if (i < 0) { Ui.Log("psp online: back"); Back(); return; }
+            if (i == 0) { go(); return; }
+            Action? note = null; void Tell(string en, string ar) => Dispatcher.UIThread.Post(() => { note?.Invoke(); note = en == "" ? null : Pickers.Busy(en, ar, () => NewConsoles.Stop = true); });
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                bool ok = PspNet.Fetch(Tell);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (ok) { var w = PspNet.Want(); emuName = "pspnet"; core = ""; emu = new PspNetEmu { Name = emuName, Rom = rom, Room = w.Room!, Nick = w.Me }; Ui.Log("online with people: PPSSPP"); go(); return; }
+                    if (NewConsoles.Stop) { Back(); return; }
+                    Pickers.Ask("The program did not download", "ما اكتمل تنزيل البرنامج", "Check the internet and try again. You can play normally meanwhile.", "تأكد من الإنترنت وجرّب مرة ثانية. وتقدر تلعب عادي الحين.", new[] { ("Back to the games", "ارجع للألعاب", "", "") }, _ => Back());
+                });
+            });
+        }, PspNet.AskEn, PspNet.AskAr);
     }
 
     /// BIOS, firmware or keys this game's system needs and this PC does not have (the setup's catalog, as the Check and fix page checks):
@@ -428,7 +450,7 @@ public class GameSession
                 var kh = File.Exists(kf) ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(kf))!.AsObject() : new System.Text.Json.Nodes.JsonObject();
                 int kn = (int?)kh["keyboard"] ?? 0; if (kn >= 3) return;
                 kh["keyboard"] = kn + 1; Directory.CreateDirectory(Paths.Config); File.WriteAllText(kf, kh.ToJsonString());
-                Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (emu.Running && menu == null) Pickers.Notice($"Press {MenuKeyboard.Keys} for the menu: save, load, settings, close", $"اضغط {MenuKeyboard.Keys} عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج", 9000); }, TimeSpan.FromSeconds(7));
+                Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (emu.Running && menu == null) Hint($"Press {MenuKeyboard.Keys} for the menu: save, load, settings, close", $"اضغط {MenuKeyboard.Keys} عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"); }, TimeSpan.FromSeconds(7));
                 return;
             }
             if (Pads.List.Count == 0) return;
@@ -448,9 +470,16 @@ public class GameSession
                 _ => ("Press ⊡ (the touchpad) for the menu: save, load, settings, close", "اضغط ⊡ (التاتش باد) عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج")
             };
             Ui.Log($"menu hint ({mode}, {n + 1} of 3)");
-            Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (emu.Running && menu == null) Pickers.Notice(en, ar, 9000); }, TimeSpan.FromSeconds(7));
+            Avalonia.Threading.DispatcherTimer.RunOnce(() => { if (emu.Running && menu == null) Hint(en, ar); }, TimeSpan.FromSeconds(7));
         }
         catch (Exception x) { Ui.Log("menu hint: " + x.Message); }
+    }
+
+    /// (a game with no save states, or one online: the hint does not name them. Menu.cs MenuHintText does the same)
+    void Hint(string en, string ar)
+    {
+        if (emu.NotHere("Save") != null) { en = en.Replace("save, load, ", ""); ar = ar.Replace("حفظ، تحميل، ", ""); }
+        Pickers.Notice(en, ar, 9000);
     }
 
     bool weClosed;   // closed from here (the menu, Select + Start, play time over), not by itself
@@ -463,7 +492,7 @@ public class GameSession
         try
         {
             double up = (DateTime.Now - emu.Began).TotalSeconds; int code = emu.ExitCode;
-            if (weClosed || Net != null || !(up < 3 || up < 15 && code != 0)) { File.Delete(FailFile); return; }
+            if (weClosed || Net is not (null or PspNetRoom) || !(up < 3 || up < 15 && code != 0)) { File.Delete(FailFile); return; }
             File.WriteAllText(FailFile, emu.Name switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "rpcs3" => "RPCS3", "ppsspp" => "PPSSPP", "retroarch" => "RetroArch", "melonds" => "melonDS", "xemu" => "xemu", "vita3k" => "Vita3K", var n => char.ToUpperInvariant(n[0]) + n[1..] }); Ui.Log($"the emulator closed by itself after {up:0.0} s (code {code})");
         }
         catch (Exception x) { Ui.Log("last fail: " + x.Message); }

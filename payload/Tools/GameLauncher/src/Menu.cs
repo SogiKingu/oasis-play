@@ -288,7 +288,14 @@ namespace GameLauncher
             return base.ProcessCmdKey(ref msg, k);
         }
         int RowAt(Point p) { foreach (var r in rowAt) if (r.Value.Contains(p) && r.Key < Rows.Count && Rows[r.Key].On) return r.Key; return -1; }
-        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); int i = RowAt(e.Location); if (i >= 0 && i != Sel) { Sel = i; Refresh(); } }
+        // (Windows also says "moved" when something comes up under a pointer that rests: only a real move points at a row, or the
+        // question before closing goes to "Close the game" by itself)
+        Point mouseWas = new Point(int.MinValue, 0);
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e); var p = Cursor.Position; bool first = mouseWas.X == int.MinValue, same = p == mouseWas; mouseWas = p; if (first || same) return;
+            int i = RowAt(e.Location); if (i >= 0 && i != Sel) { Sel = i; Refresh(); }
+        }
         protected override void OnMouseClick(MouseEventArgs e) { base.OnMouseClick(e); int i = RowAt(e.Location); if (i >= 0) { Sel = i; Typed = 0; } }
         /// the next key or click as a controller button, or -1
         public int TakeTyped() { int b = Typed; Typed = -1; return b; }
@@ -571,7 +578,13 @@ namespace GameLauncher
             });
             t.IsBackground = true; t.SetApartmentState(ApartmentState.STA); t.Start();
         }
+        /// (a game with no save states, or one online: the hint does not name them. The Linux launcher does the same)
         public static void MenuHintText(MenuSpec m, out string en, out string ar)
+        {
+            MenuHintWords(m, out en, out ar);
+            if (m != null && m.Save == "") { en = en.Replace("save, load, ", ""); ar = ar.Replace("حفظ، تحميل، ", ""); }
+        }
+        static void MenuHintWords(MenuSpec m, out string en, out string ar)
         {
             // no controller: the keyboard's shortcut (Pads.MenuKey)
             if (Pads.LeaderPad() == null) { en = "Press Ctrl+Shift+M for the menu: save, load, settings, close"; ar = "اضغط Ctrl+Shift+M عشان تفتح القائمة: حفظ، تحميل، إعدادات، خروج"; return; }
@@ -671,6 +684,7 @@ namespace GameLauncher
             for (; SlotAt > Slot; SlotAt--) Keys2.Tap(m.SlotPrev);
         }
         public static bool Wireless;         // the same for a Switch, 3DS or PSP game, where the players find each other inside the game (RoomPlay.Beside)
+        public static bool Online;           // a PSP game online with people (PspNet.cs): the same
         public static bool GoesOn;           // the game runs on under the menu (Nintendo 64 with a friend, each on their own PC): it is not said to be paused
         public static int RaPtr;              // RetroArch's selected cheat (moves with CHEAT_INDEX_PLUS)
         public static string LogFile;         // launcher log (set by Launch.ps1)

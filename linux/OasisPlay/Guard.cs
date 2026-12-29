@@ -434,13 +434,12 @@ public static class Guard
                 }
             }
             var sys = Path.Combine(mine, "SYSTEM");
-            Edit(Path.Combine(sys, "ppsspp.ini"), true, t => Ini(t, ("General", "FirstRun", "False"), ("General", "CheckForNewVersion", "False"), ("General", "PauseOnLostFocus", "False"), ("Graphics", "FullScreen", "True"),
+            Edit(Path.Combine(sys, "ppsspp.ini"), true, t => Ini(t, ("General", "FirstRun", "False"), ("General", "CheckForNewVersion", "False"), ("General", "PauseOnLostFocus", "False"), ("General", "AskForExitConfirmationAfterSeconds", "0"), ("Graphics", "FullScreen", "True"),
                 ("Graphics", "InternalResolution", new Dictionary<string, string> { ["high"] = "8", ["desktop"] = "6", ["handheld"] = "3" }[PQ("PPSSPP")]), ("Graphics", "iShowStatusFlags", fpsOn ? "2" : "0"), ("Graphics", "ReplaceTextures", "True")), "[General]\n");
-            const string ppDefault = "[ControlMapping]\nUp = 1-19,20-19,10-19\nDown = 1-20,20-20,10-20\nLeft = 1-21,20-21,10-21\nRight = 1-22,20-22,10-22\nCircle = 1-52,20-97,10-190\nCross = 1-54,20-96,10-189\nSquare = 1-29,20-99,10-191\nTriangle = 1-47,20-100,10-188\nStart = 1-62,20-108,10-197\nSelect = 1-50,20-109,10-196\nL = 1-45,20-102,10-194\nR = 1-51,20-103,10-195\nAn.Up = 1-37,20-4002,10-4003\nAn.Down = 1-39,20-4003,10-4002\nAn.Left = 1-38,20-4001,10-4001\nAn.Right = 1-40,20-4000,10-4000\nAnalog limiter = 1-60\nRapidFire = 1-59\nFast-forward = 1-61,20-4036,20-4044\nPause = 1-111,20-4034,20-3,20-4046,10-109,10-104,10-4034\nPause (no menu) = 1-138\nSpeedToggle = 1-68,20-107\nAnalog speed = 10-4036\nRewind = 1-67\nToggle Debugger = 1-142\n";
             var pc = Path.Combine(sys, "controls.ini"); if (File.Exists(pc) && !Regex.IsMatch(File.ReadAllText(pc), @"(?m)^Cross = ")) File.Delete(pc);   // (one with only our lines: the controller would have no buttons)
             // keyboard codes are Android's: F2 132, F4 134, F6 136, F7 137, F8 138, F9 139, F10 140, Tab 61, H 36 (1- = keyboard)
             Edit(pc, true, t => Ini(t, ("ControlMapping", "Save State", "1-132"), ("ControlMapping", "Load State", "1-134"), ("ControlMapping", "Next Slot", "1-137"), ("ControlMapping", "Previous Slot", "1-136"),
-                ("ControlMapping", "SpeedToggle", "1-61,20-107"), ("ControlMapping", "Fast-forward", "20-4036,20-4044"), ("ControlMapping", "Pause (no menu)", "1-140"), ("ControlMapping", "Reset", "1-36"), ("ControlMapping", "Screenshot", "1-138"), ("ControlMapping", "Mute toggle", "1-139")), ppDefault);
+                ("ControlMapping", "SpeedToggle", "1-61,20-107"), ("ControlMapping", "Fast-forward", "20-4036,20-4044"), ("ControlMapping", "Pause (no menu)", "1-140"), ("ControlMapping", "Reset", "1-36"), ("ControlMapping", "Screenshot", "1-138"), ("ControlMapping", "Mute toggle", "1-139")), PspNet.Buttons + PspNet.More);
         }
         // melonDS (DS): its saves in RetroArch's DS folder (the core writes <game>.srm, melonDS <game>.sav: the launcher copies the newer over the other)
         if (Have("melonDS"))

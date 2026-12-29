@@ -422,6 +422,13 @@ public class Gopher64 : KeysEmulator
     }
     public override void Finish() => Room.Done(Rom);
 }
+/// a PSP game's own online, with people anywhere (PspNet.cs): PPSSPP itself
+public class PspNetEmu : Gopher64
+{
+    public PspNetEmu() { ShotKey = "f8"; MuteKey = "f9"; Hints.Remove("Mute"); }
+    protected override string Exe => OnlineKit.PpssppExe;
+    public override string? NotHere(string id) => base.NotHere(id) is { } n ? n.StartsWith("Not while you play with") ? "Not while you play online|مو متوفر وأنت تلعب أونلاين" : n : null;
+}
 /// the same for a 3DS game (ThreeDsPlay.cs): Azahar itself
 public class AzaharOwn : Gopher64
 {

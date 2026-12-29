@@ -177,6 +177,7 @@ public sealed class WinGame
         // Nintendo 64 with a friend, each on their own PC (N64Play.cs says how it is started): its window covers the screen as Cemu's
         ["gopher64"] = new(@"Tools\online\gopher64\gopher64.exe", g => new() { g.Rom }, Borderless: true),
         // 3DS with a friend, the same (ThreeDsPlay.cs)
+        ["pspnet"] = new(@"Tools\online\ppsspp\PPSSPPWindows64.exe", g => new() { "--fullscreen", g.Rom }),
         ["azahar"] = new(@"Tools\online\azahar\azahar-windows-msvc-2127.1.1\azahar.exe", g => new() { "-f", g.Rom }),
     };
     // Select+R1 save, Select+L1 load, Select+R2 fast forward: each emulator's keys (the watcher presses them)
@@ -390,6 +391,23 @@ public sealed class WinGame
                 int c = await Ask("version", 0, done => Pickers.PickVersion(v, done));
                 if (c < 0) { Log("version picker: back"); return false; }
                 if (c > 0) { Rom = v[c].file; arabic = Regex.IsMatch(Path.GetFileNameWithoutExtension(Rom), " - (AR|Mod)$", I); Log("other version: " + Rom); }
+            }
+        }
+
+        // ---------- a PSP game that has online again: the usual way, or online with people (PspNet.cs)
+        if (!resumed && Friend == null && await Task.Run(() => PspNet.Offers(Emu, Core, Rom)))
+        {
+            int c = await Ask("pspnet", 0, done => Pickers.PickVersion(PspNet.Ways, done, PspNet.AskEn, PspNet.AskAr));
+            if (c < 0) { Log("psp online: back"); return false; }
+            if (c == 1)
+            {
+                Action? note = null; void Tell(string en, string ar) => Dispatcher.UIThread.Post(() => { note?.Invoke(); note = en == "" || DryRun ? null : Pickers.Busy(en, ar, () => NewConsoles.Stop = true); });
+                if (!DryRun && !await Task.Run(() => PspNet.Fetch(Tell)))
+                {
+                    if (!NewConsoles.Stop) await Ask("console", 0, done => Pickers.Ask("The program did not download", "ما اكتمل تنزيل البرنامج", "Check the internet and try again. You can play normally meanwhile.", "تأكد من الإنترنت وجرّب مرة ثانية. وتقدر تلعب عادي الحين.", new[] { ("Back to the games", "ارجع للألعاب", "", "") }, done));
+                    return false;
+                }
+                Friend = PspNet.Want(); room = Room; Emu = "pspnet"; Core = ""; E = Emus[Emu]; Log("online with people: PPSSPP");
             }
         }
 
@@ -1169,8 +1187,8 @@ public sealed class WinGame
                     break;
                 }
                 if (Emu == "xenia" && !DryRun) NewConsoles.XeniaQuiet();
-                if (Emu == "retroarch" && !DryRun) DcNet.Set(Core, Rom);
             }
+            if (Emu == "retroarch" && !DryRun) DcNet.Set(Core, Rom);
             var args0 = E.Args(this);
             var before = extra.Concat(netArgs).ToList();
             if (before.Count > 0) { int k = args0.IndexOf("--"); args0 = k <= 0 ? before.Concat(args0).ToList() : args0.Take(k).Concat(before).Concat(args0.Skip(k)).ToList(); }
@@ -1202,7 +1220,7 @@ public sealed class WinGame
             w = await Watch(proc!, homeMenu, until, manual, dsv, result is not (2 or 3 or 4));
             result = w.Result;
             Log(result switch { 1 => "Closed by the player", 2 => "Restart for cheats (keep spot)", 3 => "Restart for cheats", 4 => "New controller: choose players", 5 => "Play time over", 6 => "Switch player", _ => $"Exited (code {w.ExitCode})" });
-            exeShown = exe; FailedFast = room == null && result == 0 && (w.ExitCode != 0 && (DateTime.Now - ranAt).TotalSeconds < 15 || (DateTime.Now - ranAt).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
+            exeShown = exe; FailedFast = room is null or PspNetRoom && result == 0 && (w.ExitCode != 0 && (DateTime.Now - ranAt).TotalSeconds < 15 || (DateTime.Now - ranAt).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
             // RetroArch gone at once on Vulkan (a PC whose Vulkan does not work): this PC keeps Direct3D 11 from now on, and the game starts
             // again on it right away, once (RaVideo.cs; the settings guard reads the same mark, so update and repair leave it)
             if (FailedFast && Emu == "retroarch" && Core != "azahar" && !videoRetried && !DryRun && RaVideo.Driver(root) == "vulkan")
@@ -1248,7 +1266,7 @@ public sealed class WinGame
         Script(Path.Combine(root, @"Tools\save-backup.ps1"), "-Since", playStart.ToString("s"));
         LearnId(proc, playStart);
         // a dated copy of the saves this game changed (Settings > Saves > "Restore a save")
-        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu is "gopher64" or "azahar" ? "retroarch" : Emu);
+        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu is "gopher64" or "azahar" or "pspnet" ? "retroarch" : Emu);
         if (result == 4)
         {
             // the same game again: all the controllers found, "Who's playing?", the emulator set up for them

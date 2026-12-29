@@ -252,13 +252,20 @@ public static class GameScan
         try { if (File.Exists(PlayedFile)) foreach (var (k, x) in JsonNode.Parse(File.ReadAllText(PlayedFile))!.AsObject()) if ((string?)x?["emu"] == emu && (string?)x["id"] is { Length: > 0 } id && Full(k).Equals(f, how)) return id; } catch { }
         if (emu == "dolphin") return DiscId(rom.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) ? FirstOfM3u(rom) ?? rom : rom);
         if (emu == "ppsspp" || emu == "retroarch" && core == "ppsspp")
-            return IsoFile(rom, "UMD_DATA.BIN") is { } u && Regex.Match(Encoding.ASCII.GetString(u, 0, Math.Min(32, u.Length)), @"^([A-Z]{4}-\d{5})") is { Success: true } m ? m.Groups[1].Value : null;
+            return PspId(rom) is { } u ? u[..4] + "-" + u[4..] : null;
         return null;
     }
-    /// a PSP game's number from the file itself ("ULUS10509"): a disc (.iso), a packed one (.cso), a download (.pbp)
+    /// a PSP game's number from the file itself ("ULUS10509"): a disc (.iso), a packed one (.cso, .chd), a download (.pbp)
     internal static string? PspId(string file)
     {
         static string? No(string? s) => s != null && Regex.Match(s, @"^([A-Z]{4})-?(\d{5})") is { Success: true } m ? m.Groups[1].Value + m.Groups[2].Value : null;
+        // UMD_DATA.BIN is found through the root folder, as in IsoFile
+        static string? Umd(Func<int, byte[]> sector)
+        {
+            var r = sector(BitConverter.ToInt32(sector(16), 158));
+            for (int i = 0; i < 2048 - 33 && r[i] != 0; i += r[i]) if (Encoding.ASCII.GetString(r, i + 33, Math.Min(r[i + 32], 2048 - i - 33)).Split(';')[0].Equals("UMD_DATA.BIN", StringComparison.OrdinalIgnoreCase)) return No(Encoding.ASCII.GetString(sector(BitConverter.ToInt32(r, i + 2)), 0, 32));
+            return null;
+        }
         try
         {
             switch (Path.GetExtension(file).ToLowerInvariant())
@@ -269,7 +276,8 @@ public static class GameScan
                     using var f = File.OpenRead(file); var h = new byte[40]; f.ReadExactly(h); if (Encoding.ASCII.GetString(h, 1, 3) != "PBP") return null;
                     int at = BitConverter.ToInt32(h, 8), n = BitConverter.ToInt32(h, 12) - at; if (n is <= 0 or > 1 << 16) return null; var b = new byte[n]; f.Position = at; f.ReadExactly(b); return No(SfoBytes(b).GetValueOrDefault("DISC_ID"));
                 }
-                case ".cso":   // blocks of the disc, each packed or as it is, their places in a table. UMD_DATA.BIN is found through the root folder, as in IsoFile
+                case ".chd": { using var c = new Chd(file); return Umd(c.Sector); }
+                case ".cso":   // blocks of the disc, each packed or as it is, their places in a table
                 {
                     using var f = File.OpenRead(file); var h = new byte[24]; f.ReadExactly(h); if (Encoding.ASCII.GetString(h, 0, 4) != "CISO") return null;
                     int size = BitConverter.ToInt32(h, 16), shift = h[21]; if (size is < 2048 or > 1 << 20) return null;
@@ -279,9 +287,7 @@ public static class GameScan
                         var o = new byte[size]; f.Position = (long)(a & 0x7FFFFFFF) << shift; if (a >> 31 == 1) f.ReadExactly(o); else using (var d = new System.IO.Compression.DeflateStream(f, System.IO.Compression.CompressionMode.Decompress, true)) d.ReadAtLeast(o, size, false);
                         return o.AsSpan((int)(pos % size), 2048).ToArray();
                     }
-                    var v = Sector(16); int lba = BitConverter.ToInt32(v, 158); var r = Sector(lba);
-                    for (int i = 0; i < 2048 - 33 && r[i] != 0; i += r[i]) if (Encoding.ASCII.GetString(r, i + 33, Math.Min(r[i + 32], 2048 - i - 33)).Split(';')[0].Equals("UMD_DATA.BIN", StringComparison.OrdinalIgnoreCase)) return No(Encoding.ASCII.GetString(Sector(BitConverter.ToInt32(r, i + 2)), 0, 32));
-                    return null;
+                    return Umd(Sector);
                 }
             }
         }
@@ -477,7 +483,7 @@ public static class GameScan
             case "retroarch":
             {
                 GameScan.RaCoreDir.TryGetValue(g.core, out var c); g.id = b; var d = EmuDirs.Ra;
-                if (g.core == "ppsspp" && fx == ".iso" && IsoFile(f, "UMD_DATA.BIN") is { } u) { var mm = Regex.Match(Encoding.ASCII.GetString(u, 0, Math.Min(32, u.Length)), @"^([A-Z]{4}-\d{5})"); if (mm.Success) g.id = mm.Groups[1].Value; }
+                if (g.core == "ppsspp" && PspId(f) is { } u) g.id = u[..4] + "-" + u[4..];
                 if (c != null)
                 {
                     g.saves = Files(Path.Combine(d, "saves", c), b + ".*").ToList();
