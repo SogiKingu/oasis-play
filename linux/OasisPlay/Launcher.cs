@@ -47,7 +47,7 @@ public class GameSession
         }
         catch (Exception x) { Ui.Log("game emulator: " + x.Message); }
         if (emu is "retroarch" or "dolphin" or "lichii" or "xemu" or "duckstation") want = FriendTalk.Want(); var room = want?.Room;   // (room: each on their own PC, RoomPlay.cs)
-        if (room is PsxRoom px && PsxRoom.Takes(emu, core)) { px.Was = emu; emu = "retroarch"; core = PsxRoom.CoreFile; Ui.Log($"with a friend, each on their own PC: RetroArch (alone: {px.Was})"); }
+        if (room is StepRoom px && px.Fits(emu, core)) { px.Was = emu; emu = "retroarch"; core = px.CoreFile; Ui.Log($"with a friend, each on their own PC: RetroArch (alone: {px.Was})"); }
         if (emu == "retroarch" && want != null && room == null) core = FriendPlay.CoreFor(core, this.rom, Path.Combine(Setup.EmuDirs.Ra, "cores"));   // (a core both systems can play with)
         emuName = emu; this.core = core; this.emu = Emulator.For(emu, core, this.rom);
         if (room is DolphinRoom && this.emu is Dolphin d) { d.Room = room; d.Nick = want!.Me; }
@@ -174,7 +174,7 @@ public class GameSession
     void Versions()
     {
         // "which version?" when a translated / modded copy sits next to the game, then "who's playing?" with 2 or more pads (like Windows)
-        if (Net is PsxRoom) { Players(); return; }   // (the core has a free system file of its own: nothing can be missing)
+        if (Net is StepRoom) { Players(); return; }   // (PlayStation: the core has a free system file of its own. The others: looked at before the friend was asked in)
         if (Net != null) { Missing(Players); return; }   // (with a friend: the game they were invited to, on both PCs)
         var versions = Pickers.Versions(rom);
         if (versions.Count > 1) Pickers.PickVersion(versions, i =>
@@ -332,7 +332,7 @@ public class GameSession
     void Continue()
     {
         want ??= FriendTalk.Want(); FriendTalk.Listen(() => { if (!emu.Running) return false; Ui.Log("the friend is gone: closing the game"); menu?.Close(); Shut(); return true; }); if (want != null) { resumeNow = false; Online(); return; }   // (the host's game is the one both play)
-        if (PsxRoom.Takes(emuName, core)) PsxSave.Back();
+        StepRoom.AllBack();
         if (emuName == "retroarch" && core == "mupen64plus_next") N64Save.Back();   // (a game with a friend that was cut off: its save)
         string? spot = null; try { spot = Spot(); } catch (Exception x) { Ui.Log("resume: " + x.Message); }
         if (spot == null) { Online(); return; }
@@ -413,8 +413,8 @@ public class GameSession
     bool waited;
     void Going()
     {
-        // (a PlayStation 1 game with a friend: until the host's side is up)
-        if (Net is PsxRoom ps && !waited) { waited = true; System.Threading.Tasks.Task.Run(ps.Wait).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(Going)); return; }
+        // (a game in step with a friend's: until the host's side is up)
+        if (Net is StepRoom ps && !waited) { waited = true; System.Threading.Tasks.Task.Run(ps.Wait).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(Going)); return; }
         // this game's cheats (Setup/Cheats.cs lists); why there are none, like the Windows menu says
         try { cheats = Setup.Cheats.For(emuName, rom); if (cheats != null) cheatVals = Setup.Cheats.Values(cheats); } catch (Exception x) { Ui.Log("cheats: " + x.Message); }
         Ui.Log($"cheats: {cheats?.items.Count ?? 0} ({cheats?.mode})");
@@ -613,7 +613,7 @@ public class GameSession
         bool wasPaused = emu.Pause();
         Ui.Log("menu opened" + (wasPaused ? " (already paused)" : ""));
         later.Clear();
-        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline, manual); menu.EndsForAll = Net is DolphinRoom or N64Room or PsxRoom;
+        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline, manual); menu.EndsForAll = Net is DolphinRoom or N64Room or StepRoom;
         menu.Closed += (_, _) =>
         {
             var m = menu!; var c = m.Chosen; menu = null; selPrev = selDirty = true;   // (a Select that closed the menu: its release does not open it again)
