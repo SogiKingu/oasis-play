@@ -50,11 +50,14 @@ public sealed class DsLine : IDisposable
     NetworkStream? host; (NetworkStream s, byte[] first)? friend; bool told; volatile bool closed; long since, moved;
     /// both RetroArchs talk to each other, and have for this long
     public double Seconds => Interlocked.Read(ref since) is > 0 and var t ? Stopwatch.GetElapsedTime(t).TotalSeconds : 0;
-    /// the host's RetroArch is up and waits for the friend's; how much has gone through, bytes
-    public bool Ready { get { lock (gate) return host != null; } }
+    /// the host's RetroArch runs its game and waits for the friend's (only with asks: it answers the relay's ping from the game's own loop, so the third answer, a second in, says
+    /// that it is past its start, which took 20 s once, the first time after the PC was turned on); the two have met; how much has gone through, bytes
+    public bool Ready => Volatile.Read(ref answers) >= 3;
+    public bool Met { get; private set; }
+    readonly bool asks; int answers;
     public long Moved => Interlocked.Read(ref moved);
     static void Log(string m) => Ui.Log("ds line: " + m);
-    public DsLine(int port = Door) { door = new(IPAddress.Loopback, port); door.Start(); new Thread(Doors) { IsBackground = true, Name = "ds line" }.Start(); }
+    public DsLine(int port = Door, bool asks = false) { this.asks = asks; door = new(IPAddress.Loopback, port); door.Start(); new Thread(Doors) { IsBackground = true, Name = "ds line" }.Start(); }
     void Doors()
     {
         while (!closed)
@@ -71,12 +74,12 @@ public sealed class DsLine : IDisposable
         var first = Take(s, 4); switch (Encoding.ASCII.GetString(first))
         {
             case "RATS":
-                Take(s, 12); s.Write(Word("RATS", id)); lock (gate) { host = s; told = false; Bring(); }
-                try { while (true) { var w = Take(s, 4); if (Encoding.ASCII.GetString(w) != "RATA") continue; var who = Take(s, 12); var at = new byte[16]; at[10] = at[11] = 255; at[12] = 127; at[15] = 1; s.Write(Word("RATA", who.Concat(at).ToArray())); } }
-                finally { lock (gate) if (host == s) host = null; }
+                Take(s, 12); s.Write(Word("RATS", id)); answers = 0; if (asks) s.Write(Word("RATP", Array.Empty<byte>())); lock (gate) { host = s; told = false; Bring(); }
+                try { while (true) { var w = Encoding.ASCII.GetString(Take(s, 4)); if (w == "RATP" && Interlocked.Increment(ref answers) < 3) { Thread.Sleep(500); s.Write(Word("RATP", Array.Empty<byte>())); } if (w != "RATA") continue; var who = Take(s, 12); var at = new byte[16]; at[10] = at[11] = 255; at[12] = 127; at[15] = 1; s.Write(Word("RATA", who.Concat(at).ToArray())); } }
+                finally { answers = 0; lock (gate) if (host == s) host = null; }
             case "RATL":
                 Take(s, 12); (NetworkStream s, byte[] first)? f; lock (gate) { f = friend; friend = null; } if (f is not { } g) return;
-                Log("both are in"); s.Write(g.first); Interlocked.Exchange(ref since, Stopwatch.GetTimestamp());
+                Log("both are in"); Met = true; s.Write(g.first); Interlocked.Exchange(ref since, Stopwatch.GetTimestamp());
                 var back = new Thread(() => Pass(s, g.s)) { IsBackground = true, Name = "ds line" }; back.Start(); Pass(g.s, s); back.Join(); Interlocked.Exchange(ref since, 0); Log("over"); return;
             default:   // (the friend's: RetroArch's own first word)
                 lock (gate) { friend = (s, first); told = false; Bring(); }

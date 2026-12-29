@@ -101,18 +101,18 @@ public sealed class PsxPlay : RoomPlay
     protected override int Farthest => 5000;
     protected override FriendRoom Make()
     {
-        var r = new PsxRoom(host, host ? Door : Door + Shift, Frames(Least), Path.Combine(Folder, "psx.txt"), pad); PsxBios.Put(sys, bios, Path.Combine(r.Dir, "system")); if (host) line = new DsLine(Door); return r;
+        var r = new PsxRoom(host, host ? Door : Door + Shift, Frames(Least), Path.Combine(Folder, "psx.txt"), pad); PsxBios.Put(sys, bios, Path.Combine(r.Dir, "system")); if (host) line = new DsLine(Door, asks: true); return r;
     }
     protected override void Watch()
     {
-        var sw = Stopwatch.StartNew(); var cut = new Stopwatch(); int told = 0, ups = 0; bool met = false;
+        var sw = Stopwatch.StartNew(); var cut = new Stopwatch(); int told = 0, ups = 0;
         while (!over)
         {
             Thread.Sleep(250); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; Tell("bye", true); return; }
-            // the host's RetroArch is up: the friend's may start (PsxRoom.Wait)
-            if (!met && line is { Ready: true } && ups++ % 4 == 0) Tell("up"); if (up && !File.Exists(Room.Out + ".go")) File.WriteAllText(Room.Out + ".go", "");
+            // the host's game runs: the friend's may start (PsxRoom.Wait)
+            if (line is { Ready: true, Met: false } && ups++ % 4 == 0) Tell("up"); if (up && !File.Exists(Room.Out + ".go")) File.WriteAllText(Room.Out + ".go", "");
             // the two RetroArchs talked, and do not any more: each would play on alone, and nobody would know. (A game that was closed says so itself in a moment: ".gone", "bye")
-            if (line is { } l) { if (l.Seconds > 0) { met = true; cut.Reset(); } else if (met) { cut.Start(); if (cut.Elapsed.TotalSeconds > 8) { Log("the two are not in step any more"); Tell("cut", true); Ui_(() => End("quiet")); return; } } }
+            if (line is { } l) { if (l.Seconds > 0) cut.Reset(); else if (l.Met) { cut.Start(); if (cut.Elapsed.TotalSeconds > 8) { Log("the two are not in step any more"); Tell("cut", true); Ui_(() => End("quiet")); return; } } }
             // (as in DsPlay: the host's side sees that the two talk, and tells the friend's. The first thing the friend's gets is the memory card and the whole state: more than this)
             if (line is { Seconds: > 2.5, Moved: > 100 << 10 } && told++ % 8 == 0 && (told < 240 || !other)) { Tell("both"); both = true; }
             if (both && !started) { started = true; if (!host) Tell("here", true); Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open, {Least:0} ms, {Room.Buffer} frames"); Playing(); }
