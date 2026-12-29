@@ -395,7 +395,7 @@ public sealed class WinGame
         }
 
         // ---------- BIOS, firmware or keys the game's system needs and this PC does not have
-        if (!resumed && romListed != "")
+        if (!resumed && romListed != "" && Room is not PsxRoom)   // (a PlayStation 1 game with a friend brings its own: PsxBios)
             try
             {
                 var miss = await Task.Run(() => MissingFiles(romListed, root));

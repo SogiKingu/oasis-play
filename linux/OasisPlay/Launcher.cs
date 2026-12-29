@@ -189,6 +189,7 @@ public class GameSession
     void Missing(Action go)
     {
         List<System.Text.Json.Nodes.JsonNode> miss;
+        if (want?.Room is PsxRoom ps) { System.Threading.Tasks.Task.Run(ps.Wait).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(go)); return; }   // (it brings its own system file: PsxBios)
         try { miss = MissingFiles(rom); } catch (Exception x) { Ui.Log("missing files check: " + x.Message); go(); return; }
         if (miss.Count == 0) { go(); return; }
         string L(System.Text.Json.Nodes.JsonNode it, string k) => (string?)it[k] ?? (string?)it["label"] ?? "";

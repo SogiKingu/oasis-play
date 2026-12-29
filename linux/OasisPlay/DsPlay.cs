@@ -47,9 +47,12 @@ public sealed class DsLine : IDisposable
 {
     public const int Door = 50970;
     readonly TcpListener door; readonly List<TcpClient> all = new(); readonly object gate = new(); readonly byte[] id = RandomNumberGenerator.GetBytes(12);
-    NetworkStream? host; (NetworkStream s, byte[] first)? friend; bool told; volatile bool closed; long since;
+    NetworkStream? host; (NetworkStream s, byte[] first)? friend; bool told; volatile bool closed; long since, moved;
     /// both RetroArchs talk to each other, and have for this long
     public double Seconds => Interlocked.Read(ref since) is > 0 and var t ? Stopwatch.GetElapsedTime(t).TotalSeconds : 0;
+    /// the host's RetroArch is up and waits for the friend's; how much has gone through, bytes
+    public bool Ready { get { lock (gate) return host != null; } }
+    public long Moved => Interlocked.Read(ref moved);
     static void Log(string m) => Ui.Log("ds line: " + m);
     public DsLine(int port = Door) { door = new(IPAddress.Loopback, port); door.Start(); new Thread(Doors) { IsBackground = true, Name = "ds line" }.Start(); }
     void Doors()
@@ -83,9 +86,9 @@ public sealed class DsLine : IDisposable
     }
     /// (gate held)
     void Bring() { if (told || host == null || friend == null) return; told = true; try { host.Write(Word("RATL", id)); } catch (IOException) { } }
-    static void Pass(NetworkStream from, NetworkStream to)
+    void Pass(NetworkStream from, NetworkStream to)
     {
-        var b = new byte[16384]; try { for (int n; (n = from.Read(b, 0, b.Length)) > 0;) to.Write(b, 0, n); } catch (Exception e) when (e is IOException or ObjectDisposedException) { }
+        var b = new byte[16384]; try { for (int n; (n = from.Read(b, 0, b.Length)) > 0;) { to.Write(b, 0, n); Interlocked.Add(ref moved, n); } } catch (Exception e) when (e is IOException or ObjectDisposedException) { }
         try { from.Close(); } catch { } try { to.Close(); } catch { }
     }
     public void Dispose() { closed = true; try { door.Stop(); } catch { } lock (gate) foreach (var c in all) try { c.Dispose(); } catch { } }

@@ -55,6 +55,14 @@ public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string
         if (Host) l.AddRange(new[] { "netplay_use_mitm_server = \"true\"", "netplay_mitm_server = \"custom\"", $"netplay_custom_mitm_server = \"127.0.0.1|{Port}\"" });
         return l;
     }
+    /// the friend's RetroArch gives up when the two are not in step about eleven seconds after its own start, and then plays on alone. So it starts when the host's is up,
+    /// which can take longer (a slower PC, no controller yet). Seen 2026-12-29: Linux as the host, the other side gone 11.6 s after its start
+    public override void Wait()
+    {
+        if (Host) return; var sw = Stopwatch.StartNew(); while (!Stopped && !File.Exists(Out + ".go") && sw.Elapsed.TotalSeconds < 175) Thread.Sleep(100);
+        Log($"the host's side {(File.Exists(Out + ".go") ? "is up" : "never came up")}, {sw.Elapsed.TotalSeconds:0.0} s");
+    }
+    public override void Prepare(string rom, string pad, string res) => Wait();   // (Windows; Linux: Launcher.cs)
     public override void Done(string rom) { try { File.WriteAllText(Out + ".gone", ""); } catch (Exception e) { Log(e.Message); } PsxSave.Back(); }
 }
 
@@ -66,12 +74,12 @@ public sealed class PsxPlay : RoomPlay
     static readonly string[] Kinds = { ".chd", ".cue", ".m3u", ".pbp", ".bin", ".img", ".iso", ".ccd" };
     public static bool Can(string emu, string core, string sys, string file = "") => sys == "psx" && PsxRoom.Takes(emu, core) && (file == "" || Kinds.Contains(Path.GetExtension(file).ToLowerInvariant()));
 
-    string ver = "", print = "", serial = "", pad = "a", bios = ""; bool weak; DsLine? line; volatile bool both, other; List<PsxBios.One> sys = new();
+    string ver = "", print = "", serial = "", pad = "a", bios = ""; bool weak; DsLine? line; volatile bool both, other, up; List<PsxBios.One> sys = new();
     public PsxPlay(bool host, string rom) : base("ps1 online", host, rom) { }
     /// (a test with both sides on one PC: the friend's side opens another port)
     internal static int Shift;
     protected override FriendTunnel Tunnel() => new(host, host ? 0 : Shift, tcp: new[] { Door });
-    protected override void Said(Mate m, string w) { if (w == "both") both = true; else if (w == "here") other = true; }
+    protected override void Said(Mate m, string w) { if (w == "both") both = true; else if (w == "here") other = true; else if (w == "up") up = true; else if (w == "cut") Ui_(() => End("quiet")); }
     protected override void Look()
     {
         ver = PsxCore.Here ? PsxCore.Build : ""; if (ver == "") { Log("no RetroArch here"); return; }
@@ -97,12 +105,16 @@ public sealed class PsxPlay : RoomPlay
     }
     protected override void Watch()
     {
-        var sw = Stopwatch.StartNew(); int told = 0;
+        var sw = Stopwatch.StartNew(); var cut = new Stopwatch(); int told = 0, ups = 0; bool met = false;
         while (!over)
         {
             Thread.Sleep(250); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; Tell("bye", true); return; }
-            // (as in DsPlay: the host's side sees that the two talk, and tells the friend's)
-            if (line is { Seconds: > 2.5 } && told++ % 8 == 0 && (told < 240 || !other)) { Tell("both"); both = true; }
+            // the host's RetroArch is up: the friend's may start (PsxRoom.Wait)
+            if (!met && line is { Ready: true } && ups++ % 4 == 0) Tell("up"); if (up && !File.Exists(Room.Out + ".go")) File.WriteAllText(Room.Out + ".go", "");
+            // the two RetroArchs talked, and do not any more: each would play on alone, and nobody would know. (A game that was closed says so itself in a moment: ".gone", "bye")
+            if (line is { } l) { if (l.Seconds > 0) { met = true; cut.Reset(); } else if (met) { cut.Start(); if (cut.Elapsed.TotalSeconds > 8) { Log("the two are not in step any more"); Tell("cut", true); Ui_(() => End("quiet")); return; } } }
+            // (as in DsPlay: the host's side sees that the two talk, and tells the friend's. The first thing the friend's gets is the memory card and the whole state: more than this)
+            if (line is { Seconds: > 2.5, Moved: > 100 << 10 } && told++ % 8 == 0 && (told < 240 || !other)) { Tell("both"); both = true; }
             if (both && !started) { started = true; if (!host) Tell("here", true); Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open, {Least:0} ms, {Room.Buffer} frames"); Playing(); }
             if (!started && sw.Elapsed.TotalSeconds > 180) { Log("the game did not start in three minutes"); Ui_(() => End("program")); return; }
         }

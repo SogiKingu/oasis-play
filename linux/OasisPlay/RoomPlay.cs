@@ -33,6 +33,8 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
     protected static void Log(string m) => Ui.Log("room: " + m);
     public string Stop => Out + ".stop"; public string Up => Out + ".up";
     public bool Stopped => File.Exists(Stop);
+    /// the last thing before the emulator is started, on a thread of its own: until it may be (PsxRoom)
+    public virtual void Wait() { }
     /// the emulator is being started now (after the questions before a game, if there were any)
     public void Going() { began = DateTime.UtcNow; try { File.WriteAllText(Up, ""); } catch (Exception e) { Log(e.Message); } }
     DateTime began = DateTime.MaxValue;
@@ -129,7 +131,7 @@ public abstract class RoomPlay : FriendWay
     {
         try
         {
-            Room = Make() with { Here = Here }; foreach (var x in new[] { "", ".stop", ".up", ".pause", ".gone" }) File.Delete(Room.Out + x); Log($"room: {(host ? "host" : "friend")}, PC {Seat} of {Count}, {Here} here, {Room.Buffer} ahead");
+            Room = Make() with { Here = Here }; foreach (var x in new[] { "", ".stop", ".up", ".pause", ".gone", ".go" }) File.Delete(Room.Out + x); Log($"room: {(host ? "host" : "friend")}, PC {Seat} of {Count}, {Here} here, {Room.Buffer} ahead");
         }
         catch (Exception e) { Log(e.ToString()); End("program"); return; }
         if (host) SayGo(); To("on"); new Thread(() => { try { Watch(); } catch (Exception e) { Log(e.ToString()); Ui_(() => End("program")); } }) { IsBackground = true, Name = "friend room" }.Start();
