@@ -13,6 +13,7 @@
 - كل لاعب له حفظه في الأجهزة الجديدة
 - «العب مع صاحبك» وكل واحد من جهازه صار يشتغل مع الأركيد و Atari 2600 و TurboGrafx-CD، بدعوة أو برمز. ولو اللعبة ما تثبت على الجهازين، البرنامج ينبهكم وتلعبونها على شاشة واحد منكم
 - ألعاب PlayStation 1 تلعبونها كل واحد من جهازه، بدعوة من «العب مع صاحبك». والحفظ حفظ اللي دعا
+- ألعاب Dreamcast تلعبها مع صاحبك، كل واحد من جهازه، بدعوة. لملفات chd ولصاحب واحد، وأول مرة ينزل لها برنامج صغير. والحفظ حفظ اللي دعا
 - ألعاب Xbox الأصلي اللي فيها System Link تلعبونها كل واحد من جهازه، لين أربعة أجهزة، بدعوة
 - أونلاين PSP رجع في 36 لعبة، مثل Syphon Filter: Dark Mirror و FIFA و Need for Speed، تلعبها مع ناس من كل مكان. اختر اسمك من الإعدادات، صفحة الأونلاين، وبعدها لما تفتح اللعبة نسألك: عادي أو أونلاين؟
 - صغّر ألعابك، من الإعدادات، صفحة «الألعاب والمكتبة»: نفس اللعبة بحجم أقل، ونقارنها بالأصل كاملة قبل ما نحذف القديمة
@@ -53,6 +54,7 @@ For **Windows** and **Linux**.
 - Every player has their own saves on the new systems
 - "Play with a friend", each on their own PC, now works with Arcade, Atari 2600 and TurboGrafx-CD, by an invite or a code. If a game does not stay the same on both PCs, the program tells you, and you play it on one player's screen
 - PlayStation 1 games can be played each on their own PC, by an invite from "Play with a friend". The save is that of the one who invites
+- Dreamcast games can be played with a friend, each on their own PC, by invite. For .chd files and one friend; a small program for it downloads the first time. The save is that of the one who invites
 - Original Xbox games with System Link can be played each on their own PC, up to four PCs, by invite
 - PSP online is back for 36 games, such as Syphon Filter: Dark Mirror, FIFA and Need for Speed, with people anywhere. Pick your name in Settings, on the Online page; then opening one of these games asks: normally or online?
 - Make your games smaller, in Settings, "Games and library": the same game in less space, compared with the original from start to end before the old file goes

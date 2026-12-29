@@ -46,12 +46,13 @@ public class GameSession
             else if (alt != null) Ui.Log($"this game's emulator {alt} is not usable here: {emu}");
         }
         catch (Exception x) { Ui.Log("game emulator: " + x.Message); }
-        if (emu is "retroarch" or "dolphin" or "lichii" or "xemu" or "duckstation") want = FriendTalk.Want(); var room = want?.Room;   // (room: each on their own PC, RoomPlay.cs)
+        if (emu is "retroarch" or "dolphin" or "lichii" or "xemu" or "duckstation" or "flycast") want = FriendTalk.Want(); var room = want?.Room;   // (room: each on their own PC, RoomPlay.cs)
         if (room is PsxRoom px && PsxRoom.Takes(emu, core)) { px.Was = emu; emu = "retroarch"; core = PsxRoom.CoreFile; Ui.Log($"with a friend, each on their own PC: RetroArch (alone: {px.Was})"); }
         if (emu == "retroarch" && want != null && room == null) core = FriendPlay.CoreFor(core, this.rom, Path.Combine(Setup.EmuDirs.Ra, "cores"));   // (a core both systems can play with)
         emuName = emu; this.core = core; this.emu = Emulator.For(emu, core, this.rom);
         if (room is DolphinRoom && this.emu is Dolphin d) { d.Room = room; d.Nick = want!.Me; }
         else if (room is N64Room) this.emu = new Gopher64 { Name = room.Emu, Rom = this.rom, Room = room };
+        else if (room is FlycastRoom) this.emu = new FlycastNet { Name = room.Emu, Rom = this.rom, Room = room };
         else if (room is AzaharRoom) this.emu = new AzaharOwn { Name = room.Emu, Rom = this.rom, Room = room, Nick = want!.Me };
         else if (room is LichiiRoom && this.emu is Lichii l) { l.Room = room; l.Nick = want!.Me; }
         else if (room is XboxRoom && this.emu is NewConsole x) x.Room = room;
@@ -174,7 +175,7 @@ public class GameSession
     void Versions()
     {
         // "which version?" when a translated / modded copy sits next to the game, then "who's playing?" with 2 or more pads (like Windows)
-        if (Net is PsxRoom) { Players(); return; }   // (the core has a free system file of its own: nothing can be missing)
+        if (Net is PsxRoom or FlycastRoom) { Players(); return; }   // (the core has a free system file of its own, Flycast its built-in system: nothing can be missing)
         if (Net != null) { Missing(Players); return; }   // (with a friend: the game they were invited to, on both PCs)
         var versions = Pickers.Versions(rom);
         if (versions.Count > 1) Pickers.PickVersion(versions, i =>
@@ -333,6 +334,7 @@ public class GameSession
     {
         want ??= FriendTalk.Want(); FriendTalk.Listen(() => { if (!emu.Running) return false; Ui.Log("the friend is gone: closing the game"); menu?.Close(); Shut(); return true; }); if (want != null) { resumeNow = false; Online(); return; }   // (the host's game is the one both play)
         if (PsxRoom.Takes(emuName, core)) PsxSave.Back();
+        if (emuName == "flycast" || emuName == "retroarch" && core == "flycast") DcCard.Back();
         if (emuName == "retroarch" && core == "mupen64plus_next") N64Save.Back();   // (a game with a friend that was cut off: its save)
         string? spot = null; try { spot = Spot(); } catch (Exception x) { Ui.Log("resume: " + x.Message); }
         if (spot != null && Environment.GetEnvironmentVariable("OASIS_FROM_START") == "1") { Ui.Log("resume: from the beginning, chosen on the card"); Ps2Spot.Keep(spot); spot = null; }
@@ -415,8 +417,8 @@ public class GameSession
     bool waited;
     void Going()
     {
-        // (a PlayStation 1 game with a friend: until the host's side is up)
-        if (Net is PsxRoom ps && !waited) { waited = true; System.Threading.Tasks.Task.Run(ps.Wait).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(Going)); return; }
+        // (a PlayStation 1 game with a friend: until the host's side is up; Dreamcast: until the host's memory cards are here)
+        if (Net is PsxRoom or FlycastRoom && !waited) { waited = true; System.Threading.Tasks.Task.Run(Net!.Wait).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(Going)); return; }
         // this game's cheats (Setup/Cheats.cs lists); why there are none, like the Windows menu says
         try { cheats = Setup.Cheats.For(emuName, rom); if (cheats != null) cheatVals = Setup.Cheats.Values(cheats); } catch (Exception x) { Ui.Log("cheats: " + x.Message); }
         Ui.Log($"cheats: {cheats?.items.Count ?? 0} ({cheats?.mode})");
@@ -615,7 +617,7 @@ public class GameSession
         bool wasPaused = emu.Pause();
         Ui.Log("menu opened" + (wasPaused ? " (already paused)" : ""));
         later.Clear();
-        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline, manual); menu.EndsForAll = Net is DolphinRoom or N64Room or PsxRoom;
+        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline, manual); menu.EndsForAll = Net is DolphinRoom or N64Room or PsxRoom or FlycastRoom;
         menu.Closed += (_, _) =>
         {
             var m = menu!; var c = m.Chosen; menu = null; selPrev = selDirty = true;   // (a Select that closed the menu: its release does not open it again)
