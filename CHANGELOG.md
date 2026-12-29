@@ -12,6 +12,8 @@
 - أربعة أجهزة جديدة: Xbox و Xbox 360 و PS Vita و TurboGrafx-CD، واسمه في اليابان PC Engine CD. اخترها من الإعدادات، والمحاكيات تنزل لحالها. Xbox و PS Vita و TurboGrafx-CD يحتاجون ملفات النظام من جهازك، والبرنامج يقول لك وش الملف ووين تحطه
 - كل لاعب له حفظه في الأجهزة الجديدة
 - «العب مع صاحبك» وكل واحد من جهازه صار يشتغل مع الأركيد و Atari 2600 و TurboGrafx-CD، بدعوة أو برمز. ولو اللعبة ما تثبت على الجهازين، البرنامج ينبهكم وتلعبونها على شاشة واحد منكم
+- ألعاب PlayStation 1 تلعبونها كل واحد من جهازه، بدعوة من «العب مع صاحبك». والحفظ حفظ اللي دعا
+- ألعاب Xbox الأصلي اللي فيها System Link تلعبونها كل واحد من جهازه، لين أربعة أجهزة، بدعوة
 - أونلاين PSP رجع في 36 لعبة، مثل Syphon Filter: Dark Mirror و FIFA و Need for Speed، تلعبها مع ناس من كل مكان. اختر اسمك من الإعدادات، صفحة الأونلاين، وبعدها لما تفتح اللعبة نسألك: عادي أو أونلاين؟
 - الألعاب المترجمة، لكل الأجهزة: حط في اسم الملف ‎(T-En)‎ إذا مترجمة للإنجليزي أو ‎(T-Ar)‎ للعربي، والبرنامج يعرفها: يكتب جنبها إنها مترجمة، ويجيب غلاف اللعبة الأصلية ومعلوماتها. والشرح في الإعدادات، صفحة «الألعاب والمكتبة»
 
@@ -29,6 +31,8 @@
 - الماوس ما عاد يطلع معه الإطار البرتقالي حق يد التحكم: بس تظليل خفيف تحت المؤشر، والإطار يرجع أول ما تستخدم يد التحكم أو الكيبورد
 - لو حطيت ألعاب لجهاز ما اخترته، مثل Atari 2600 أو Arcade، البرنامج يقول لك إنه لقاها، وتضيفها بضغطة وحفظ. قبل كانت ما تطلع وبدون ما يقول السبب
 - ويندوز بس: إذا المحاكي انقفل من نفسه أول ما تفتح اللعبة، البرنامج يقول لك إنها ما اشتغلت. قبل كان أحياناً يرجعك للألعاب بدون ما يقول شي
+- ويندوز بس: سؤال «حفظت لعبتك؟» كان ممكن ينتقل لحاله إلى «اقفل اللعبة» إذا مؤشر الماوس واقف فوقه. الحين ما يتبع الماوس إلا لما تحركه
+- لو نسخة اللعبة عند صاحبك غير نسختك، ينقال لكم الاثنين بدل ما تنتظره
 
 </div>
 
@@ -40,6 +44,8 @@ For **Windows** and **Linux**.
 - Four new systems: Xbox, Xbox 360, PS Vita and TurboGrafx-CD, called PC Engine CD in Japan. Pick them in Settings and their emulators download by themselves. Xbox, PS Vita and TurboGrafx-CD need the system files from your own console, and the program says which file and where it goes
 - Every player has their own saves on the new systems
 - "Play with a friend", each on their own PC, now works with Arcade, Atari 2600 and TurboGrafx-CD, by an invite or a code. If a game does not stay the same on both PCs, the program tells you, and you play it on one player's screen
+- PlayStation 1 games can be played each on their own PC, by an invite from "Play with a friend". The save is that of the one who invites
+- Original Xbox games with System Link can be played each on their own PC, up to four PCs, by invite
 - PSP online is back for 36 games, such as Syphon Filter: Dark Mirror, FIFA and Need for Speed, with people anywhere. Pick your name in Settings, on the Online page; then opening one of these games asks: normally or online?
 - Translated games, on every system: put (T-En) in the file's name for a game translated to English, or (T-Ar) for Arabic, and the program knows it: it says the game is translated, and gets the original game's cover and information. It is explained in Settings, on the "Games and library" page
 
@@ -57,6 +63,8 @@ For **Windows** and **Linux**.
 - The mouse no longer brings the controller's orange frame: only a light mark under the pointer, and the frame is back as soon as you use the controller or the keyboard
 - Games put in the folder of a system you did not choose, such as Atari 2600 or Arcade: the program says it found them, and you add them with one click and Save. They did not show before, with no reason given
 - Windows only: when the emulator closes by itself as soon as a game opens, the program says the game did not start. Before, it sometimes went back to the games without saying anything
+- Windows only: the "Did you save?" question could move to "Close the game" by itself when the mouse pointer rested over it. Now it follows the mouse only when you move it
+- If your friend's copy of the game is a different one, you are both told instead of you waiting
 
 ## 0.33.0
 

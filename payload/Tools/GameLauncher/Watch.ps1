@@ -147,6 +147,7 @@ if ("$($plan.menuOnly)" -in 'home', 'sticks', 'startselect') { [GameLauncher.Pad
 if ($null -ne $plan.touchSelect) { $spec.TriggerSelectTap = [bool]$plan.touchSelect }
 if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت أكواد غش لهاللعبة' }
 $spec.MultiDisc = ($Rom -match '\.m3u$' -or ($Emu -ne 'retroarch' -and $Rom -match '\(Disc \d'))   # (RetroArch has a next disc only in a .m3u)
+if ("$($plan.noDisc)" -ne '') { $spec.Disc = ''; $spec.DiscSequence = $null; $spec.Hints['Disc'] = [string]$plan.noDisc }   # PlayStation with a friend: the host changes it for both
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
 if ([long]$plan.deadline -gt 0) { $spec.Deadline = [long]$plan.deadline; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
 if ($null -ne $plan.askClose) { $spec.AskClose = [bool]$plan.askClose }   # (the spot is not kept: "Close Game" asks first)
@@ -204,7 +205,8 @@ foreach ($id in $gsDefs.Keys) {
 if (-not $gsDefs.Count) { $spec.SettingsHint = $(if ($Emu -eq 'cemu') { 'Cemu: each game has its own graphics pack, set in the setup|Cemu: كل لعبة لها حزمة رسوميات خاصة، تنضبط من برنامج التثبيت' } else { 'No picture settings for this system|ما فيه إعدادات صورة لهالجهاز' }) }
 $gsIds = @($gsDefs.Keys)
 if ($plan.net) {
-  if ($Emu -in 'lichii', 'retroarch', 'azahar', 'xemu') { [GameLauncher.InGameMenu]::Wireless = $true }   # Switch, PSP, 3DS, Xbox: not paused either, and the players find each other in the game's own menu
+  if ($Emu -eq 'retroarch' -and $Core -eq 'mednafen_psx_hw') { [GameLauncher.InGameMenu]::GoesOn = $true }   # PlayStation: one game on both, as Nintendo 64
+  elseif ($Emu -in 'lichii', 'retroarch', 'azahar', 'xemu') { [GameLauncher.InGameMenu]::Wireless = $true }   # Switch, PSP, 3DS, Xbox: not paused either, and the players find each other in the game's own menu
   $spec.Net = [string]$plan.net; $spec.Save = $spec.Load = $spec.SlotNext = $spec.SlotPrev = $spec.FastForward = $spec.Restart = ''; $stateKeys = @(0, 0, 0)
   $spec.SettingsHint = $(if ($Emu -eq 'pspnet') { 'Not while you play online|مو متوفر وأنت تلعب أونلاين' } else { 'Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك' }); foreach ($k in 'Save', 'Load', 'Slot', 'Rewind', 'Fast', 'Restart', 'Cheats') { $spec.Hints[$k] = $spec.SettingsHint }
 }

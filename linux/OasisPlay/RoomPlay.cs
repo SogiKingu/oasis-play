@@ -1,5 +1,5 @@
 // A game with a friend that runs on both PCs at once by the emulator's own way of playing with others (GameCube, Wii: DolphinPlay.cs, Nintendo 64:
-// N64Play.cs), Windows and Linux the same. What is the same for all of them is here:
+// N64Play.cs, PlayStation 1: PsxPlay.cs), Windows and Linux the same. What is the same for all of them is here:
 //   The two PCs find each other as for a game over the screen (FriendTunnel): the emulator talks to this PC only (127.0.0.1), and the tunnel
 //   carries it to the friend's, encrypted. No router settings, and nothing of ours in the middle.
 //   Both need the same emulator and the same game: asked before anything opens, so the player reads why instead of an emulator's error.
@@ -9,7 +9,6 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json.Nodes;
-using Avalonia.Threading;
 
 namespace OasisPlay;
 
@@ -29,7 +28,7 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
     {
         var p = s.Split('|', 5); if (p.Length != 5 || !int.TryParse(p[2], out var port) || !int.TryParse(p[3], out var b)) return null;
         var w = p[1].Split(':'); p[1] = w[0]; int here = w.Length > 1 && int.TryParse(w[1], out var hn) ? Math.Clamp(hn, 1, 4) : 1;
-        var e = p[0].Split(':', 2); var m = e[^1].Split('@'); string M(int i) => i < m.Length ? m[i] : ""; int N(int i) => int.TryParse(M(i), out var n) ? n : 2; FriendRoom? r = e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], M(0), N(1), N(2)), "gopher64" => new N64Room(p[1] == "host", port, b, p[4], N(0), N(1)), "lichii" => new LichiiRoom(p[1] == "host", port, b, p[4], M(0), N(1)), "azahar" => new AzaharRoom(p[1] == "host", port, b, p[4], M(0), N(1)), "xemu" => new XboxRoom(p[1] == "host", port, b, p[4], N(0)), "retroarch" when e[^1] == "psp" => new AdhocRoom(p[1] == "host", port, b, p[4]), "retroarch" when e[^1] is "ds" or "ds2" => new DsRoom(p[1] == "host", port, b, p[4], e[^1] == "ds2"), _ => null }; return r == null ? null : r with { Here = here };
+        var e = p[0].Split(':', 2); var m = e[^1].Split('@'); string M(int i) => i < m.Length ? m[i] : ""; int N(int i) => int.TryParse(M(i), out var n) ? n : 2; FriendRoom? r = e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], M(0), N(1), N(2)), "gopher64" => new N64Room(p[1] == "host", port, b, p[4], N(0), N(1)), "lichii" => new LichiiRoom(p[1] == "host", port, b, p[4], M(0), N(1)), "azahar" => new AzaharRoom(p[1] == "host", port, b, p[4], M(0), N(1)), "xemu" => new XboxRoom(p[1] == "host", port, b, p[4], N(0)), "retroarch" when e[^1] == "psp" => new AdhocRoom(p[1] == "host", port, b, p[4]), "retroarch" when e[^1] is "ds" or "ds2" => new DsRoom(p[1] == "host", port, b, p[4], e[^1] == "ds2"), "retroarch" when M(0) == "psx" => new PsxRoom(p[1] == "host", port, b, p[4], M(1) == "d" ? "d" : "a"), _ => null }; return r == null ? null : r with { Here = here };
     }
     protected static void Log(string m) => Ui.Log("room: " + m);
     public string Stop => Out + ".stop"; public string Up => Out + ".up";
@@ -66,6 +65,8 @@ public static class OldSpot
     {
         try { var j = All(); j[key] = DateTime.UtcNow.ToString("o"); File.WriteAllText(At, j.ToJsonString()); Ui.Log("saved with a friend: the older spot is not offered"); } catch (Exception e) { Ui.Log("old spots: " + e.Message); }
     }
+    /// the same for a spot known by its time only (DuckStation on Windows: resume.json)
+    public static bool Since(string rom, string time) => (string?)All()[Key(rom)] is { } s && DateTime.TryParse(s, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) && DateTime.TryParse(time, null, System.Globalization.DateTimeStyles.RoundtripKind, out var at) && at.ToUniversalTime() < t;
     public static bool Is(string rom, string state) => (string?)All()[Key(rom)] is { } s && DateTime.TryParse(s, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) && File.GetLastWriteTimeUtc(state) < t;
 }
 
@@ -74,13 +75,13 @@ public abstract class RoomPlay : FriendWay
 {
     public static RoomPlay? Now;
     /// which game goes which way; null: this one does not go like this
-    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : PspPlay.Can(emu, core, sys, file) ? "psp" : ThreeDsPlay.Can(emu, core, sys, file) ? "azahar" : DsPlay.Can(emu, core, sys, file) ? "ds" : XboxPlay.Can(emu, sys, file) ? "xemu" : null;
+    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : PspPlay.Can(emu, core, sys, file) ? "psp" : ThreeDsPlay.Can(emu, core, sys, file) ? "azahar" : DsPlay.Can(emu, core, sys, file) ? "ds" : XboxPlay.Can(emu, sys, file) ? "xemu" : PsxPlay.Can(emu, core, sys, file) ? "psx" : null;
     /// two consoles side by side, each with its own save: the players find each other inside the game
     public static bool Beside(string? way) => way is "lichii" or "psp" or "azahar" or "ds" or "xemu";
     /// one who leaves ends it for everybody (the same as GoesOnAlone false, for the words before there is a game)
-    public static bool EndsForAll(string? way) => way is "dolphin" or "gopher64";
-    /// how many friends at once (DS: what two of them say to each other must be back within a few ms, more than two never is)
-    public static int Most(string way) => way == "ds" ? 1 : 3;
+    public static bool EndsForAll(string? way) => way is "dolphin" or "gopher64" or "psx";
+    /// how many friends at once (DS: what two of them say to each other must be back within a few ms, more than two never is; PlayStation: its two controllers)
+    public static int Most(string way) => way is "ds" or "psx" ? 1 : 3;
     /// two beside each other at one PC can play it so (N64: gopher64 takes one at a PC; PSP, 3DS, DS: one console, one player)
     public static bool Several(string way) => way is "dolphin" or "lichii" or "xemu";
     /// what the games of it mostly call that in their menus
@@ -88,7 +89,7 @@ public abstract class RoomPlay : FriendWay
     /// what that play is called on this console, in a sentence
     public static (string ar, string en) Local(string way) => way == "xemu" ? ("اللعب بين الأجهزة", "play between consoles") : ("اللعب المحلي اللاسلكي", "local wireless play");
     /// (the friends are added after it: FriendWay.Add)
-    public static RoomPlay Make(string way, bool host, string rom) => way == "gopher64" ? new N64Play(host, rom) : way == "lichii" ? new SwitchPlay(host, rom) : way == "psp" ? new PspPlay(host, rom) : way == "azahar" ? new ThreeDsPlay(host, rom) : way == "ds" ? new DsPlay(host, rom) : way == "xemu" ? new XboxPlay(host, rom) : new DolphinPlay(host, rom);
+    public static RoomPlay Make(string way, bool host, string rom) => way == "gopher64" ? new N64Play(host, rom) : way == "lichii" ? new SwitchPlay(host, rom) : way == "psp" ? new PspPlay(host, rom) : way == "azahar" ? new ThreeDsPlay(host, rom) : way == "ds" ? new DsPlay(host, rom) : way == "xemu" ? new XboxPlay(host, rom) : way == "psx" ? new PsxPlay(host, rom) : new DolphinPlay(host, rom);
 
     protected readonly string rom; protected volatile bool started; protected volatile string gone = "";
     public FriendRoom? Room { get; private set; }
@@ -119,11 +120,11 @@ public abstract class RoomPlay : FriendWay
     protected override void AllIn()
     {
         // (a few more answers first: the first one alone can be slow. The host looks for all)
-        if (Farthest > 0 && host) DispatcherTimer.RunOnce(() =>
+        if (Farthest > 0 && host) Task.Delay(2500).ContinueWith(_ => Ui_(() =>
         {
             if (over) return; if (Least <= Farthest) { Go(); return; }
             Log($"too far for this one: {Least:0} ms"); Tell("far", true); End("far");
-        }, TimeSpan.FromSeconds(2.5));
+        }));
         else Go();
     }
     void Go()

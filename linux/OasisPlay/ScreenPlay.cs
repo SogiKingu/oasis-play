@@ -192,7 +192,7 @@ public static class OnlineKit
     public static void Remove()
     {
         if (!one.Wait(0)) return;
-        try { N64Save.Back(); foreach (var p in Parts.Append(N64).Append(Azahar).Append(Ppsspp)) try { if (p == N64 && N64Save.Waiting) { Log("gopher64 stays: a save in it is not back yet"); continue; } if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
+        try { N64Save.Back(); PsxSave.Back(); foreach (var p in Parts.Append(N64).Append(Azahar).Append(Ppsspp)) try { if (p == N64 && N64Save.Waiting) { Log("gopher64 stays: a save in it is not back yet"); continue; } if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
         finally { one.Release(); }
     }
     /// Linux, KDE: the file that lets Sunshine take the screen (ScreenPlay.Sunshine)
