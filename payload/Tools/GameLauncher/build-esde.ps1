@@ -32,35 +32,35 @@ if ($IfChanged) { try { if ([IO.File]::ReadAllText($stampFile).Trim() -eq (Lists
 $launcher = '"%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe"'
 # name, fullname, folder, theme/platform, extensions, emu, core
 $systems = @(
-  @('psx', 'Sony PlayStation', 'PS1', 'psx', '.m3u .chd .cue .pbp', 'duckstation', ''),
-  @('ps2', 'Sony PlayStation 2', 'PS2', 'ps2', '.iso .chd .cso .gz .m3u', 'pcsx2', ''),
+  @('psx', 'Sony PlayStation', 'PS1', 'psx', '.m3u .chd .cue .pbp .ccd .mds .ecm .bin .img .iso', 'duckstation', ''),
+  @('ps2', 'Sony PlayStation 2', 'PS2', 'ps2', '.iso .chd .cso .zso .gz .m3u .bin .img .mdf', 'pcsx2', ''),
   @('ps3', 'Sony PlayStation 3', 'PS3', 'ps3', '.game .iso', 'rpcs3', ''),
   @('psp', 'Sony PlayStation Portable', 'PSP', 'psp', '.iso .cso .chd .pbp', 'retroarch', 'ppsspp'),
   @('switch', 'Nintendo Switch', 'Switch', 'switch', '.nsp .xci .nsz', 'lichii', ''),
   @('switch2', 'Nintendo Switch 2', 'Switch 2', 'switch2', '.nup .nx .nsp .xci', 'lichii', ''),
   @('wiiu', 'Nintendo Wii U', 'Wii U', 'wiiu', '.game .wua .wud .wux', 'cemu', ''),
-  @('wii', 'Nintendo Wii', 'Wii', 'wii', '.iso .rvz .wbfs .ciso .gcz .wad', 'dolphin', ''),
-  @('gc', 'Nintendo GameCube', 'GameCube', 'gc', '.m3u .iso .rvz .gcm .ciso .gcz', 'dolphin', ''),
+  @('wii', 'Nintendo Wii', 'Wii', 'wii', '.iso .rvz .wbfs .ciso .gcz .wia .wad', 'dolphin', ''),
+  @('gc', 'Nintendo GameCube', 'GameCube', 'gc', '.m3u .iso .rvz .gcm .ciso .gcz .wia .tgc', 'dolphin', ''),
   @('n64', 'Nintendo 64', 'N64', 'n64', '.z64 .n64 .v64', 'retroarch', 'mupen64plus_next'),
   @('n3ds', 'Nintendo 3DS', '3DS', 'n3ds', '.3ds .cci .cxi .3dsx .zcci .zcxi .z3dsx', 'retroarch', 'azahar'),
   @('nds', 'Nintendo DS', 'DS', 'nds', '.nds', 'retroarch', 'melondsds'),
   @('snes', 'Super Nintendo', 'SNES', 'snes', '.smc .sfc .fig .swc', 'retroarch', 'snes9x'),
-  @('nes', 'Nintendo Entertainment System', 'NES', 'nes', '.nes .fds', 'retroarch', 'mesen'),
-  @('dreamcast', 'Sega Dreamcast', 'Dreamcast', 'dreamcast', '.cdi .gdi .chd', 'retroarch', 'flycast'),
-  @('saturn', 'Sega Saturn', 'Saturn', 'saturn', '.chd .cue', 'retroarch', 'mednafen_saturn'),
+  @('nes', 'Nintendo Entertainment System', 'NES', 'nes', '.nes .fds .unf .unif', 'retroarch', 'mesen'),
+  @('dreamcast', 'Sega Dreamcast', 'Dreamcast', 'dreamcast', '.m3u .cdi .gdi .chd .cue', 'retroarch', 'flycast'),
+  @('saturn', 'Sega Saturn', 'Saturn', 'saturn', '.m3u .chd .cue .ccd', 'retroarch', 'mednafen_saturn'),
   @('genesis', 'Sega Genesis', 'Genesis', 'genesis', '.md .gen .smd .bin', 'retroarch', 'genesis_plus_gx'),
-  @('segacd', 'Sega CD', 'Sega CD', 'segacd', '.cue .chd .iso', 'retroarch', 'genesis_plus_gx'),
-  @('sega32x', 'Sega 32X', 'Sega 32X', 'sega32x', '.32x', 'retroarch', 'picodrive'),
+  @('segacd', 'Sega CD', 'Sega CD', 'segacd', '.m3u .cue .chd .iso', 'retroarch', 'genesis_plus_gx'),
+  @('sega32x', 'Sega 32X', 'Sega 32X', 'sega32x', '.32x .bin', 'retroarch', 'picodrive'),
   @('msx', 'MSX', 'MSX', 'msx', '.rom .dsk .cas .mx1 .mx2', 'retroarch', 'bluemsx'),
   @('gb', 'Nintendo Game Boy', 'Game Boy', 'gb', '.gb .gbc', 'retroarch', 'mgba'),
   @('gbc', 'Nintendo Game Boy Color', 'Game Boy Color', 'gbc', '.gbc .gb', 'retroarch', 'mgba'),
   @('gba', 'Nintendo Game Boy Advance', 'GBA', 'gba', '.gba', 'retroarch', 'mgba'),
   @('mastersystem', 'Sega Master System', 'Master System', 'mastersystem', '.sms', 'retroarch', 'genesis_plus_gx'),
   @('gamegear', 'Sega Game Gear', 'Game Gear', 'gamegear', '.gg', 'retroarch', 'gearsystem')   # its own core: the Genesis core's 4:3 and scanlines are not for a handheld screen
-  @('atari2600', 'Atari 2600', 'Atari 2600', 'atari2600', '.a26', 'retroarch', 'stella'),
-  @('atari7800', 'Atari 7800', 'Atari 7800', 'atari7800', '.a78', 'retroarch', 'prosystem'),
+  @('atari2600', 'Atari 2600', 'Atari 2600', 'atari2600', '.a26 .bin', 'retroarch', 'stella'),
+  @('atari7800', 'Atari 7800', 'Atari 7800', 'atari7800', '.a78 .bin', 'retroarch', 'prosystem'),
   @('arcade', 'Arcade', 'Arcade', 'arcade', '.zip .7z', 'retroarch', 'fbneo'),
-  @('pcenginecd', 'TurboGrafx-CD', 'TurboGrafx-CD', 'pcenginecd', '.m3u .chd .cue', 'retroarch', 'mednafen_pce_fast'),
+  @('pcenginecd', 'TurboGrafx-CD', 'TurboGrafx-CD', 'pcenginecd', '.m3u .chd .cue .ccd', 'retroarch', 'mednafen_pce_fast'),
   @('xbox', 'Microsoft Xbox', 'Xbox', 'xbox', '.iso', 'xemu', ''),
   @('xbox360', 'Microsoft Xbox 360', 'Xbox 360', 'xbox360', '.iso .xex .zar', 'xenia', ''),
   @('psvita', 'Sony PlayStation Vita', 'PS Vita', 'psvita', '.vpk .zip .7z .pkg .psvita', 'vita3k', '')
@@ -276,12 +276,19 @@ foreach ($s in $systems) {
   foreach ($m in ($files | Where-Object Extension -eq '.m3u')) {
     Get-Content -LiteralPath $m.FullName | Where-Object { $_.Trim() } | ForEach-Object { $inM3u[(Join-Path $m.DirectoryName $_.Trim()).ToLower()] = $true }
   }
+  # a disc's own files (a .cue names its .bin, a .ccd / .mds has its image beside it by the same name): part of that game, not games
+  # (the same as GameList.DiscParts)
+  foreach ($c in ($files | Where-Object { $_.Extension -in '.cue', '.ccd', '.mds' })) {
+    if ($c.Extension -eq '.cue') { foreach ($x in [regex]::Matches([IO.File]::ReadAllText($c.FullName), '(?im)^\s*FILE\s+"([^"]+)"')) { try { $inM3u[(Join-Path $c.DirectoryName ([IO.Path]::GetFileName($x.Groups[1].Value))).ToLower()] = $true } catch {} } }
+    foreach ($x in @('.bin', '.img', '.iso') + $(if ($c.Extension -eq '.cue') { '.ccd', '.mds' })) { $inM3u[(Join-Path $c.DirectoryName ($c.BaseName + $x)).ToLower()] = $true }
+  }
+  foreach ($x in $files) { if ($x.Extension -in '.bin', '.img', '.iso' -and $x.BaseName -match '\(Track 0*(?!1\))\d+\)$') { $inM3u[$x.FullName.ToLower()] = $true } }   # (a disc's later tracks, without their .cue)
   # Sega CD: لو فيه .cue نخفي .iso/.chd في نفس المجلد
   $bases = @{}; foreach ($f in $files) { $bases[$f.BaseName] = $true }
   $cueDirs = @{}; if ($s[0] -eq 'segacd') { $files | Where-Object Extension -eq '.cue' | ForEach-Object { $cueDirs[$_.DirectoryName] = $true } }
   # PS2 و Dreamcast: القرص 2+ مخفي
   # one entry per game across regions (regions.ps1): the copy of the preferred region shown, the others hidden (the launcher asks which)
-  $regionHide = Get-RegionHidden @($files | Where-Object { -not $inM3u.ContainsKey($_.FullName.ToLower()) -and -not ($cueDirs.ContainsKey($_.DirectoryName) -and $_.Extension -ne '.cue') })
+  $regionHide = Get-RegionHidden @($files | Where-Object { -not $inM3u.ContainsKey($_.FullName.ToLower()) -and -not ($cueDirs.ContainsKey($_.DirectoryName) -and $_.Extension -notin '.cue', '.m3u') })
   # what the player did in ES-DE stays: favorites, play count, last played, completed (the list is rebuilt from the files every time)
   $glFile = Join-Path $esde "gamelists\$($s[0])\gamelist.xml"
   $keep = @{}
@@ -299,7 +306,7 @@ foreach ($s in $systems) {
   foreach ($f in $files) {
     $rel = './' + ($f.FullName.Substring($dir.Length + 1) -replace '\\', '/')
     $hidden = $inM3u.ContainsKey($f.FullName.ToLower()) -or
-              ($cueDirs.ContainsKey($f.DirectoryName) -and $f.Extension -ne '.cue') -or
+              ($cueDirs.ContainsKey($f.DirectoryName) -and $f.Extension -notin '.cue', '.m3u') -or
               ($s[0] -in 'ps2', 'dreamcast' -and $f.BaseName -match '(?i)\(disc\s*[2-9]\)|disc\s*[2-9]\b') -or
               ($f.BaseName -match ' - (AR|Mod)$' -and $bases.ContainsKey(($f.BaseName -replace ' - (AR|Mod)$', ''))) -or   # translated / modded copy: the launcher asks which version when the game itself is started (a copy with no game stays a game)
               ($s[0] -eq 'arcade' -and (Test-ArcadeDouble $f.Name $bases)) -or   # another version of a game that is there too (arcade.ps1)

@@ -23,13 +23,13 @@ $global:GDAlias = [ordered]@{
 }
 $global:GDName = @{}; foreach ($k in $global:GDAlias.Keys) { foreach ($a in $global:GDAlias[$k] -split ' ') { $global:GDName[$a] = $k } }
 # extensions that belong to one system only
-$global:GDExt = @{ '.nes' = 'nes'; '.fds' = 'nes'; '.sfc' = 'snes'; '.smc' = 'snes'; '.n64' = 'n64'; '.z64' = 'n64'; '.v64' = 'n64'; '.gb' = 'gb'; '.gbc' = 'gbc'; '.gba' = 'gba'; '.nds' = 'nds'
+$global:GDExt = @{ '.nes' = 'nes'; '.fds' = 'nes'; '.unf' = 'nes'; '.unif' = 'nes'; '.sfc' = 'snes'; '.smc' = 'snes'; '.n64' = 'n64'; '.z64' = 'n64'; '.v64' = 'n64'; '.gb' = 'gb'; '.gbc' = 'gbc'; '.gba' = 'gba'; '.nds' = 'nds'
   '.3ds' = 'n3ds'; '.cci' = 'n3ds'; '.cia' = 'n3ds'; '.md' = 'genesis'; '.gen' = 'genesis'; '.smd' = 'genesis'; '.32x' = 'sega32x'; '.sms' = 'mastersystem'; '.gg' = 'gamegear'
-  '.gdi' = 'dreamcast'; '.cdi' = 'dreamcast'; '.rvz' = 'gc'; '.gcz' = 'gc'; '.wbfs' = 'wii'; '.nsp' = 'switch'; '.xci' = 'switch'; '.nsz' = 'switch'; '.xcz' = 'switch'
+  '.gdi' = 'dreamcast'; '.cdi' = 'dreamcast'; '.rvz' = 'gc'; '.gcz' = 'gc'; '.wia' = 'gc'; '.tgc' = 'gc'; '.zso' = 'ps2'; '.wbfs' = 'wii'; '.nsp' = 'switch'; '.xci' = 'switch'; '.nsz' = 'switch'; '.xcz' = 'switch'
   '.wua' = 'wiiu'; '.wux' = 'wiiu'; '.cso' = 'psp'; '.pbp' = 'psx'; '.mx1' = 'msx'; '.mx2' = 'msx'; '.a26' = 'atari2600'; '.a78' = 'atari7800'
   '.xex' = 'xbox360'; '.zar' = 'xbox360'; '.vpk' = 'psvita'; '.psvita' = 'psvita' }
 # a game's main file (what counts as one game); .bin counts only without a .cue beside it
-$global:GDMain = @($global:GDExt.Keys) + '.iso', '.chd', '.cue', '.m3u', '.bin', '.img', '.zip', '.7z', '.rom', '.dsk', '.cas', '.pkg'
+$global:GDMain = @($global:GDExt.Keys) + '.iso', '.chd', '.cue', '.m3u', '.bin', '.img', '.mdf', '.ecm', '.zip', '.7z', '.rom', '.dsk', '.cas', '.pkg'
 # folders that are not games (a person's own extras, ours)
 $global:GDSkip = 'updat|dlc|bios|firmware|^saves?$|states|screenshot|media|images|covers|boxart|manual|video|gamelist|^backups?$|amiibo'
 
@@ -111,7 +111,7 @@ function global:GD-File($f) {
       '.chd' { $s = GD-Chd $f.FullName }
       { $_ -in '.zip', '.7z' } { $s = GD-Arcade $f; if (-not $s -and $f.Name -match 'PCS[A-Z]\d{5}') { $s = 'psvita' } }
       '.pkg' { if ((GD-Text (GD-Read $f.FullName 0x30 36)) -match 'PCS[A-Z]\d{5}') { $s = 'psvita' } }
-      { $_ -in '.iso', '.bin', '.img' } { $s = GD-Disc $f.FullName }
+      { $_ -in '.iso', '.bin', '.img', '.mdf' } { $s = GD-Disc $f.FullName }
       '.cue' { $r = [regex]::Match((Get-Content -LiteralPath $f.FullName -TotalCount 20 -ErrorAction SilentlyContinue) -join "`n", 'FILE\s+"([^"]+)"'); if ($r.Success) { $p = Join-Path $f.DirectoryName $r.Groups[1].Value; if (Test-Path -LiteralPath $p) { $s = GD-File (Get-Item -LiteralPath $p) } } }
       '.m3u' { $l = @(Get-Content -LiteralPath $f.FullName -TotalCount 5 -ErrorAction SilentlyContinue | Where-Object { $_ -and $_ -notmatch '^#' })[0]; if ($l) { $p = Join-Path $f.DirectoryName $l.Trim(); if (Test-Path -LiteralPath $p) { $s = GD-File (Get-Item -LiteralPath $p) } } }
     }

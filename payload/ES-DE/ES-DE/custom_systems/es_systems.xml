@@ -5,7 +5,7 @@
     <name>psx</name>
     <fullname>Sony PlayStation</fullname>
     <path>%ROMPATH%\PS1</path>
-    <extension>.m3u .M3U .chd .CHD .cue .CUE .pbp .PBP</extension>
+    <extension>.m3u .M3U .chd .CHD .cue .CUE .pbp .PBP .ccd .CCD .mds .MDS .ecm .ECM .bin .BIN .img .IMG .iso .ISO</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu duckstation -Rom %ROM%</command>
     <command label="RetroArch">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core mednafen_psx_hw -Rom %ROM%</command>
     <platform>psx</platform>
@@ -15,7 +15,7 @@
     <name>ps2</name>
     <fullname>Sony PlayStation 2</fullname>
     <path>%ROMPATH%\PS2</path>
-    <extension>.iso .ISO .chd .CHD .cso .CSO .gz .GZ .m3u .M3U</extension>
+    <extension>.iso .ISO .chd .CHD .cso .CSO .zso .ZSO .gz .GZ .m3u .M3U .bin .BIN .img .IMG .mdf .MDF</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu pcsx2 -Rom %ROM%</command>
     <command label="RetroArch">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core pcsx2 -Rom %ROM%</command>
     <platform>ps2</platform>
@@ -70,7 +70,7 @@
     <name>wii</name>
     <fullname>Nintendo Wii</fullname>
     <path>%ROMPATH%\Wii</path>
-    <extension>.iso .ISO .rvz .RVZ .wbfs .WBFS .ciso .CISO .gcz .GCZ .wad .WAD</extension>
+    <extension>.iso .ISO .rvz .RVZ .wbfs .WBFS .ciso .CISO .gcz .GCZ .wia .WIA .wad .WAD</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu dolphin -Rom %ROM%</command>
     <command label="RetroArch">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core dolphin -Rom %ROM%</command>
     <platform>wii</platform>
@@ -80,7 +80,7 @@
     <name>gc</name>
     <fullname>Nintendo GameCube</fullname>
     <path>%ROMPATH%\GameCube</path>
-    <extension>.m3u .M3U .iso .ISO .rvz .RVZ .gcm .GCM .ciso .CISO .gcz .GCZ</extension>
+    <extension>.m3u .M3U .iso .ISO .rvz .RVZ .gcm .GCM .ciso .CISO .gcz .GCZ .wia .WIA .tgc .TGC</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu dolphin -Rom %ROM%</command>
     <command label="RetroArch">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core dolphin -Rom %ROM%</command>
     <platform>gc</platform>
@@ -126,7 +126,7 @@
     <name>nes</name>
     <fullname>Nintendo Entertainment System</fullname>
     <path>%ROMPATH%\NES</path>
-    <extension>.nes .NES .fds .FDS</extension>
+    <extension>.nes .NES .fds .FDS .unf .UNF .unif .UNIF</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core mesen -Rom %ROM%</command>
     <platform>nes</platform>
     <theme>nes</theme>
@@ -135,7 +135,7 @@
     <name>dreamcast</name>
     <fullname>Sega Dreamcast</fullname>
     <path>%ROMPATH%\Dreamcast</path>
-    <extension>.cdi .CDI .gdi .GDI .chd .CHD</extension>
+    <extension>.m3u .M3U .cdi .CDI .gdi .GDI .chd .CHD .cue .CUE</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core flycast -Rom %ROM%</command>
     <platform>dreamcast</platform>
     <theme>dreamcast</theme>
@@ -144,7 +144,7 @@
     <name>saturn</name>
     <fullname>Sega Saturn</fullname>
     <path>%ROMPATH%\Saturn</path>
-    <extension>.chd .CHD .cue .CUE</extension>
+    <extension>.m3u .M3U .chd .CHD .cue .CUE .ccd .CCD</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core mednafen_saturn -Rom %ROM%</command>
     <platform>saturn</platform>
     <theme>saturn</theme>
@@ -162,7 +162,7 @@
     <name>segacd</name>
     <fullname>Sega CD</fullname>
     <path>%ROMPATH%\Sega CD</path>
-    <extension>.cue .CUE .chd .CHD .iso .ISO</extension>
+    <extension>.m3u .M3U .cue .CUE .chd .CHD .iso .ISO</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core genesis_plus_gx -Rom %ROM%</command>
     <platform>segacd</platform>
     <theme>segacd</theme>
@@ -171,7 +171,7 @@
     <name>sega32x</name>
     <fullname>Sega 32X</fullname>
     <path>%ROMPATH%\Sega 32X</path>
-    <extension>.32x .32X</extension>
+    <extension>.32x .32X .bin .BIN</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core picodrive -Rom %ROM%</command>
     <platform>sega32x</platform>
     <theme>sega32x</theme>
@@ -234,7 +234,7 @@
     <name>atari2600</name>
     <fullname>Atari 2600</fullname>
     <path>%ROMPATH%\Atari 2600</path>
-    <extension>.a26 .A26</extension>
+    <extension>.a26 .A26 .bin .BIN</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core stella -Rom %ROM%</command>
     <platform>atari2600</platform>
     <theme>atari2600</theme>
@@ -243,7 +243,7 @@
     <name>atari7800</name>
     <fullname>Atari 7800</fullname>
     <path>%ROMPATH%\Atari 7800</path>
-    <extension>.a78 .A78</extension>
+    <extension>.a78 .A78 .bin .BIN</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core prosystem -Rom %ROM%</command>
     <platform>atari7800</platform>
     <theme>atari7800</theme>
@@ -261,7 +261,7 @@
     <name>pcenginecd</name>
     <fullname>TurboGrafx-CD</fullname>
     <path>%ROMPATH%\TurboGrafx-CD</path>
-    <extension>.m3u .M3U .chd .CHD .cue .CUE</extension>
+    <extension>.m3u .M3U .chd .CHD .cue .CUE .ccd .CCD</extension>
     <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core mednafen_pce_fast -Rom %ROM%</command>
     <platform>pcenginecd</platform>
     <theme>pcenginecd</theme>

@@ -183,6 +183,21 @@ public static class GameList
         !Directory.Exists(s.Dir) ? new() : Directory.EnumerateFiles(s.Dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
             .Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Where(f => s.Name != Arcade.System || !Arcade.IsSystem(f)).OrderBy(f => f, StringComparer.Ordinal).ToList();   // (neogeo.zip: a system file, not a game)
 
+    /// a disc's own files among a folder's: a .cue names its .bin, a .ccd / .mds has its image beside it by the same name: part of that game,
+    /// not games (the same in build-esde.ps1)
+    public static HashSet<string> DiscParts(IEnumerable<string> files)
+    {
+        var parts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in files.Where(f => Path.GetExtension(f).ToLowerInvariant() is ".cue" or ".ccd" or ".mds"))
+        {
+            var dir = Path.GetDirectoryName(c)!; var b = Path.Combine(dir, Path.GetFileNameWithoutExtension(c)); bool cue = c.EndsWith(".cue", StringComparison.OrdinalIgnoreCase);
+            if (cue) try { foreach (Match m in Regex.Matches(File.ReadAllText(c), @"^\s*FILE\s+""([^""]+)""", RegexOptions.Multiline | I)) parts.Add(Path.Combine(dir, m.Groups[1].Value.Split('\\', '/')[^1])); } catch (Exception e) { Ui.Log("disc: " + e.Message); }
+            foreach (var x in new[] { ".bin", ".img", ".iso" }.Concat(cue ? new[] { ".ccd", ".mds" } : Array.Empty<string>())) parts.Add(b + x);
+        }
+        foreach (var f in files) if (Path.GetExtension(f).ToLowerInvariant() is ".bin" or ".img" or ".iso" && Regex.IsMatch(Path.GetFileNameWithoutExtension(f), @"\(Track 0*(?!1\))\d+\)$", I)) parts.Add(f);   // (a disc's later tracks, without their .cue)
+        return parts;
+    }
+
     /// the lists again when the games changed (force: always, like the setup does); ES-DE must be closed
     /// the lists' files, one writer at a time: the start's jobs make them again while the games are open (a favourite marked meanwhile)
     public static readonly object Gate = new();
@@ -232,10 +247,11 @@ public static class GameList
             var inM3u = new HashSet<string>();
             foreach (var m in files.Where(f => f.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase)))
                 foreach (var line in File.ReadAllLines(m).Select(l => l.Trim()).Where(l => l != "")) inM3u.Add(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(m)!, line.Replace('\\', '/'))).ToLowerInvariant());
+            foreach (var p in DiscParts(files)) inM3u.Add(p.ToLowerInvariant());
             var cueDirs = s.Name == "segacd" ? files.Where(f => f.EndsWith(".cue", StringComparison.OrdinalIgnoreCase)).Select(Path.GetDirectoryName).ToHashSet() : new HashSet<string?>();
             var bases = files.Select(f => Path.GetFileNameWithoutExtension(f)).ToHashSet();
             // one entry per game across regions (Regions.cs): the copy of the preferred region shown, the others hidden (the launcher asks which)
-            var regionHide = Regions.Hidden(files.Where(f => !inM3u.Contains(f.ToLowerInvariant()) && !(cueDirs.Contains(Path.GetDirectoryName(f)) && !f.EndsWith(".cue", StringComparison.OrdinalIgnoreCase))));
+            var regionHide = Regions.Hidden(files.Where(f => !inM3u.Contains(f.ToLowerInvariant()) && !(cueDirs.Contains(Path.GetDirectoryName(f)) && Path.GetExtension(f).ToLowerInvariant() is not (".cue" or ".m3u"))));
             // what the player did in ES-DE stays: favorites, play count, last played, completed (the list is made from the files every time)
             var gl = Path.Combine(EsData, "gamelists", s.Name, "gamelist.xml");
             var keep = new Dictionary<string, List<XElement>>();
@@ -245,7 +261,7 @@ public static class GameList
             {
                 var rel = "./" + Path.GetRelativePath(s.Dir, f).Replace('\\', '/'); var b = Path.GetFileNameWithoutExtension(f); var ext = Path.GetExtension(f).ToLowerInvariant(); var dir = Path.GetDirectoryName(f)!;
                 bool hidden = inM3u.Contains(f.ToLowerInvariant())
-                    || (cueDirs.Contains(dir) && ext != ".cue")
+                    || (cueDirs.Contains(dir) && ext is not (".cue" or ".m3u"))
                     || (s.Name is "ps2" or "dreamcast" && Regex.IsMatch(b, @"\(disc\s*[2-9]\)|disc\s*[2-9]\b", I))
                     || (CopyRx.IsMatch(b) && bases.Contains(CopyRx.Replace(b, "")))   // translated / modded copy: the launcher asks which version when the game is started (a copy with no game stays a game)
                     || regionHide.Contains(f.ToLowerInvariant())   // another region of a game shown once (Regions.cs)

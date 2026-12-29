@@ -1169,6 +1169,7 @@ public sealed class WinGame
                     break;
                 }
                 if (Emu == "xenia" && !DryRun) NewConsoles.XeniaQuiet();
+                if (Emu == "retroarch" && !DryRun) DcNet.Set(Core, Rom);
             }
             var args0 = E.Args(this);
             var before = extra.Concat(netArgs).ToList();

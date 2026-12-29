@@ -11,9 +11,11 @@
 **✨ الجديد**
 - أربعة أجهزة جديدة: Xbox و Xbox 360 و PS Vita و TurboGrafx-CD، واسمه في اليابان PC Engine CD. اخترها من الإعدادات، والمحاكيات تنزل لحالها. Xbox و PS Vita و TurboGrafx-CD يحتاجون ملفات النظام من جهازك، والبرنامج يقول لك وش الملف ووين تحطه
 - كل لاعب له حفظه في الأجهزة الجديدة
+- «العب مع صاحبك» وكل واحد من جهازه صار يشتغل مع الأركيد و Atari 2600 و TurboGrafx-CD، بدعوة أو برمز. ولو اللعبة ما تثبت على الجهازين، البرنامج ينبهكم وتلعبونها على شاشة واحد منكم
 - الألعاب المترجمة، لكل الأجهزة: حط في اسم الملف ‎(T-En)‎ إذا مترجمة للإنجليزي أو ‎(T-Ar)‎ للعربي، والبرنامج يعرفها: يكتب جنبها إنها مترجمة، ويجيب غلاف اللعبة الأصلية ومعلوماتها. والشرح في الإعدادات، صفحة «الألعاب والمكتبة»
 
 **🔧 تحسينات**
+- صيغ أكثر للألعاب في PS1 و PS2 و GameCube و Wii و NES و Dreamcast و Saturn و Sega CD و Sega 32X و Atari و TurboGrafx-CD، مثل cue في Dreamcast و zso في PS2. واللعبة اللي لها أكثر من ملف تطلع مرة وحدة
 - شكل «رفوف»: ضغطة ماوس وحدة تفتح الجهاز، والعجلة تنزل بالصفحة. ونفسها العجلة في «شبكة»
 - أي لعبة تضيفها وما لها غلاف، البرنامج يدوّر غلافها وصورها وينزلها لحاله. والغلاف اللي شلته أنت ما يرجّعه
 - شرح الأونلاين في الإعدادات صار أوضح: أربع خطوات للعب مع صاحبك، وتختار جهازك وتشوف برسمة كيف تلعبون عليه، ومعه جدول لكل الأجهزة
@@ -36,9 +38,11 @@ For **Windows** and **Linux**.
 **✨ New**
 - Four new systems: Xbox, Xbox 360, PS Vita and TurboGrafx-CD, called PC Engine CD in Japan. Pick them in Settings and their emulators download by themselves. Xbox, PS Vita and TurboGrafx-CD need the system files from your own console, and the program says which file and where it goes
 - Every player has their own saves on the new systems
+- "Play with a friend", each on their own PC, now works with Arcade, Atari 2600 and TurboGrafx-CD, by an invite or a code. If a game does not stay the same on both PCs, the program tells you, and you play it on one player's screen
 - Translated games, on every system: put (T-En) in the file's name for a game translated to English, or (T-Ar) for Arabic, and the program knows it: it says the game is translated, and gets the original game's cover and information. It is explained in Settings, on the "Games and library" page
 
 **🔧 Improvements**
+- More kinds of game files on PS1, PS2, GameCube, Wii, NES, Dreamcast, Saturn, Sega CD, Sega 32X, Atari and TurboGrafx-CD, such as cue on Dreamcast and zso on PS2. A game made of several files shows once
 - The "Shelves" view: one mouse click opens a system, and the wheel scrolls the page. The wheel does the same in "Grid"
 - A game you add that has no cover: the program looks for its cover and pictures and downloads them by itself. A cover you took away stays away
 - Settings, Online: a clearer explanation. Four steps to play with a friend, pick your system to see in a drawing how you play on it, and a table of every system

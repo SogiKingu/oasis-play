@@ -366,6 +366,7 @@ public class GameSession
     }
     void Go()
     {
+        if (emuName == "retroarch") DcNet.Set(core, rom);
         if (emu is not NewConsole { Set: null } nc) { Going(); return; }
         // Xbox, Xbox 360, PS Vita: the console's files, the player's own saves and (Vita, the first time) the game's installation
         Action? note = null;

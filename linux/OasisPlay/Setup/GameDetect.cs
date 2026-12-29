@@ -36,13 +36,13 @@ public static class GameDetect
     // extensions that belong to one system only
     static readonly Dictionary<string, string> Ext = new()
     {
-        [".nes"] = "nes", [".fds"] = "nes", [".sfc"] = "snes", [".smc"] = "snes", [".fig"] = "snes", [".swc"] = "snes", [".n64"] = "n64", [".z64"] = "n64", [".v64"] = "n64", [".gb"] = "gb", [".gbc"] = "gbc", [".gba"] = "gba", [".nds"] = "nds",
+        [".nes"] = "nes", [".fds"] = "nes", [".unf"] = "nes", [".unif"] = "nes", [".sfc"] = "snes", [".smc"] = "snes", [".fig"] = "snes", [".swc"] = "snes", [".n64"] = "n64", [".z64"] = "n64", [".v64"] = "n64", [".gb"] = "gb", [".gbc"] = "gbc", [".gba"] = "gba", [".nds"] = "nds",
         [".3ds"] = "n3ds", [".cci"] = "n3ds", [".cia"] = "n3ds", [".md"] = "genesis", [".gen"] = "genesis", [".smd"] = "genesis", [".32x"] = "sega32x", [".sms"] = "mastersystem", [".gg"] = "gamegear",
-        [".gdi"] = "dreamcast", [".cdi"] = "dreamcast", [".rvz"] = "gc", [".gcz"] = "gc", [".wbfs"] = "wii", [".nsp"] = "switch", [".xci"] = "switch", [".nsz"] = "switch", [".xcz"] = "switch",
+        [".gdi"] = "dreamcast", [".cdi"] = "dreamcast", [".rvz"] = "gc", [".gcz"] = "gc", [".wia"] = "gc", [".tgc"] = "gc", [".zso"] = "ps2", [".wbfs"] = "wii", [".nsp"] = "switch", [".xci"] = "switch", [".nsz"] = "switch", [".xcz"] = "switch",
         [".wua"] = "wiiu", [".wux"] = "wiiu", [".cso"] = "psp", [".pbp"] = "psx", [".mx1"] = "msx", [".mx2"] = "msx", [".a26"] = "atari2600", [".a78"] = "atari7800", [".xex"] = "xbox360", [".zar"] = "xbox360", [".vpk"] = "psvita", [".psvita"] = "psvita",
     };
     // a game's main file (what counts as one game); .bin counts only without a .cue beside it
-    static readonly HashSet<string> Main = Ext.Keys.Concat(new[] { ".iso", ".chd", ".cue", ".m3u", ".bin", ".img", ".zip", ".7z", ".rom", ".dsk", ".cas", ".pkg" }).ToHashSet();
+    static readonly HashSet<string> Main = Ext.Keys.Concat(new[] { ".iso", ".chd", ".cue", ".m3u", ".bin", ".img", ".mdf", ".ecm", ".zip", ".7z", ".rom", ".dsk", ".cas", ".pkg" }).ToHashSet();
     // folders that are not games (a person's own extras, ours)
     static readonly Regex Skip = new(@"updat|dlc|bios|firmware|^saves?$|states|screenshot|media|images|covers|boxart|manual|video|gamelist|^backups?$|amiibo", RegexOptions.IgnoreCase);
     static readonly Regex RefRx = new(@"(?m)(?:FILE\s+""([^""]+)""|^\s*\d+\s+\d+\s+\d+\s+\d+\s+""?([^""\r\n]+?)""?\s+\d+\s*$|^([^#\r\n][^\r\n]*\.(?:chd|cue|iso|bin|gdi|cdi))\s*$)");
@@ -111,7 +111,7 @@ public static class GameDetect
         if (s == null)
         {
             if (x == ".chd") s = Chd(f);
-            else if (x is ".iso" or ".bin" or ".img") s = Disc(f);
+            else if (x is ".iso" or ".bin" or ".img" or ".mdf") s = Disc(f);
             else if (x is ".zip" or ".7z") s = Arcade.Is(f) ? "arcade" : NewConsoles.IsVita(f) ? "psvita" : null;
             else if (x == ".pkg") s = NewConsoles.IsVita(f) ? "psvita" : null;   // (a PS3 one is an update or a PSN game: Content.cs)
             else if (x is ".cue" or ".m3u")

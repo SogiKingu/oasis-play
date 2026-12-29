@@ -175,8 +175,8 @@ public static class OnlinePage
             ("PlayStation 1" + sep + "PlayStation 2", "", null, null), ("PlayStation 3", "", null, free), ("PSP", null, Tr("ألعاب Ad\u00a0Hoc، بدعوة", "Ad Hoc games, by invite"), null),
             ("NES" + sep + "SNES", "", code, null), ("Nintendo 64" + sep + "GameCube" + sep + "Wii", "", invite, null), ("Wii U", "", null, null), ("Switch" + sep + "Switch 2", "", local, null),
             ("Nintendo 3DS", null, local, null), ("Nintendo DS", null, Tr("وأنتم في نفس البيت", "When in the same home"), null),
-            ("Genesis" + sep + "Master System" + sep + "Sega CD" + sep + "Sega 32X", "", code, null), ("Saturn" + sep + "Dreamcast", "", null, null), ("Xbox" + sep + "Xbox 360", "", null, null),
-            (arcade + sep + "Atari 2600" + sep + "Atari 7800" + sep + "MSX" + sep + "TurboGrafx-CD", "", null, null),
+            ("Genesis" + sep + "Master System" + sep + "Sega CD" + sep + "Sega 32X", "", code, null), ("Saturn", "", null, null), ("Dreamcast", "", null, Tr("ألعاب فيها أونلاين، بدون حساب", "Games with online, no account")), ("Xbox" + sep + "Xbox 360", "", null, null),
+            (arcade + sep + "Atari 2600" + sep + "TurboGrafx-CD", "", code, null), ("Atari 7800" + sep + "MSX", "", null, null),
             ("PS Vita" + sep + "Game Boy" + sep + "Game Boy Color" + sep + "Game Boy Advance" + sep + "Game Gear", null, null, null),
         };
     }
@@ -205,12 +205,12 @@ public static class OnlinePage
         }
         return new Border { Margin = new Thickness(0, 14, 0, 0), CornerRadius = new CornerRadius(Ds.RCard), BorderBrush = SettingsView.ShLine, BorderThickness = new Thickness(1), Padding = new Thickness(6), Child = g };
     }
-    static void WayAt(Grid g, int col, int way, Control? under = null)
+    static void WayAt(Grid g, int col, int way, Control? under = null, bool account = true)
     {
         string you = Tr("أنت", "You"), pal = Tr("صاحبك", "Your friend"), has = Tr("عنده اللعبة", "Has the game"), mine = Tr("عندك اللعبة", "You have the game");
         if (way == 0) Way(g, col, screenWay, Tr("يشوف شاشتك ويلعب معك بيده", "They see your screen and play with their controller"), (0xf108, you, mine, true), (0xf11b, pal, Tr("ما يحتاجها", "Doesn't need it"), false), under);
         else if (way == 1) Way(g, col, eachWay, Tr("نفس اللعبة عند الاثنين. أخف على الإنترنت", "The same game on both sides. Lighter on the internet"), (0xf108, you, mine, true), (0xf108, pal, has, true), under);
-        else Way(g, col, worldWay, Tr("تدخله من قائمة اللعبة، بحساب مجاني", "Entered from the game's menu, with a free account"), (0xf108, you, mine, true), (0xf0ac, Tr("أي أحد", "Anyone"), Tr("في العالم", "In the world"), false), under);
+        else Way(g, col, worldWay, account ? Tr("تدخله من قائمة اللعبة، بحساب مجاني", "Entered from the game's menu, with a free account") : Tr("تدخله من قائمة اللعبة، بدون حساب", "Entered from the game's menu, no account needed"), (0xf108, you, mine, true), (0xf0ac, Tr("أي أحد", "Anyone"), Tr("في العالم", "In the world"), false), under);
     }
     /// four numbered steps with a line between them, and what to do for a friend without an account
     static Control Steps()
@@ -243,7 +243,7 @@ public static class OnlinePage
         {
             var r = all.First(x => x.n == k).r; show.Children.Clear(); var g = Three(); int at = 0;
             foreach (var (how, i) in new[] { (r.screen, 0), (r.each, 1), (r.world, 2) })
-                if (how != null) { var u = how == "" || i == 2 ? null : Words(how, Ds.Small, SettingsView.ShAccW, true); if (u != null) u.Margin = new Thickness(0, 12, 0, 0); WayAt(g, at++ * 2, i, u); }
+                if (how != null) { var u = how == "" || i == 2 ? null : Words(how, Ds.Small, SettingsView.ShAccW, true); if (u != null) u.Margin = new Thickness(0, 12, 0, 0); WayAt(g, at++ * 2, i, u, k != "Dreamcast"); }
             show.Children.Add(at > 0 ? g : Note(Tr("شاشته للاعب واحد، فما فيه لعب مع صاحبك.", "Its screen is for one player: no playing with a friend.")));
         }
         SettingsView.KPills(sp, Tr("اختر الجهاز وشف كيف تلعبون عليه:", "Pick a system to see how you play on it:"), all.Select(x => (x.n, x.n)).ToArray(), "PlayStation 3", Show); Show("PlayStation 3"); sp.Children.Add(show);

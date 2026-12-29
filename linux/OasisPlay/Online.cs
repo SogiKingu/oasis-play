@@ -86,7 +86,7 @@ public sealed class FriendLink : IDisposable
     byte[] session = new byte[12];
     TcpClient? control; NetworkStream? toGame;   // host: the session's own connection to the relay, and RetroArch's end of it once it starts
     readonly List<byte[]> early = new();          // host: friends who asked before RetroArch was up
-    volatile bool closed; int friends; bool differSaid;
+    volatile bool closed; int friends; bool differSaid; volatile bool slipSaid;
     /// friends who are in the game now
     public int Friends => friends;
 
@@ -265,7 +265,7 @@ public sealed class FriendLink : IDisposable
         (TcpClient c, byte[] said) at = default; if (Host) lock (gate) door.Remove(Convert.ToHexString(first, 4, 12), out at);
         using var r = at.c ?? Connect(relay, 8000); var rs = r.GetStream(); long sent = 0, came = 0;
         if (Host && at.c == null) rs.Write(first);
-        var mine = new Sniff(); var theirs = new Sniff(); bool joined = false; var done = new ManualResetEventSlim();
+        var mine = new Sniff(); var theirs = new Sniff(); var slips = new Slips(); bool joined = false; var done = new ManualResetEventSlim();
         if (Host) mine.Feed(first, 16);
         void Look()
         {
@@ -292,7 +292,13 @@ public sealed class FriendLink : IDisposable
         void Pump(NetworkStream from, NetworkStream to, Sniff sn)
         {
             var buf = new byte[16384];
-            try { while (true) { int n = from.Read(buf, 0, buf.Length); if (n <= 0) break; to.Write(buf, 0, n); if (sn == mine) sent += n; else came += n; if (!sn.Done) { sn.Feed(buf, n); Look(); } } } catch { }
+            try { while (true) { int n = from.Read(buf, 0, buf.Length); if (n <= 0) break; to.Write(buf, 0, n); if (sn == mine) sent += n; else came += n;
+                    if (!slipSaid && slips.Feed(sn == mine ? 0 : 1, buf, n))
+                    {
+                        slipSaid = true; Log("the game does not stay in step");
+                        Say("This game doesn't stay the same on both PCs, so it may stutter. It plays better on one PC's screen: close it, then choose \"On my screen\"", "هاللعبة ما تثبت على الجهازين فممكن تقطّع. الأحسن تلعبونها على شاشة واحد منكم: اقفلها واختر «على شاشتي»", 14000);
+                    }
+                    if (!sn.Done) { sn.Feed(buf, n); Look(); } } } catch { }
             done.Set();
         }
         if (at.said is { Length: > 0 } w0) { g.Write(w0); came += w0.Length; theirs.Feed(w0, w0.Length); Look(); }   // (what they said at the door)
@@ -317,6 +323,33 @@ public sealed class FriendLink : IDisposable
         try { listener.Stop(); } catch { }
         try { control?.Dispose(); } catch { }
         Log("closed");
+    }
+
+    /// how often one side asks the other for its whole state because the two games went apart. RetroArch compares them every second and puts them
+    /// right by itself; now and then is nothing, again and again means this game cannot be kept in step (some 3D arcade games). Every game of
+    /// every core alike: no list of names
+    internal sealed class Slips
+    {
+        const uint Ask = 0x41; const int Many = 6, Within = 60_000;
+        readonly long[] skip = { 0, 0 }; readonly byte[][] head = { new byte[8], new byte[8] }; readonly int[] have = { 0, 0 }; readonly bool[] begun = { false, false }; readonly uint[] mark = { 0, 0 };
+        readonly Queue<long> asked = new();
+        /// true: it happens too often
+        public bool Feed(int side, byte[] b, int n) { lock (asked) return Feed(side, b, n, Environment.TickCount64); }
+        internal bool Feed(int side, byte[] b, int n, long now)
+        {
+            bool much = false;
+            for (int i = 0; i < n;)
+            {
+                if (skip[side] > 0) { int k = (int)Math.Min(skip[side], n - i); skip[side] -= k; i += k; continue; }
+                if (!begun[side]) { mark[side] = mark[side] << 8 | b[i++]; if (mark[side] == 0x52414E50) { begun[side] = true; skip[side] = 20; } continue; }   // ("RANP", then the rest of its header)
+                head[side][have[side]++] = b[i++]; if (have[side] < 8) continue;
+                have[side] = 0; var h = head[side]; uint cmd = (uint)(h[0] << 24 | h[1] << 16 | h[2] << 8 | h[3]); skip[side] = (uint)(h[4] << 24 | h[5] << 16 | h[6] << 8 | h[7]);
+                if (cmd != Ask) continue;
+                asked.Enqueue(now); while (asked.Count > 0 && now - asked.Peek() > Within) asked.Dequeue();
+                if (asked.Count >= Many) much = true;
+            }
+            return much;
+        }
     }
 
     /// RetroArch's netplay stream, one direction, as far as its start: the name, the core and game each side says it has, and the
@@ -348,6 +381,28 @@ public sealed class FriendLink : IDisposable
             }
             if (len > 1 << 18) Done = true;
         }
+    }
+}
+
+/// Dreamcast games' own online, from their own menus: Flycast's free network (DCNet), in the emulator itself and on by its default. Only a
+/// game that dials uses it. Not for a child whose online is closed (Settings > Online), the same on Windows and Linux
+public static class DcNet
+{
+    public const string Key = "reicast_dcnet";
+    public static void Set(string core, string rom)
+    {
+        if (core != "flycast") return;
+        try
+        {
+            var dir = Path.Combine(Setup.EmuDirs.Ra, "config", "Flycast"); bool on = Players.Kind(Players.Active() ?? Players.Current()) != "child" || Players.FriendsKids; var line = $"{Key} = \"{(on ? "enabled" : "disabled")}\"";
+            foreach (var f in new[] { Path.Combine(dir, "Flycast.opt"), Path.Combine(dir, Path.GetFileNameWithoutExtension(rom) + ".opt") })
+            {
+                bool own = !f.EndsWith("Flycast.opt"); if (!File.Exists(f) && (own || on)) continue;
+                var t = File.Exists(f) ? File.ReadAllText(f) : ""; var m = System.Text.RegularExpressions.Regex.Match(t, $@"(?m)^{Key}\s*=[^\r\n]*"); if (m.Success ? m.Value == line : on) continue;
+                Directory.CreateDirectory(dir); File.WriteAllText(f, m.Success ? t[..m.Index] + line + t[(m.Index + m.Length)..] : t.TrimEnd() + (t.Trim() == "" ? "" : "\n") + line + "\n"); Ui.Log($"dreamcast online: {(on ? "on" : "off")}");
+            }
+        }
+        catch (Exception e) { Ui.Log("dreamcast online: " + e.Message); }
     }
 }
 
@@ -412,7 +467,7 @@ public static class FriendTalk
 public static class FriendPlay
 {
     /// RetroArch's cores whose games two PCs can play in step (it refuses the others: Nintendo 64, MSX, PlayStation, GameCube...)
-    public static readonly string[] Cores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "gearsystem" };
+    public static readonly string[] Cores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "gearsystem", "fbneo", "stella", "mednafen_pce_fast" };
     public static bool Can(string emu, string core) => emu == "retroarch" && Cores.Contains(core);
     /// the core a game is played with on two PCs. RetroArch refuses Genesis Plus GX between Windows and Linux ("This core does not support
     /// netplay between different platforms", seen 2026-12-26), and both sides must have the same core: PicoDrive for Genesis and Sega CD,

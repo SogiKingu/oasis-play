@@ -11,12 +11,12 @@ public static class NewSystems
     /// the files each system's list takes: the same as build-esde.ps1 (Windows) and es_systems.xml (Linux); .game is made by the lists themselves
     static readonly Dictionary<string, string> Ext = new()
     {
-        ["psx"] = ".m3u .chd .cue .pbp", ["ps2"] = ".iso .chd .cso .gz .m3u", ["ps3"] = ".game .iso", ["psp"] = ".iso .cso .chd .pbp", ["switch"] = ".nsp .xci .nsz",
-        ["switch2"] = ".nup .nx .nsp .xci", ["wiiu"] = ".game .wua .wud .wux", ["wii"] = ".iso .rvz .wbfs .ciso .gcz .wad", ["gc"] = ".m3u .iso .rvz .gcm .ciso .gcz",
-        ["n64"] = ".z64 .n64 .v64", ["n3ds"] = ".3ds .cci .cxi .3dsx .zcci .zcxi .z3dsx", ["nds"] = ".nds", ["snes"] = ".smc .sfc .fig .swc", ["nes"] = ".nes .fds",
-        ["dreamcast"] = ".cdi .gdi .chd", ["saturn"] = ".chd .cue", ["genesis"] = ".md .gen .smd .bin", ["segacd"] = ".cue .chd .iso", ["sega32x"] = ".32x",
+        ["psx"] = ".m3u .chd .cue .pbp .ccd .mds .ecm .bin .img .iso", ["ps2"] = ".iso .chd .cso .zso .gz .m3u .bin .img .mdf", ["ps3"] = ".game .iso", ["psp"] = ".iso .cso .chd .pbp", ["switch"] = ".nsp .xci .nsz",
+        ["switch2"] = ".nup .nx .nsp .xci", ["wiiu"] = ".game .wua .wud .wux", ["wii"] = ".iso .rvz .wbfs .ciso .gcz .wia .wad", ["gc"] = ".m3u .iso .rvz .gcm .ciso .gcz .wia .tgc",
+        ["n64"] = ".z64 .n64 .v64", ["n3ds"] = ".3ds .cci .cxi .3dsx .zcci .zcxi .z3dsx", ["nds"] = ".nds", ["snes"] = ".smc .sfc .fig .swc", ["nes"] = ".nes .fds .unf .unif",
+        ["dreamcast"] = ".m3u .cdi .gdi .chd .cue", ["saturn"] = ".m3u .chd .cue .ccd", ["genesis"] = ".md .gen .smd .bin", ["segacd"] = ".m3u .cue .chd .iso", ["sega32x"] = ".32x .bin",
         ["msx"] = ".rom .dsk .cas .mx1 .mx2", ["gb"] = ".gb .gbc", ["gbc"] = ".gbc .gb", ["gba"] = ".gba", ["mastersystem"] = ".sms", ["gamegear"] = ".gg",
-        ["atari2600"] = ".a26", ["atari7800"] = ".a78", ["pcenginecd"] = ".chd .cue .m3u", ["xbox"] = ".iso", ["xbox360"] = ".iso .xex .zar", ["psvita"] = ".vpk .zip .7z .pkg .psvita", ["arcade"] = ".zip .7z",
+        ["atari2600"] = ".a26 .bin", ["atari7800"] = ".a78 .bin", ["pcenginecd"] = ".m3u .chd .cue .ccd", ["xbox"] = ".iso", ["xbox360"] = ".iso .xex .zar", ["psvita"] = ".vpk .zip .7z .pkg .psvita", ["arcade"] = ".zip .7z",
     };
     static readonly EnumerationOptions Deep = new() { RecurseSubdirectories = true, IgnoreInaccessible = true }, Here = new() { IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive };
 
@@ -31,8 +31,9 @@ public static class NewSystems
             // (a game's discs in an .m3u, and a Sega CD's files beside its .cue: one game)
             var parts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var m in files.Where(f => Is(f, ".m3u"))) foreach (var l in File.ReadAllLines(m).Select(l => l.Trim()).Where(l => l != "")) parts.Add(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(m)!, l.Replace('\\', '/'))));
+            foreach (var p in GameList.DiscParts(files)) parts.Add(Path.GetFullPath(p));
             var cues = id == "segacd" ? files.Where(f => Is(f, ".cue")).Select(Path.GetDirectoryName).ToHashSet() : new();
-            int n = files.Count(f => !parts.Contains(Path.GetFullPath(f)) && (Is(f, ".cue") || !cues.Contains(Path.GetDirectoryName(f))));
+            int n = files.Count(f => !parts.Contains(Path.GetFullPath(f)) && (Is(f, ".cue") || Is(f, ".m3u") || !cues.Contains(Path.GetDirectoryName(f))));
             // (PS3 and Wii U games that are folders, as the lists find them)
             if (id == "ps3") n += Dirs(dir).Sum(d => Ps3(d) ? 1 : Dirs(d).Count(Ps3));
             if (id == "wiiu") n += Dirs(dir).Count(d => Sub(d, "code") is { } c && Directory.EnumerateFiles(c, "*.rpx", Here).Any());
