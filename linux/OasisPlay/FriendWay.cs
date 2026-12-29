@@ -31,7 +31,7 @@ public abstract class FriendWay : IDisposable
     /// "look" (getting ready), "meet" (looking for the friend's PC), "open" (the way is open), "on" (ScreenPlay: the friend sees the screen; RoomPlay: start
     /// the game), "game" (RoomPlay: both play), "end"
     public string Step => step;
-    /// why it ended: "" (it was closed here), "bye" (the friend left), "nopath", "quiet", "program"; RoomPlay also "version", "game", "far", "update"
+    /// why it ended: "" (it was closed here), "bye" (the friend left), "nopath", "quiet", "program"; RoomPlay also "version", "game", "far", "update", "weak"
     public string Why { get; private set; } = "";
     public event Action? Changed;
     /// one of several is out (their username, why), the others go on
@@ -51,12 +51,13 @@ public abstract class FriendWay : IDisposable
     protected void Ui_(Action a) => OnUi(() => { try { a(); } catch (Exception e) { Log(e.ToString()); } });
     /// (a test has its own of the two)
     static Action<Action> OnUi = a => Dispatcher.UIThread.Post(a); static Func<string, string, string, Task<bool>> Post = Friends.Link;
+    internal static void ForTest(Action<Action> ui, Func<string, string, string, Task<bool>> post) { OnUi = ui; Post = post; }
 
     // ---------------- what each kind of game does its own way
     protected abstract FriendTunnel Tunnel();
     /// this PC's side, off the UI thread, once
     protected virtual void Look() { }
-    /// what the other side is told of this one, and what of theirs does not go with it ("version", "game", "" all well)
+    /// what the other side is told of this one, and what of theirs does not go with it ("version", "game", "weak": it can't keep up, "" all well)
     protected abstract void About(JsonObject j); protected abstract string Differs(Mate m, JsonNode j);
     /// everybody is there (host); the host says go (a friend, RoomPlay)
     protected abstract void AllIn();
@@ -114,7 +115,7 @@ public abstract class FriendWay : IDisposable
         var m = mates.FirstOrDefault(x => x.Who.Id == id); if (over || m == null || m.Out || m.Met) return; if (!m.Looked) { m.Waiting = body; return; }
         try
         {
-            var j = JsonNode.Parse(body)!; if ((string?)j["no"] is { } no) { Differs(m, j); Gone(m, no is "version" or "game" ? no : "program"); return; }
+            var j = JsonNode.Parse(body)!; if ((string?)j["no"] is { } no) { Differs(m, j); Gone(m, no is "version" or "game" or "weak" ? no : "program"); return; }
             if (Differs(m, j) is { Length: > 0 } bad) { Log("not the same " + bad + " there"); No(m, bad); Gone(m, bad); return; }
             m.Here = Math.Clamp((int?)j["here"] ?? 1, 1, 3); m.Met = true; m.Step = "meet"; MateStep(); m.Way.Meet((string)j["key"]!, j["at"]!.AsArray().Select(a => (string)a!), id); if (host) Send(m);
         }

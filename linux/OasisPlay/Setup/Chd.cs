@@ -74,6 +74,14 @@ public sealed class Chd : IDisposable
         if (left > 0) throw new InvalidDataException("the .chd ends too early");
     }
 
+    (int no, byte[] b) last = (-1, Array.Empty<byte>());
+    /// one sector of a CD's first track, as in its own file; null: past its end, or not a CD
+    public byte[]? Sector(long n)
+    {
+        if (!cd || n < 0 || n >= trackFrames) return null; int per = HunkBytes / Frame, no = (int)(n / per); if (last.no != no) last = (no, Hunk(no));
+        return last.b.AsSpan((int)(n % per) * Frame, trackSector).ToArray();
+    }
+
     /// one piece, unpacked and checked against its CRC
     public byte[] Hunk(int i)
     {

@@ -358,6 +358,7 @@ public sealed class WinGame
             catch (Exception e) { Log("game emulator: " + e.Message); }
         if (Emu == "retroarch" && Room is N64Room) { Emu = "gopher64"; Core = ""; Log("with a friend, each on their own PC: gopher64"); }
         if (Emu == "retroarch" && Room is AzaharRoom) { Emu = "azahar"; Core = ""; Log("with a friend, each on their own PC: Azahar"); }
+        if (Room is PsxRoom px && PsxRoom.Takes(Emu, Core)) { px.Was = Emu; Emu = "retroarch"; Core = PsxRoom.CoreFile; Log($"with a friend, each on their own PC: RetroArch (alone: {px.Was})"); }
         if (Friend != null && Emu == "retroarch") Core = FriendPlay.CoreFor(Core, Rom, Path.Combine(root, @"Emulators\RetroArch\cores"));   // (a core both systems can play with)
         E = Emus[Emu];
         // the SDL2 order, asked at once (meanwhile the questions): only these emulators use it
@@ -1072,6 +1073,7 @@ public sealed class WinGame
         var extra = new List<string>(); int result = 0; string? playerState = null;
         if (resumeState != "" && File.Exists(resumeState)) extra = Emu == "dolphin" ? new() { "-s", resumeState } : new() { "-statefile", resumeState };
 
+        if (Room == null && PsxRoom.Takes(Emu, Core) && !DryRun) await Task.Run(PsxSave.Back);
         if (Emu == "retroarch" && Core == "mupen64plus_next" && !DryRun) await Task.Run(N64Save.Back);   // (a game with a friend that was cut off: its save)
         // ---------- continue where you left off (RetroArch, DuckStation and PCSX2 keep the spot when the game is closed)
         var resumeFile = Path.Combine(here, @"runtime\resume.json");
@@ -1082,7 +1084,7 @@ public sealed class WinGame
         if (resumeState == "")
         {
             if (Emu == "retroarch") { var b = Path.GetFileNameWithoutExtension(Rom); try { canResume = Directory.Exists(raStates) && Directory.EnumerateFiles(raStates, b + ".state.auto", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchType = MatchType.Win32 }).Any(f => !OldSpot.Is(Rom, f)); } catch { } }
-            else if (Emu == "duckstation") canResume = Prop(resumeMap, resumeKey) != null;
+            else if (Emu == "duckstation") canResume = Prop(resumeMap, resumeKey) is { } dp && !OldSpot.Since(Rom, dp.ToString());
             else if (Emu == "pcsx2") canResume = Prop(resumeMap, pcsx2Key) is { } rp && File.Exists(rp.ToString());
         }
         bool resumeNow = false; if (Friend != null) canResume = false;   // (the host's game is the one both play)
@@ -1248,7 +1250,7 @@ public sealed class WinGame
         Script(Path.Combine(root, @"Tools\save-backup.ps1"), "-Since", playStart.ToString("s"));
         LearnId(proc, playStart);
         // a dated copy of the saves this game changed (Settings > Saves > "Restore a save")
-        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu is "gopher64" or "azahar" ? "retroarch" : Emu);
+        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu is "gopher64" or "azahar" ? "retroarch" : Room is PsxRoom pr ? pr.Was : Emu);
         if (result == 4)
         {
             // the same game again: all the controllers found, "Who's playing?", the emulator set up for them

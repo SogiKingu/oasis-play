@@ -41,17 +41,17 @@ public sealed record DsRoom(bool Host, int Port, int Buffer, string Out, bool Ot
     }
 }
 
-/// RetroArch's relay (as Online.cs has it at the top), for two and on this PC only. The host's RetroArch asks for a session and stays on that line;
+/// RetroArch's relay (as Online.cs has it at the top), for two and on this PC only (PsxPlay.cs has one too, at a port of its own). The host's RetroArch asks for a session and stays on that line;
 /// the friend's comes through the tunnel and is kept until then; the host's is told, and opens one more line for them
 public sealed class DsLine : IDisposable
 {
     public const int Door = 50970;
-    readonly TcpListener door = new(IPAddress.Loopback, Door); readonly List<TcpClient> all = new(); readonly object gate = new(); readonly byte[] id = RandomNumberGenerator.GetBytes(12);
+    readonly TcpListener door; readonly List<TcpClient> all = new(); readonly object gate = new(); readonly byte[] id = RandomNumberGenerator.GetBytes(12);
     NetworkStream? host; (NetworkStream s, byte[] first)? friend; bool told; volatile bool closed; long since;
     /// both RetroArchs talk to each other, and have for this long
     public double Seconds => Interlocked.Read(ref since) is > 0 and var t ? Stopwatch.GetElapsedTime(t).TotalSeconds : 0;
     static void Log(string m) => Ui.Log("ds line: " + m);
-    public DsLine() { door.Start(); new Thread(Doors) { IsBackground = true, Name = "ds line" }.Start(); }
+    public DsLine(int port = Door) { door = new(IPAddress.Loopback, port); door.Start(); new Thread(Doors) { IsBackground = true, Name = "ds line" }.Start(); }
     void Doors()
     {
         while (!closed)

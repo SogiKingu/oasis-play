@@ -1,0 +1,92 @@
+// Tests of a PlayStation game with a friend (PsxPlay.cs), without a window:
+//   psx-test                                          (OASIS_TEST_STORE) a memory card there and back, its name, a made-up disc, the system file both have
+//   psx-test disc <file>...                           a disc's number and mark, and how long it took to read
+//   psx-test card <root> <game>...                    the memory card DuckStation has for it there (only its name: nothing is opened)
+//   psx-test side <host|join> <root> <game> <folder> <seconds>   (OASIS_TEST_STORE, one for each side) one side of a real game over a real tunnel: the
+//                                                     two find each other by files in the folder, and what RetroArch is to be started with is written there
+using System.Diagnostics;
+using Avalonia;
+using System.Text;
+
+namespace OasisPlay;
+
+public static class PsxTest
+{
+    public static int Run(string[] a)
+    {
+        switch (a.ElementAtOrDefault(1))
+        {
+            case "disc": foreach (var f in a.Skip(2)) { var w = Stopwatch.StartNew(); var (s, p) = PsxDisc.Of(f); Console.WriteLine($"{s,-12} {p,-34} {w.ElapsedMilliseconds,5} ms  {Path.GetFileName(f)}"); } return 0;
+            case "card": Paths.RootOverride = a[2]; foreach (var f in a.Skip(3)) { var s = PsxDisc.Of(f).serial; var c = PsxData.Card(f, s); Console.WriteLine($"{s,-12} {(PsxData.Sticks(s) ? "sticks" : "no sticks"),-10} {(c == null ? "no card" : Path.GetFileName(c))}{(File.Exists(c) ? "   (there)" : "")}  <- {Path.GetFileName(f)}"); } return 0;
+            case "side" when a.Length > 6: return Side(a[2] == "host", a[3], a[4], a[5], double.Parse(a[6]));
+            default: return Self();
+        }
+    }
+
+    static int Side(bool host, string root, string rom, string dir, double secs)
+    {
+        Avalonia.AppBuilder.Configure<App>().UsePlatformDetect().SetupWithoutStarting();   // (the packed catalog)
+        Paths.RootOverride = root; PsxPlay.Shift = 100; string me = host ? "host" : "join", you = host ? "join" : "host"; int no = 0; Directory.CreateDirectory(dir);
+        var todo = new System.Collections.Concurrent.BlockingCollection<Action>(); var said = new HashSet<string>();
+        FriendWay.ForTest(x => todo.Add(x), (_, _, body) => { var f = Path.Combine(dir, $"{me}-{++no}.json"); File.WriteAllText(f + ".new", body); File.Move(f + ".new", f, true); return Task.FromResult(true); });
+        var w = Stopwatch.StartNew(); var p = new PsxPlay(host, rom); p.Add(new Who("1", you)); FriendRoom? room = null; string step = "";
+        while (w.Elapsed.TotalSeconds < secs && p.Step != "end")
+        {
+            if (todo.TryTake(out var act, 50)) act();
+            if (p.Step != step) Console.WriteLine($"{w.Elapsed.TotalSeconds:0.0} {me}: {step = p.Step}");
+            foreach (var f in Directory.GetFiles(dir, you + "-*.json").Order()) if (said.Add(f)) { var b = File.ReadAllText(f); if (b == "bye") p.Finish("1", "bye"); else p.Heard("1", b); }
+            if (room == null && p.Room is { } r && p.Step == "on")
+            {
+                // (as the launchers do it: the room as one line, and RetroArch's lines and arguments from it)
+                room = FriendRoom.From(r.Line)!; if (room.Line != r.Line) { Console.WriteLine("BAD   the line: " + r.Line); return 1; }
+                File.WriteAllLines(Path.Combine(dir, me + ".cfg"), room.Lines(rom, "Player " + me), new UTF8Encoding(false)); room.Going(); File.WriteAllLines(Path.Combine(dir, me + ".args"), room.Args(rom, me)); Console.WriteLine($"{w.Elapsed.TotalSeconds:0.0} {me}: {r.Line}");
+            }
+        }
+        if (File.Exists(Path.Combine(dir, "wait"))) while (!File.Exists(Path.Combine(dir, "closed"))) Thread.Sleep(100);   // (the emulators are gone: their cards are written)
+        Console.WriteLine($"{me}: {(p.Began ? "both played" : "NOT played")}, ended \"{p.Why}\""); room?.Done(rom); while (todo.TryTake(out var x, 400)) x(); p.Dispose(); return p.Began ? 0 : 1;
+    }
+
+    static int Self()
+    {
+        int bad = 0; void Ok(string w, bool ok, string more = "") { Console.WriteLine((ok ? "OK    " : "BAD   ") + w + (more != "" ? "  " + more : "")); if (!ok) bad++; }
+        if (GameSetting.TestStore == null) { Console.WriteLine("OASIS_TEST_STORE first"); return 1; }
+        var d = Path.Combine(GameSetting.TestStore, "psx"); if (Directory.Exists(d)) Directory.Delete(d, true); Directory.CreateDirectory(d);
+
+        // ---- the card there and back
+        byte[] Card(int saves, byte fill) { var b = new byte[0x20000]; b[0] = (byte)'M'; b[1] = (byte)'C'; for (int i = 1; i < 16; i++) { b[i * 128] = (byte)(i <= saves ? 0x51 : 0xA0); if (i <= saves) Array.Fill(b, fill, i * 0x2000, 0x2000); } return b; }
+        string own = Path.Combine(d, "memcards", "Test Game (USA)_1.mcd"), rom = Path.Combine(d, "Test Game.chd"), dir = Path.Combine(d, "saves"), srm = Path.Combine(dir, "Test Game.srm"), note = Path.Combine(RoomPlay.Folder, "psx-save.json"); Directory.CreateDirectory(Path.GetDirectoryName(own)!);
+        var one = Card(1, 7); var two = Card(2, 9); File.WriteAllBytes(own, one);
+        PsxSave.Give(rom, own, dir); Ok("the card goes in as it is", File.ReadAllBytes(srm).SequenceEqual(one));
+        PsxSave.Back(); Ok("nothing saved: nothing changes", File.ReadAllBytes(own).SequenceEqual(one) && !File.Exists(note) && !OldSpot.Since(rom, DateTime.Now.AddMinutes(-1).ToString("s")));
+        PsxSave.Give(rom, own, dir); var mark = (byte[])one.Clone(); mark[63 * 128 + 5] = 1; File.WriteAllBytes(srm, mark); PsxSave.Back(); Ok("only an emulator's mark: not a new save", File.ReadAllBytes(own).SequenceEqual(one));
+        PsxSave.Give(rom, own, dir); File.WriteAllBytes(srm, two); PsxSave.Back(); Ok("what was saved comes back", File.ReadAllBytes(own).SequenceEqual(two) && File.ReadAllBytes(Path.Combine(RoomPlay.Folder, "psx-before.mcd")).SequenceEqual(one));
+        Ok("the older spot is not offered, a later one is", OldSpot.Since(rom, DateTime.Now.AddMinutes(-1).ToString("s")) && !OldSpot.Since(rom, DateTime.Now.AddMinutes(1).ToString("s")));
+        PsxSave.Give(rom, own, dir); File.WriteAllBytes(srm, one); var three = Card(3, 5); File.WriteAllBytes(own, three); PsxSave.Back();
+        var kept = Path.Combine(RoomPlay.Folder, "psx-kept"); Ok("saved alone since: that one stays, the other is kept", File.ReadAllBytes(own).SequenceEqual(three) && Directory.GetFiles(kept, "*.srm", SearchOption.AllDirectories).Any(f => File.ReadAllBytes(f).SequenceEqual(one)));
+        PsxSave.Give(rom, own, dir); File.WriteAllBytes(srm, two); PsxSave.Give(rom, own, dir); Ok("cut off, then another game: it came back first", File.ReadAllBytes(own).SequenceEqual(two) && File.ReadAllBytes(srm).SequenceEqual(two)); PsxSave.Back();
+        File.Delete(own); PsxSave.Give(rom, own, dir); File.WriteAllBytes(srm, Card(0, 0)); PsxSave.Back(); Ok("no card before and nothing saved: none is made", !File.Exists(own));
+        PsxSave.Give(rom, own, dir); File.WriteAllBytes(srm, one); PsxSave.Back(); Ok("no card before, one saved: it is there", File.Exists(own) && File.ReadAllBytes(own).SequenceEqual(one));
+        PsxSave.Give(rom, null, dir); File.WriteAllBytes(srm, two); PsxSave.Back(); Ok("the friend's side: theirs is not touched", File.ReadAllBytes(own).SequenceEqual(one));
+        File.WriteAllBytes(own, new byte[100]); PsxSave.Give(rom, own, dir); File.WriteAllBytes(srm, two); PsxSave.Back(); Ok("not a card: left alone", new FileInfo(own).Length == 100);
+
+        // ---- its name, by DuckStation's own rule
+        string ds = Path.Combine(d, "duck"); Directory.CreateDirectory(Path.Combine(ds, "gamesettings")); void Set(string t) => File.WriteAllText(Path.Combine(ds, "settings.ini"), t); string? Name(string s, string f = "My Game.chd", string? p = null) => PsxData.Card(Path.Combine(d, f), s, ds, p) is { } c ? Path.GetRelativePath(d, c).Replace('\\', '/') : null;
+        Set("[Main]\nx = 1\n"); Ok("no number: by the file's name", Name("") == "duck/memcards/My Game_1.mcd", Name("")!); Set("[MemoryCards]\nCard1Type = Shared\n"); Ok("one card for all", Name("SLUS-01041") == "duck/memcards/shared_card_1.mcd");
+        Set("[MemoryCards]\nCard1Type = PerGame\n[Folders]\nMemoryCards = cards\n"); Ok("by number, in a folder of their choice", Name("SLUS-01041") == "duck/cards/SLUS-01041_1.mcd"); Ok("another player's", Name("SLUS-01041", p: Path.Combine(d, "kid")) == "kid/DuckStation/memcards/SLUS-01041_1.mcd");
+        File.WriteAllText(Path.Combine(ds, "gamesettings", "SLUS-01041.ini"), "[MemoryCards]\nCard1Type = None\n"); Ok("this game: none", Name("SLUS-01041") == null);
+
+        // ---- a made-up disc, as .iso, .bin with .cue, and with one byte changed
+        var iso = new byte[400 * 2048]; void Text(int at, string t) => Encoding.ASCII.GetBytes(t).CopyTo(iso, at); void Num(int at, int v) => BitConverter.GetBytes(v).CopyTo(iso, at);
+        int Row(int at, string n, int lba, int len) { int rl = 33 + n.Length + (n.Length % 2 == 0 ? 1 : 0); iso[at] = (byte)rl; Num(at + 2, lba); Num(at + 10, len); iso[at + 32] = (byte)n.Length; Text(at + 33, n); return at + rl; }
+        int pv = 16 * 2048; iso[pv] = 1; Text(pv + 1, "CD001"); Num(pv + 80, 400); Num(pv + 158, 20); Num(pv + 166, 2048); int r = Row(20 * 2048, "SYSTEM.CNF;1", 21, 40); r = Row(r, "EXE", 22, 2048); Text(21 * 2048, "BOOT = cdrom:\\EXE\\SLUS_010.41;1\r\nTCB=4\r\n"); Row(22 * 2048, "SLUS_010.41;1", 23, 5000); Array.Fill(iso, (byte)0x5A, 23 * 2048, 5000);
+        string i1 = Path.Combine(d, "a.iso"), b1 = Path.Combine(d, "b.bin"), c1 = Path.Combine(d, "b.cue"), i2 = Path.Combine(d, "c.iso"), m1 = Path.Combine(d, "m.m3u"); File.WriteAllBytes(i1, iso);
+        using (var o = File.Create(b1)) for (int s = 0; s < 400; s++) { var x = new byte[2352]; for (int k = 1; k < 11; k++) x[k] = 0xFF; x[15] = 2; x[18] = 8; Buffer.BlockCopy(iso, s * 2048, x, 24, 2048); o.Write(x); }
+        File.WriteAllText(c1, "FILE \"b.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"); File.WriteAllText(m1, "#EXTM3U\na.iso\n\nb.cue\n"); var A = PsxDisc.Of(i1); var B = PsxDisc.Of(c1); iso[25 * 2048 + 3] ^= 1; File.WriteAllBytes(i2, iso); var C = PsxDisc.Of(i2);
+        Ok("a disc's number, in a folder of the disc", A.serial == "SLUS-01041", A.serial); Ok("the same disc in two kinds of file", A.print != "" && A == B); Ok("a byte of the game changed: another version", C.serial == A.serial && C.print != A.print); Ok("two discs", PsxDisc.Of(m1) is { serial: "SLUS-01041", print.Length: 32 } mm && mm.print != A.print);
+
+        // ---- the system file both have
+        PsxBios.One Bi(string s, char g) => new(s, s, g); var mine = new List<PsxBios.One> { Bi("1", 'A'), Bi("2", 'E'), Bi("3", 'J') };
+        Ok("the game's region first", PsxBios.Pick(mine, new[] { "3", "2", "1" }, "SLES-1") == "2" && PsxBios.Pick(mine, new[] { "3", "2", "1" }, "SLPS-1") == "3"); Ok("another region's when only that is on both", PsxBios.Pick(mine, new[] { "1", "9" }, "SLES-1") == "1"); Ok("none on both", PsxBios.Pick(mine, new[] { "9" }, "SLES-1") == "");
+        Console.WriteLine(bad == 0 ? "all well" : $"{bad} bad"); return bad == 0 ? 0 : 1;
+    }
+}
