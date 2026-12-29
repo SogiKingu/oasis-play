@@ -42,7 +42,7 @@ $gl = 'Tools\GameLauncher'
 Take $gl @('*.ps1', '*.exe', '*.dll') -maxKB 4096   # no *.json: game info is made from each person's own games
 Take $gl @('arcade.txt')   # the arcade games' names
 Take $gl @('local-players.json')   # except how many play together in known games (the multiplayer list)
-foreach ($d in 'src', 'fonts', 'presentmon', 'cheats', 'templates', 'updater\ra-autoconfig', 'icons') { Take "$gl\$d" -Recurse -maxKB 8192 }
+foreach ($d in 'src', 'fonts', 'presentmon', 'smaller', 'cheats', 'templates', 'updater\ra-autoconfig', 'icons') { Take "$gl\$d" -Recurse -maxKB 8192 }
 Take "$gl\updater" @('*.ps1', '*.exe')
 Take 'Tools' @('make-shortcuts.ps1', 'setup-save-sync.ps1', 'cloud-sync.ps1', 'save-folders.ps1', 'save-backup.ps1', 'save-snapshot.ps1', 'save-conflicts.ps1', 'setup-pc.ps1', 'change-drive-letter.ps1', 'add-to-steam.ps1', 'steam-guide.ps1', 'steam-input.ps1', 'uninstall.ps1')
 # files this PC may still have that Oasis Play no longer ships (0.27: the old start screen's helpers, ES-DE's last scripts, unused icons;

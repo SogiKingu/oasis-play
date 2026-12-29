@@ -19,6 +19,8 @@ public sealed class Chd : IDisposable
     public readonly long Size; public readonly int HunkBytes; public readonly int Hunks;
     /// the first track of a CD: its bytes for each sector (as in a .bin / .iso), how many sectors, sound (its samples are the other way round here)
     readonly int trackSector; readonly long trackFrames; readonly bool trackSound; readonly bool cd;
+    readonly List<(string type, long frames, long pad)> tracks = new();
+    static int SectorOf(string type) => type switch { "MODE1" or "MODE1/2048" or "MODE2_FORM1" or "MODE2/2048" => 2048, "MODE2" or "MODE2/2336" or "MODE2_FORM_MIX" => 2336, "MODE2_FORM2" or "MODE2/2324" => 2324, _ => 2352 };
     /// what the game's own file was: a DVD's .iso, or the first track of a CD
     public long FirstTrackSize => cd ? trackFrames * trackSector : Size;
 
@@ -41,10 +43,11 @@ public sealed class Chd : IDisposable
             if (tag is "CHTR" or "CHT2" or "CHGT" or "CHGD")
             {
                 var s = Encoding.ASCII.GetString(Read(at + 16, len)); var t = Regex.Match(s, @"TRACK:(\d+) TYPE:(\S+) .*?FRAMES:(\d+)"); var pad = Regex.Match(s, @"PAD:(\d+)");
+                if (t.Success) tracks.Add((t.Groups[2].Value, long.Parse(t.Groups[3].Value), pad.Success ? long.Parse(pad.Groups[1].Value) : 0));
                 if (t.Success && t.Groups[1].Value == "1")
                 {
                     cd = true; trackFrames = long.Parse(t.Groups[3].Value) - (pad.Success ? long.Parse(pad.Groups[1].Value) : 0); trackSound = t.Groups[2].Value == "AUDIO";
-                    trackSector = t.Groups[2].Value switch { "MODE1" or "MODE1/2048" or "MODE2_FORM1" or "MODE2/2048" => 2048, "MODE2" or "MODE2/2336" or "MODE2_FORM_MIX" => 2336, "MODE2_FORM2" or "MODE2/2324" => 2324, _ => 2352 };
+                    trackSector = SectorOf(t.Groups[2].Value);
                 }
             }
             at = (long)BinaryPrimitives.ReadUInt64BigEndian(m.AsSpan(8));
@@ -72,6 +75,30 @@ public sealed class Chd : IDisposable
             }
         }
         if (left > 0) throw new InvalidDataException("the .chd ends too early");
+    }
+
+    /// everything in it, in order, as it was in the game's own files: every track's sectors one after another (sound the way a .bin has it),
+    /// or the whole DVD. (Shrink.cs: compared with the game's own files before those go.)
+    public void Everything(Action<byte[], int> take, CancellationToken stop = default)
+    {
+        if (!cd) { FirstTrack(take, stop); return; }
+        int per = HunkBytes / Frame, batch = Math.Clamp(Environment.ProcessorCount, 1, 16) * 8, first = -1; var got = Array.Empty<byte[]>(); long at = 0;
+        foreach (var (type, frames, pad) in tracks)
+        {
+            int size = SectorOf(type); bool sound = type == "AUDIO"; var o = new byte[size * 64]; int n = 0;
+            for (long i = 0; i < frames - pad; i++)
+            {
+                int hunk = (int)((at + i) / per);
+                if (first < 0 || hunk < first || hunk >= first + got.Length)
+                {
+                    first = hunk; got = new byte[Math.Min(batch, Hunks - hunk)][]; if (got.Length <= 0) throw new InvalidDataException("the .chd ends too early");
+                    try { Parallel.For(0, got.Length, new ParallelOptions { CancellationToken = stop }, k => got[k] = Hunk(first + k)); } catch (AggregateException x) { throw x.InnerExceptions[0]; }
+                }
+                Buffer.BlockCopy(got[hunk - first], (int)((at + i) % per) * Frame, o, n, size); n += size;
+                if (n == o.Length || i == frames - pad - 1) { if (sound) for (int k = 0; k + 1 < n; k += 2) (o[k], o[k + 1]) = (o[k + 1], o[k]); take(o, n); n = 0; }
+            }
+            at += (frames + 3) / 4 * 4;   // (each track fills up to four sectors)
+        }
     }
 
     /// one sector of a disc of 2048-byte sectors (a DVD's or a PSP's)

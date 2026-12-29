@@ -453,6 +453,7 @@ public static class Program
         }
         if (args.FirstOrDefault() == "uninstall" && args.Contains("--yes")) return Setup.Uninstall.Cli(args);   // oasis-play uninstall --choice keep|all --yes [--log <file>]: no window (tests)
         if (args.FirstOrDefault() == "n64-test") return N64Save.Test();   // test: a Nintendo 64 save there and back, and the meeting point
+        if (args.FirstOrDefault() == "shrink") return Setup.Shrink.Cli(args);   // oasis-play shrink --root <folder> list|get|go [name]: "Make games smaller" without its page (tests)
         if (args.FirstOrDefault() == "psx-test") return PsxTest.Run(args);   // test: a PlayStation memory card there and back, a disc's number, and the two sides over a real tunnel
         if (args.FirstOrDefault() == "psx-speed-run" && args.Length > 2) return PsxSpeed.Child(args);   // (PsxPlay.cs: can this PC play it in step)
         if (args.FirstOrDefault() is "switchroom-test" or "3dsroom-test")   // test: switchroom-test <port> [seconds]: the room alone, for two emulators started by hand (password: oasis)

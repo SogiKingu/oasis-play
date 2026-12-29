@@ -168,7 +168,7 @@ public sealed class ThreeDsPlay : BesidePlay
     {
         try
         {
-            using var f = File.OpenRead(file); var h = new byte[0x4160]; if (f.ReadAtLeast(h, h.Length, false) < h.Length) return null;
+            var h = Setup.Z3ds.Head(file, 0x4160);   // (also a packed one: .zcci, .zcxi)
             int at = Encoding.ASCII.GetString(h, 0x100, 4) switch { "NCSD" => (int)Math.Min(0x4000, BitConverter.ToUInt32(h, 0x120) * 0x200L), "NCCH" => 0, _ => -1 }; if (at < 0 || Encoding.ASCII.GetString(h, at + 0x100, 4) != "NCCH") return null;
             return Regex.Match(Encoding.ASCII.GetString(h, at + 0x150, 16), @"^(?:CTR|KTR)-[A-Z]-([A-Z0-9]{3})[A-Z0-9]") is { Success: true } m ? m.Groups[1].Value : null;
         }
