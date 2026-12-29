@@ -72,7 +72,7 @@ public partial class SettingsView
         if (pBackup != null) titles[pBackup] = Tr("نسخ واستيراد", "Backup and import");
         titles[pRepair!] = Tr("افحص وصلّح", "Check and fix");
         sections.RemoveAll(s => s.Key == "repair");
-        sections.Insert(1, new("games", 0xf03a, Tr("الألعاب والمكتبة", "Games and library"), Tr("مكان الألعاب وترتيبها، والأغلفة والفيديوهات، وتصغير حجمها", "Where the games are and their order, covers and videos, and making them smaller"), () => new Control[] { pLibrary, pMedia, pShrink }));
+        sections.Insert(1, new("games", 0xf03a, Tr("الألعاب والمكتبة", "Games and library"), Tr("مكان الألعاب وترتيبها، والأغلفة والفيديوهات، وتصغير حجمها", "Where games are, covers and videos, and making games smaller"), () => new Control[] { pLibrary, pMedia, pShrink }));
         sections.Insert(3, new("look", 0xf53f, Tr("الشكل والواجهة", "Look and layout"), Tr("فاتح أو داكن، واللغة، وعرض الألعاب، والشاشة والحجم", "Light or dark, language, views and size"), () => new Control[] { pLookSec, pLookView, pLookSize }));
         titles[pExtras] = Tr("الإنجازات", "Achievements");   // (a tab of Playing; the old Extras section's Steam box is in Look, its covers in Games and library)
         sections.Add(new("repair", 0xf7d9, Tr("التحديثات والإصلاح", "Updates and repair"), Tr($"افحص وصلّح، التحديثات، وعن البرنامج · نسختك {Ver()}", $"Check and fix, updates, about · your version {Ver()}"), () => new Control[] { pRepair!, pUpdates, pAbout }));
