@@ -359,6 +359,17 @@ public static class LibData
         });
     }
 
+    /// Settings open as a program of their own made it smaller while this window has its old name: the new one. True: it was so
+    public static bool Smaller(LibGame g)
+    {
+        try
+        {
+            if (g.File == "" || System.IO.File.Exists(g.File) || Directory.Exists(g.File) || Path.GetExtension(g.File) is not { Length: > 0 } ext) return false;
+            foreach (var x in new[] { ".chd", ".rvz", ".wua", ".zar", ".zcci", ".zcxi" }) if (System.IO.File.Exists(g.File[..^ext.Length] + x)) { g.File = g.File[..^ext.Length] + x; g.Rel = g.Rel[..^ext.Length] + x; return true; }
+        }
+        catch (Exception e) { Ui.Log("library: smaller: " + e.Message); }
+        return false;
+    }
     /// one game's entry in its system's gamelist.xml changed and saved (a new file put in place, never half a file)
     static bool Edit(LibSystem sys, LibGame g, string what, Action<XmlDocument, XmlElement> change)
     {
@@ -377,6 +388,7 @@ public static class LibData
                 return true;
             }
             }
+            if (Smaller(g)) return Edit(sys, g, what, change);
             Ui.Log($"library: {g.Rel} not in {gl}");
         }
         catch (Exception x) { Ui.Log($"library: {what} not saved: " + x.Message); }

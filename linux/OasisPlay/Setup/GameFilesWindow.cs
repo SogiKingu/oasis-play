@@ -291,7 +291,7 @@ public class GameFilesWindow : Window
     }
     /// an emulator open: its files are in use
     // a program's name starts with one of these (an AppImage runs as "PCSX2.AppImage", its emulator inside as "pcsx2-qt")
-    static readonly string[] EmuNames = { "duckstation", "pcsx2", "dolphin-emu", "rpcs3", "cemu", "lichii", "retroarch", "eden", "xemu", "xenia", "vita3k" };
+    static readonly string[] EmuNames = { "duckstation", "pcsx2", "dolphin-emu", "rpcs3", "cemu", "lichii", "retroarch", "eden", "xemu", "xenia", "vita3k", "azahar", "ppsspp", "melonds", "flycast", "fritchii", "gopher64" };
     public static bool EmulatorOpen()
     {
         if (OperatingSystem.IsWindows())   // (no /proc: the running programs' names; Dolphin is Dolphin.exe there)

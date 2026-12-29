@@ -150,6 +150,17 @@ public sealed partial class LibraryView
 
     public const int RowSettings = 2001, RowCheats = 2002, RowManual = 2003;
     readonly Dictionary<LibGame, GameInfo?> rowInfo = new();
+    /// a game was packed smaller under another name: the same game, in every list it is in
+    public void Renamed(string was, string now)
+    {
+        bool Same(string f) { try { return f != "" && Path.GetFullPath(f).Equals(was, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal); } catch { return false; } }
+        was = Path.GetFullPath(was); var cur = CurGame;
+        foreach (var g in Systems.Append(Found).SelectMany(s => s?.Games ?? new()).Where(g => Same(g.File)).Distinct().ToList())
+        {
+            if (g == cur) Info?.Renamed(now);
+            g.File = g.File[..^Path.GetExtension(was).Length] + Path.GetExtension(now); g.Rel = g.Rel[..^Path.GetExtension(was).Length] + Path.GetExtension(now); rowInfo.Remove(g);
+        }
+    }
     /// what the game has (settings, cheats, a manual): read once a game is chosen and the row stands still
     GameInfo? RowInfo(LibSystem s, LibGame g)
     {
