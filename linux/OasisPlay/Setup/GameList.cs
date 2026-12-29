@@ -153,7 +153,7 @@ public static class GameList
     }
 
     // ================= the game lists
-    static readonly Dictionary<string, int> CouchMax = new() { ["psp"] = 0, ["nds"] = 0, ["n3ds"] = 0, ["gb"] = 0, ["gbc"] = 0, ["gba"] = 0, ["gamegear"] = 0, ["mastersystem"] = 2, ["msx"] = 2, ["atari2600"] = 2, ["atari7800"] = 2, ["arcade"] = 4, ["segacd"] = 2, ["sega32x"] = 2, ["saturn"] = 2, ["snes"] = 2, ["nes"] = 2, ["genesis"] = 4, ["psx"] = 4, ["ps2"] = 4, ["ps3"] = 4, ["n64"] = 4, ["gc"] = 4, ["wii"] = 4, ["dreamcast"] = 4, ["wiiu"] = 5, ["switch"] = 8, ["switch2"] = 8 };
+    static readonly Dictionary<string, int> CouchMax = new() { ["psp"] = 0, ["nds"] = 0, ["n3ds"] = 0, ["gb"] = 0, ["gbc"] = 0, ["gba"] = 0, ["gamegear"] = 0, ["mastersystem"] = 2, ["msx"] = 2, ["atari2600"] = 2, ["atari7800"] = 2, ["pcenginecd"] = 2, ["xbox"] = 4, ["xbox360"] = 4, ["psvita"] = 0, ["arcade"] = 4, ["segacd"] = 2, ["sega32x"] = 2, ["saturn"] = 2, ["snes"] = 2, ["nes"] = 2, ["genesis"] = 4, ["psx"] = 4, ["ps2"] = 4, ["ps3"] = 4, ["n64"] = 4, ["gc"] = 4, ["wii"] = 4, ["dreamcast"] = 4, ["wiiu"] = 5, ["switch"] = 8, ["switch2"] = 8 };
     static string Group => Tr("ألعاب جماعية", "Local Multiplayer");   // the multiplayer list's name, in this PC's language (English: on one screen, not online; the theme has a picture for each name)
     static readonly string[] Groups = { "ألعاب جماعية", "Local Multiplayer" };
     /// ES-DE in this PC's language (Tools/language.txt): its menus and the theme's system names (en_US / ar_SA), and the multiplayer list's name; ES-DE closed
@@ -263,6 +263,7 @@ public static class GameList
                 // Arabic: our own description (one already in Arabic, written by hand in metadata.json, stays); the multiplayer line stays first
                 if (!Lang.En && !Regex.IsMatch(desc, @"[؀-ۿ]") && (ArDesc().map.GetValueOrDefault($"{s.Name}|{Norm(nm)}") ?? ArDesc().map.GetValueOrDefault($"{s.Name}|{Norm(b)}")) is { } ad) desc = ad;
                 var mp = MpLine(pl, extra?.GetValueOrDefault("coop")); if (mp != null) desc = desc != "" ? mp + "\n\n" + desc : mp;
+                if (Regions.Line(b) is { } tl) desc = desc != "" ? tl + "\n\n" + desc : tl;   // ("a Japanese game, translated to English")
                 if (Buttons(s.Name) is { } bl) desc = desc != "" ? bl + "\n\n" + desc : bl;
                 if (desc != "") g.Add(new XElement("desc", desc));
                 if (extra != null) foreach (var k in new[] { "rating", "releasedate", "developer", "publisher", "genre" }) if (extra.TryGetValue(k, out var val)) g.Add(new XElement(k, val));
@@ -436,6 +437,7 @@ public static class GameList
     {
         "arcade" => Tr("زر Select يدخل عملة، وبعده Start يبدأ اللعب.", "Select puts in a coin, then Start begins the game."),
         "atari2600" => Tr("زر Start يبدأ اللعبة، وSelect يغيّر نوع اللعب.", "Start begins the game, Select changes the kind of game."),
+        "pcenginecd" => Tr("زر Run يبدأ اللعبة ويوقفها، وهو Start في يدك.", "Run begins and pauses the game: Start on your controller."),
         "atari7800" => Tr("زر الإطلاق يبدأ اللعبة، وStart يوقفها مؤقتاً.", "The fire button begins the game, Start pauses it."),
         _ => null,
     };
@@ -459,7 +461,7 @@ public static class GameList
         ["msx"] = new[] { "Microsoft MSX", "Microsoft MSX2", "Microsoft MSX2+" },
         ["gb"] = new[] { "Nintendo Game Boy" }, ["gbc"] = new[] { "Nintendo Game Boy Color" }, ["gba"] = new[] { "Nintendo Game Boy Advance" },
         ["mastersystem"] = new[] { "Sega Master System" }, ["gamegear"] = new[] { "Sega Game Gear" },
-        ["atari2600"] = new[] { "Atari 2600" }, ["atari7800"] = new[] { "Atari 7800" }, ["arcade"] = new[] { "Arcade" },
+        ["atari2600"] = new[] { "Atari 2600" }, ["atari7800"] = new[] { "Atari 7800" }, ["pcenginecd"] = new[] { "NEC TurboGrafx-CD" }, ["xbox"] = new[] { "Microsoft Xbox" }, ["xbox360"] = new[] { "Microsoft Xbox 360" }, ["psvita"] = new[] { "Sony Playstation Vita" }, ["arcade"] = new[] { "Arcade" },
     };
     /// a LaunchBox platform that is this system's own (its pictures may be this system's games')
     static bool OwnPlatform(string sys, string platform) => Platforms.TryGetValue(sys, out var p) && p.Contains(platform);
@@ -733,9 +735,10 @@ public static class GameList
             if (!Directory.Exists(s.Dir)) continue;
             var all = Directory.GetFiles(s.Dir).Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Select(f => Path.GetFileNameWithoutExtension(f)).ToHashSet();
             var copies = all.Where(b => CopyRx.IsMatch(b) && all.Contains(CopyRx.Replace(b, ""))).ToList();
-            foreach (var grp in copies.GroupBy(b => CopyRx.Replace(b, "")))
+            // (and a game that is a translated copy by its own name, "Game (Japan) (T-En by ...)": Regions.cs)
+            foreach (var grp in copies.Concat(all.Where(b => !CopyRx.IsMatch(b) && Regions.Translated(b) != null)).GroupBy(b => CopyRx.Replace(b, "")))
             {
-                var b = grp.Key; bool hasAR = grp.Any(x => x.EndsWith(" - AR")), hasMod = grp.Any(x => x.EndsWith(" - Mod"));
+                var b = grp.Key; bool hasAR = grp.Any(x => x.EndsWith(" - AR")) || Regions.Translated(b) != null, hasMod = grp.Any(x => x.EndsWith(" - Mod"));
                 var media = Path.Combine(EsData, "downloaded_media", s.Name); var cover = Path.Combine(media, "covers", b + ".png");
                 var bk = Path.Combine(bkRoot, s.Name); var orig = Path.Combine(bk, "covers", b + ".png");
                 if (!File.Exists(orig))   // first time: keep the original pictures

@@ -59,7 +59,7 @@ public static class Media
         ["msx"] = new[] { "Microsoft_-_MSX", "Microsoft_-_MSX2" },
         ["gb"] = new[] { "Nintendo_-_Game_Boy" }, ["gbc"] = new[] { "Nintendo_-_Game_Boy_Color" }, ["gba"] = new[] { "Nintendo_-_Game_Boy_Advance" },
         ["mastersystem"] = new[] { "Sega_-_Master_System_-_Mark_III" }, ["gamegear"] = new[] { "Sega_-_Game_Gear" },
-        ["atari2600"] = new[] { "Atari_-_2600" }, ["atari7800"] = new[] { "Atari_-_7800" }, ["arcade"] = new[] { "FBNeo_-_Arcade_Games", "MAME" },
+        ["atari2600"] = new[] { "Atari_-_2600" }, ["atari7800"] = new[] { "Atari_-_7800" }, ["pcenginecd"] = new[] { "NEC_-_PC_Engine_CD_-_TurboGrafx-CD" }, ["xbox"] = new[] { "Microsoft_-_Xbox" }, ["xbox360"] = new[] { "Microsoft_-_Xbox_360" }, ["psvita"] = new[] { "Sony_-_PlayStation_Vita" }, ["arcade"] = new[] { "FBNeo_-_Arcade_Games", "MAME" },
     };
     static readonly (string from, string to)[] Types = { ("Named_Boxarts", "covers"), ("Named_Snaps", "screenshots"), ("Named_Titles", "titlescreens") };
     internal static string Norm(string s)

@@ -78,7 +78,7 @@ public static class Hardware
     }
 
     /// the level one emulator gets: "mid" is 1440p for the light ones and 1080p for the heavy ones (PS3, Switch, Wii U)
-    public static string Resolve(string profile, string emuId) => profile != "mid" ? profile : emuId is "RPCS3" or "Lichii" or "Cemu" ? "handheld" : "desktop";
+    public static string Resolve(string profile, string emuId) => profile != "mid" ? profile : emuId is "RPCS3" or "Lichii" or "Cemu" or "Xenia" ? "handheld" : "desktop";
 
     static string Read(string f) => File.Exists(f) ? File.ReadAllText(f).Trim() : "";
 

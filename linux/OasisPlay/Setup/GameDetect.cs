@@ -29,7 +29,8 @@ public static class GameDetect
         ["genesis"] = "genesis megadrive md segagenesis segamegadrive genesismegadrive", ["sega32x"] = "32x sega32x", ["segacd"] = "segacd megacd megacdjp segamegacd",
         ["saturn"] = "saturn saturnjp segasaturn", ["dreamcast"] = "dreamcast dc segadreamcast", ["mastersystem"] = "mastersystem sms segamastersystem markiii",
         ["gamegear"] = "gamegear gg segagamegear", ["msx"] = "msx msx1 msx2 microsoftmsx",
-        ["atari2600"] = "atari2600 2600 vcs atarivcs a2600", ["atari7800"] = "atari7800 7800 a7800", ["arcade"] = "arcade fbneo finalburnneo fba finalburnalpha mame",
+        ["atari2600"] = "atari2600 2600 vcs atarivcs a2600", ["atari7800"] = "atari7800 7800 a7800", ["pcenginecd"] = "pcenginecd tgcd tg16cd turbografxcd turbografx16cd pcecd pcengine turbografx16cdrom necpcenginecd necpcenginecdturbografxcd necturbografxcd",
+        ["xbox360"] = "xbox360 x360 microsoftxbox360", ["xbox"] = "xbox microsoftxbox xboxoriginal ogxbox", ["psvita"] = "psvita vita playstationvita sonyplaystationvita sonypsvita", ["arcade"] = "arcade fbneo finalburnneo fba finalburnalpha mame",
     };
     static readonly Dictionary<string, string> ByAlias = Alias.SelectMany(kv => kv.Value.Split(' ').Select(a => (a, kv.Key))).GroupBy(x => x.a).ToDictionary(g => g.Key, g => g.First().Key);
     // extensions that belong to one system only
@@ -38,10 +39,10 @@ public static class GameDetect
         [".nes"] = "nes", [".fds"] = "nes", [".sfc"] = "snes", [".smc"] = "snes", [".fig"] = "snes", [".swc"] = "snes", [".n64"] = "n64", [".z64"] = "n64", [".v64"] = "n64", [".gb"] = "gb", [".gbc"] = "gbc", [".gba"] = "gba", [".nds"] = "nds",
         [".3ds"] = "n3ds", [".cci"] = "n3ds", [".cia"] = "n3ds", [".md"] = "genesis", [".gen"] = "genesis", [".smd"] = "genesis", [".32x"] = "sega32x", [".sms"] = "mastersystem", [".gg"] = "gamegear",
         [".gdi"] = "dreamcast", [".cdi"] = "dreamcast", [".rvz"] = "gc", [".gcz"] = "gc", [".wbfs"] = "wii", [".nsp"] = "switch", [".xci"] = "switch", [".nsz"] = "switch", [".xcz"] = "switch",
-        [".wua"] = "wiiu", [".wux"] = "wiiu", [".cso"] = "psp", [".pbp"] = "psx", [".mx1"] = "msx", [".mx2"] = "msx", [".a26"] = "atari2600", [".a78"] = "atari7800",
+        [".wua"] = "wiiu", [".wux"] = "wiiu", [".cso"] = "psp", [".pbp"] = "psx", [".mx1"] = "msx", [".mx2"] = "msx", [".a26"] = "atari2600", [".a78"] = "atari7800", [".xex"] = "xbox360", [".zar"] = "xbox360", [".vpk"] = "psvita", [".psvita"] = "psvita",
     };
     // a game's main file (what counts as one game); .bin counts only without a .cue beside it
-    static readonly HashSet<string> Main = Ext.Keys.Concat(new[] { ".iso", ".chd", ".cue", ".m3u", ".bin", ".img", ".zip", ".7z", ".rom", ".dsk", ".cas" }).ToHashSet();
+    static readonly HashSet<string> Main = Ext.Keys.Concat(new[] { ".iso", ".chd", ".cue", ".m3u", ".bin", ".img", ".zip", ".7z", ".rom", ".dsk", ".cas", ".pkg" }).ToHashSet();
     // folders that are not games (a person's own extras, ours)
     static readonly Regex Skip = new(@"updat|dlc|bios|firmware|^saves?$|states|screenshot|media|images|covers|boxart|manual|video|gamelist|^backups?$|amiibo", RegexOptions.IgnoreCase);
     static readonly Regex RefRx = new(@"(?m)(?:FILE\s+""([^""]+)""|^\s*\d+\s+\d+\s+\d+\s+\d+\s+""?([^""\r\n]+?)""?\s+\d+\s*$|^([^#\r\n][^\r\n]*\.(?:chd|cue|iso|bin|gdi|cdi))\s*$)");
@@ -55,6 +56,7 @@ public static class GameDetect
     // a disc image (.iso 2048-byte sectors, .bin / .img 2352): its console, "a/b" when it cannot tell between two, or null
     static string? Disc(string path)
     {
+        if (NewConsoles.XboxDisc(path) is { } xb) return xb;
         foreach (var o in new[] { 0, 16 }) { var h = A(Read(path, o, 256)); if (h.Contains("SEGA SEGASATURN")) return "saturn"; if (Regex.IsMatch(h, "SEGADISCSYSTEM|SEGA SEGASCD|SEGA MEGA-CD")) return "segacd"; if (h.Contains("SEGA SEGAKATANA")) return "dreamcast"; }
         var m = Read(path, 0x1C, 4); if (m is [0xC2, 0x33, 0x9F, 0x3D]) return "gc";
         m = Read(path, 0x18, 4); if (m is [0x5D, 0x1C, 0x9E, 0xA3]) return "wii";
@@ -98,6 +100,7 @@ public static class GameDetect
         if (tracks[0].Contains("TYPE:MODE2")) return "psx";
         var fm = Regex.Match(tracks[0], @"FRAMES:(\d+)");
         if (tracks.Count == 1 && tracks[0].Contains("TYPE:MODE1 ") && fm.Success && long.Parse(fm.Groups[1].Value) > 360000) return "ps2";
+        if (tracks[0].Contains("TYPE:AUDIO") && tracks.Any(t => t.Contains("TYPE:MODE1"))) return "pcenginecd";   // (the warning to stop, then the data)
         return tracks.Any(t => t.Contains("TYPE:AUDIO")) ? "saturn/segacd" : null;
     }
     // one game file: its system ("a/b" when two are possible), from its extension, then its inside; the name can settle a/b ("(Saturn)" in it)
@@ -109,11 +112,13 @@ public static class GameDetect
         {
             if (x == ".chd") s = Chd(f);
             else if (x is ".iso" or ".bin" or ".img") s = Disc(f);
-            else if (x is ".zip" or ".7z") s = Arcade.Is(f) ? "arcade" : null;
+            else if (x is ".zip" or ".7z") s = Arcade.Is(f) ? "arcade" : NewConsoles.IsVita(f) ? "psvita" : null;
+            else if (x == ".pkg") s = NewConsoles.IsVita(f) ? "psvita" : null;   // (a PS3 one is an update or a PSN game: Content.cs)
             else if (x is ".cue" or ".m3u")
             {
                 string t = ""; try { t = string.Join("\n", File.ReadLines(f).Take(20)); } catch { }
                 var r = x == ".cue" ? Regex.Match(t, @"FILE\s+""([^""]+)""").Groups[1].Value : t.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l != "" && !l.StartsWith("#")) ?? "";
+                if (x == ".cue" && Regex.Matches(t, @"TRACK\s+\d+\s+(\S+)") is { Count: > 1 } tk && tk[0].Groups[1].Value == "AUDIO" && tk.Any(k => k.Groups[1].Value.StartsWith("MODE1"))) return "pcenginecd";
                 var p = r == "" ? "" : Path.Combine(Path.GetDirectoryName(f)!, r);
                 if (p != "" && File.Exists(p)) s = File1(p);
             }

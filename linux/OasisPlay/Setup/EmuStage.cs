@@ -32,6 +32,9 @@ public static class EmuStage
         new("RPCS3", "RPCS3/rpcs3-binaries-win", false, @"_win64_msvc\.7z$", false, "RPCS3", "rpcs3.exe", false),
         new("Cemu", "cemu-project/Cemu", true, @"windows-x64\.zip$", false, "Cemu", "Cemu.exe", false),
         new("Lichii", "zortos293/Lichii", false, @"^lichii-windows-x86_64(-pgo)?\.zip$", false, "Lichii", "lichii.exe", false),
+        new("xemu", "xemu-project/xemu", false, @"^xemu-[\d.]+-windows-x86_64\.zip$", false, "xemu", "xemu.exe", false),
+        new("Xenia", "xenia-canary/xenia-canary", false, @"^xenia_canary_windows\.7z$", false, "Xenia", "xenia_canary.exe", false),
+        new("Vita3K", "Vita3K/Vita3K-builds", false, @"^vita3k-.*-windows-x86_64\.7z$", false, "Vita3K", "Vita3K.exe", false),
         new("Fritchii", "Frizti/Fritchii", false, @"-Windows-x64\.zip$", false, "Fritchii", "fritchii.exe", true),
         new("PPSSPP", "hrydgard/ppsspp", false, @"-Windows-x64\.zip$", false, "PPSSPP", "PPSSPPWindows64.exe", true),
         new("melonDS", "melonDS-emu/melonDS", false, @"-windows-x86_64\.zip$", false, "melonDS", "melonDS.exe", true),
@@ -39,7 +42,7 @@ public static class EmuStage
         new("Dolphin", "", false, "", false, "Dolphin", "Dolphin.exe", false, "dolphin"),
         new("RetroArch", "libretro/RetroArch", false, "", false, "RetroArch", "retroarch.exe", false, "retroarch"),
     };
-    static readonly string[] RaCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "mupen64plus_next", "bluemsx", "mgba", "gearsystem", "stella", "prosystem", "fbneo", "mednafen_saturn", "mednafen_psx_hw", "pcsx2", "ppsspp", "melondsds", "flycast", "dolphin", "azahar" };
+    static readonly string[] RaCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "mupen64plus_next", "bluemsx", "mgba", "gearsystem", "stella", "prosystem", "mednafen_pce_fast", "fbneo", "mednafen_saturn", "mednafen_psx_hw", "pcsx2", "ppsspp", "melondsds", "flycast", "dolphin", "azahar" };
 
     static string Emus => Path.Combine(Paths.Root, "Emulators");
     static string Upd => Path.Combine(Paths.Root, "Tools", "GameLauncher", "updater");

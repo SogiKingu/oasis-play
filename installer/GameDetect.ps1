@@ -17,23 +17,36 @@ $global:GDAlias = [ordered]@{
   genesis = 'genesis megadrive md segagenesis segamegadrive genesismegadrive'; sega32x = '32x sega32x'; segacd = 'segacd megacd segamegacd'
   saturn = 'saturn segasaturn'; dreamcast = 'dreamcast dc segadreamcast'; mastersystem = 'mastersystem sms segamastersystem markiii'
   gamegear = 'gamegear gg segagamegear'; msx = 'msx msx1 msx2 microsoftmsx'
-  atari2600 = 'atari2600 2600 vcs atarivcs a2600'; atari7800 = 'atari7800 7800 a7800'; arcade = 'arcade fbneo finalburnneo fba finalburnalpha mame'
+  atari2600 = 'atari2600 2600 vcs atarivcs a2600'; atari7800 = 'atari7800 7800 a7800'; pcenginecd = 'pcenginecd tgcd tg16cd turbografxcd turbografx16cd pcecd pcengine turbografx16cdrom necpcenginecd necpcenginecdturbografxcd necturbografxcd'
+  xbox360 = 'xbox360 x360 microsoftxbox360'; xbox = 'xbox microsoftxbox xboxoriginal ogxbox'; psvita = 'psvita vita playstationvita sonyplaystationvita sonypsvita'
+  arcade = 'arcade fbneo finalburnneo fba finalburnalpha mame'
 }
 $global:GDName = @{}; foreach ($k in $global:GDAlias.Keys) { foreach ($a in $global:GDAlias[$k] -split ' ') { $global:GDName[$a] = $k } }
 # extensions that belong to one system only
 $global:GDExt = @{ '.nes' = 'nes'; '.fds' = 'nes'; '.sfc' = 'snes'; '.smc' = 'snes'; '.n64' = 'n64'; '.z64' = 'n64'; '.v64' = 'n64'; '.gb' = 'gb'; '.gbc' = 'gbc'; '.gba' = 'gba'; '.nds' = 'nds'
   '.3ds' = 'n3ds'; '.cci' = 'n3ds'; '.cia' = 'n3ds'; '.md' = 'genesis'; '.gen' = 'genesis'; '.smd' = 'genesis'; '.32x' = 'sega32x'; '.sms' = 'mastersystem'; '.gg' = 'gamegear'
   '.gdi' = 'dreamcast'; '.cdi' = 'dreamcast'; '.rvz' = 'gc'; '.gcz' = 'gc'; '.wbfs' = 'wii'; '.nsp' = 'switch'; '.xci' = 'switch'; '.nsz' = 'switch'; '.xcz' = 'switch'
-  '.wua' = 'wiiu'; '.wux' = 'wiiu'; '.cso' = 'psp'; '.pbp' = 'psx'; '.mx1' = 'msx'; '.mx2' = 'msx'; '.a26' = 'atari2600'; '.a78' = 'atari7800' }
+  '.wua' = 'wiiu'; '.wux' = 'wiiu'; '.cso' = 'psp'; '.pbp' = 'psx'; '.mx1' = 'msx'; '.mx2' = 'msx'; '.a26' = 'atari2600'; '.a78' = 'atari7800'
+  '.xex' = 'xbox360'; '.zar' = 'xbox360'; '.vpk' = 'psvita'; '.psvita' = 'psvita' }
 # a game's main file (what counts as one game); .bin counts only without a .cue beside it
-$global:GDMain = @($global:GDExt.Keys) + '.iso', '.chd', '.cue', '.m3u', '.bin', '.img', '.zip', '.7z', '.rom', '.dsk', '.cas'
+$global:GDMain = @($global:GDExt.Keys) + '.iso', '.chd', '.cue', '.m3u', '.bin', '.img', '.zip', '.7z', '.rom', '.dsk', '.cas', '.pkg'
 # folders that are not games (a person's own extras, ours)
 $global:GDSkip = 'updat|dlc|bios|firmware|^saves?$|states|screenshot|media|images|covers|boxart|manual|video|gamelist|^backups?$|amiibo'
 
 function global:GD-Read($path, [long]$off, [int]$len) { try { $fs = [IO.File]::OpenRead($path); try { if ($fs.Length -lt $off + $len) { return $null }; $fs.Position = $off; $b = New-Object byte[] $len; [void]$fs.Read($b, 0, $len); , $b } finally { $fs.Close() } } catch { $null } }
 function global:GD-Text($b) { if ($b) { [Text.Encoding]::ASCII.GetString([byte[]]@($b)) } else { "" } }
+# an Xbox or Xbox 360 disc: the games part's mark, then its first program (default.xbe / default.xex); the same as NewConsoles.cs
+function global:GD-Xbox($path) {
+  foreach ($o in [long]0, 0x18300000L, 0xFD90000L, 0x2080000L, 2312634368L) {
+    $b = GD-Read $path ($o + 0x10000) 28; if (-not $b -or (GD-Text $b[0..19]) -ne 'MICROSOFT*XBOX*MEDIA') { continue }
+    $d = GD-Text (GD-Read $path ($o + [long][BitConverter]::ToUInt32($b, 20) * 2048) ([int][math]::Min([long][BitConverter]::ToUInt32($b, 24), 1MB)))
+    if ($d -match 'default\.xbe') { return 'xbox' }; if ($d -match 'default\.xex') { return 'xbox360' }; return $null
+  }
+  $null
+}
 # a disc image (.iso 2048-byte sectors, .bin / .img 2352): its console, 'a/b' when it cannot tell between two, or $null
 function global:GD-Disc($path) {
+  $xb = GD-Xbox $path; if ($xb) { return $xb }
   foreach ($o in 0, 16) { $h = GD-Text (GD-Read $path $o 256); if ($h -match 'SEGA SEGASATURN') { return 'saturn' }; if ($h -match 'SEGADISCSYSTEM|SEGA SEGASCD|SEGA MEGA-CD') { return 'segacd' }; if ($h -match 'SEGA SEGAKATANA') { return 'dreamcast' } }
   $m = GD-Read $path 0x1C 4; if ($m -and $m[0] -eq 0xC2 -and $m[1] -eq 0x33 -and $m[2] -eq 0x9F -and $m[3] -eq 0x3D) { return 'gc' }
   $m = GD-Read $path 0x18 4; if ($m -and $m[0] -eq 0x5D -and $m[1] -eq 0x1C -and $m[2] -eq 0x9E -and $m[3] -eq 0xA3) { return 'wii' }
@@ -73,6 +86,7 @@ function global:GD-Chd($path) {
   if (-not $tracks.Count) { return $null }
   if ($tracks[0] -match 'TYPE:MODE2') { return 'psx' }
   if ($tracks.Count -eq 1 -and $tracks[0] -match 'TYPE:MODE1 ' -and $tracks[0] -match 'FRAMES:(\d+)' -and [long]$matches[1] -gt 360000) { return 'ps2' }
+  if ($tracks[0] -match 'TYPE:AUDIO' -and @($tracks | Where-Object { $_ -match 'TYPE:MODE1' }).Count) { return 'pcenginecd' }   # (the warning to stop, then the data)
   if (@($tracks | Where-Object { $_ -match 'TYPE:AUDIO' }).Count) { return 'saturn/segacd' }
   $null
 }
@@ -95,7 +109,8 @@ function global:GD-File($f) {
   if (-not $s) {
     switch ($x) {
       '.chd' { $s = GD-Chd $f.FullName }
-      { $_ -in '.zip', '.7z' } { $s = GD-Arcade $f }
+      { $_ -in '.zip', '.7z' } { $s = GD-Arcade $f; if (-not $s -and $f.Name -match 'PCS[A-Z]\d{5}') { $s = 'psvita' } }
+      '.pkg' { if ((GD-Text (GD-Read $f.FullName 0x30 36)) -match 'PCS[A-Z]\d{5}') { $s = 'psvita' } }
       { $_ -in '.iso', '.bin', '.img' } { $s = GD-Disc $f.FullName }
       '.cue' { $r = [regex]::Match((Get-Content -LiteralPath $f.FullName -TotalCount 20 -ErrorAction SilentlyContinue) -join "`n", 'FILE\s+"([^"]+)"'); if ($r.Success) { $p = Join-Path $f.DirectoryName $r.Groups[1].Value; if (Test-Path -LiteralPath $p) { $s = GD-File (Get-Item -LiteralPath $p) } } }
       '.m3u' { $l = @(Get-Content -LiteralPath $f.FullName -TotalCount 5 -ErrorAction SilentlyContinue | Where-Object { $_ -and $_ -notmatch '^#' })[0]; if ($l) { $p = Join-Path $f.DirectoryName $l.Trim(); if (Test-Path -LiteralPath $p) { $s = GD-File (Get-Item -LiteralPath $p) } } }

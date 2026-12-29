@@ -1,12 +1,17 @@
 # What's new · وش الجديد
 
-## 0.33.1
+## 0.34.0
 
 <div dir="rtl" align="right">
 
 ### العربية
 
 لـ**ويندوز** و**لينكس**.
+
+**✨ الجديد**
+- أربعة أجهزة جديدة: Xbox و Xbox 360 و PS Vita و TurboGrafx-CD، واسمه في اليابان PC Engine CD. اخترها من الإعدادات، والمحاكيات تنزل لحالها. Xbox و PS Vita و TurboGrafx-CD يحتاجون ملفات النظام من جهازك، والبرنامج يقول لك وش الملف ووين تحطه
+- كل لاعب له حفظه في الأجهزة الجديدة
+- الألعاب المترجمة، لكل الأجهزة: حط في اسم الملف ‎(T-En)‎ إذا مترجمة للإنجليزي أو ‎(T-Ar)‎ للعربي، والبرنامج يعرفها: يكتب جنبها إنها مترجمة، ويجيب غلاف اللعبة الأصلية ومعلوماتها. والشرح في الإعدادات، صفحة «الألعاب والمكتبة»
 
 **🔧 تحسينات**
 - شكل «رفوف»: ضغطة ماوس وحدة تفتح الجهاز، والعجلة تنزل بالصفحة. ونفسها العجلة في «شبكة»
@@ -26,6 +31,11 @@
 ### English
 
 For **Windows** and **Linux**.
+
+**✨ New**
+- Four new systems: Xbox, Xbox 360, PS Vita and TurboGrafx-CD, called PC Engine CD in Japan. Pick them in Settings and their emulators download by themselves. Xbox, PS Vita and TurboGrafx-CD need the system files from your own console, and the program says which file and where it goes
+- Every player has their own saves on the new systems
+- Translated games, on every system: put (T-En) in the file's name for a game translated to English, or (T-Ar) for Arabic, and the program knows it: it says the game is translated, and gets the original game's cover and information. It is explained in Settings, on the "Games and library" page
 
 **🔧 Improvements**
 - The "Shelves" view: one mouse click opens a system, and the wheel scrolls the page. The wheel does the same in "Grid"

@@ -257,4 +257,40 @@
     <platform>arcade</platform>
     <theme>arcade</theme>
   </system>
+  <system>
+    <name>pcenginecd</name>
+    <fullname>TurboGrafx-CD</fullname>
+    <path>%ROMPATH%\TurboGrafx-CD</path>
+    <extension>.m3u .M3U .chd .CHD .cue .CUE</extension>
+    <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu retroarch -Core mednafen_pce_fast -Rom %ROM%</command>
+    <platform>pcenginecd</platform>
+    <theme>pcenginecd</theme>
+  </system>
+  <system>
+    <name>xbox</name>
+    <fullname>Microsoft Xbox</fullname>
+    <path>%ROMPATH%\Xbox</path>
+    <extension>.iso .ISO</extension>
+    <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu xemu -Rom %ROM%</command>
+    <platform>xbox</platform>
+    <theme>xbox</theme>
+  </system>
+  <system>
+    <name>xbox360</name>
+    <fullname>Microsoft Xbox 360</fullname>
+    <path>%ROMPATH%\Xbox 360</path>
+    <extension>.iso .ISO .xex .XEX .zar .ZAR</extension>
+    <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu xenia -Rom %ROM%</command>
+    <platform>xbox360</platform>
+    <theme>xbox360</theme>
+  </system>
+  <system>
+    <name>psvita</name>
+    <fullname>Sony PlayStation Vita</fullname>
+    <path>%ROMPATH%\PS Vita</path>
+    <extension>.vpk .VPK .zip .ZIP .7z .7Z .pkg .PKG .psvita .PSVITA</extension>
+    <command label="Default">&quot;%ESPATH%\..\Tools\GameLauncher\GameLauncher.exe&quot; -Emu vita3k -Rom %ROM%</command>
+    <platform>psvita</platform>
+    <theme>psvita</theme>
+  </system>
 </systemList>

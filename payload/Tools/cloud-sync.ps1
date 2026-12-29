@@ -128,7 +128,7 @@ function Test-Cloud($k) {
 . (Join-Path $tools 'save-conflicts.ps1')   # the same save changed here and on another device: the copy replaced is kept (Restore a save)
 # the map plus the RetroArch core folders the cloud has that this PC does not have yet (a new PC gets them too)
 function Map-With($cloudNames) { $m = [ordered]@{}; foreach ($k in $map.Keys) { $m[$k] = $map[$k] }; $known = @($map.Values)
-  foreach ($n in @($cloudNames | Select-Object -Unique)) { if ($n -like 'RetroArch-saves-*' -and $n -notin $known) { $m["Emulators\RetroArch\saves\$($n.Substring(16))"] = $n } }; $m }
+  foreach ($n in @($cloudNames | Select-Object -Unique)) { if ($n -like 'RetroArch-saves-*' -and $n -notin $known) { $m["Emulators\RetroArch\saves\$($n.Substring(16))"] = $n } elseif ($n -like 'Xenia-content-*' -and $n -notin $known) { $m["Emulators\Xenia\content\$($n.Substring(14))"] = $n } }; $m }
 function Cloud-List($k) {
   # (--checkers 32: the folders listed side by side; OneDrive lists one folder per request, and one by one the ~120 folders took
   # 25-33 s each time the games opened, 12-14 s this way)

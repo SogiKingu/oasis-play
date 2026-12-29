@@ -59,7 +59,11 @@ $systems = @(
   @('gamegear', 'Sega Game Gear', 'Game Gear', 'gamegear', '.gg', 'retroarch', 'gearsystem')   # its own core: the Genesis core's 4:3 and scanlines are not for a handheld screen
   @('atari2600', 'Atari 2600', 'Atari 2600', 'atari2600', '.a26', 'retroarch', 'stella'),
   @('atari7800', 'Atari 7800', 'Atari 7800', 'atari7800', '.a78', 'retroarch', 'prosystem'),
-  @('arcade', 'Arcade', 'Arcade', 'arcade', '.zip .7z', 'retroarch', 'fbneo')
+  @('arcade', 'Arcade', 'Arcade', 'arcade', '.zip .7z', 'retroarch', 'fbneo'),
+  @('pcenginecd', 'TurboGrafx-CD', 'TurboGrafx-CD', 'pcenginecd', '.m3u .chd .cue', 'retroarch', 'mednafen_pce_fast'),
+  @('xbox', 'Microsoft Xbox', 'Xbox', 'xbox', '.iso', 'xemu', ''),
+  @('xbox360', 'Microsoft Xbox 360', 'Xbox 360', 'xbox360', '.iso .xex .zar', 'xenia', ''),
+  @('psvita', 'Sony PlayStation Vita', 'PS Vita', 'psvita', '.vpk .zip .7z .pkg .psvita', 'vita3k', '')
 )
 # only the systems chosen in the setup (Tools\installed.json); no file = all
 $pickFile = Join-Path $root 'Tools\installed.json'
@@ -207,7 +211,7 @@ foreach ($mf in 'metadata-auto.json', 'metadata.json') {
 $localPlayers = @{}
 $lpf = Join-Path $here 'local-players.json'
 if (Test-Path $lpf) { (ConvertFrom-Json ([IO.File]::ReadAllText($lpf, [Text.Encoding]::UTF8))).PSObject.Properties | Where-Object { $_.Name -ne '_about' } | ForEach-Object { $localPlayers[$_.Name] = [int]$_.Value } }
-$couchMax = @{ psp = 0; nds = 0; n3ds = 0; gb = 0; gbc = 0; gba = 0; gamegear = 0; mastersystem = 2; msx = 2; atari2600 = 2; atari7800 = 2; arcade = 4; segacd = 2; sega32x = 2; saturn = 2; snes = 2; nes = 2; genesis = 4; psx = 4; ps2 = 4; ps3 = 4; n64 = 4; gc = 4; wii = 4; dreamcast = 4; wiiu = 5; switch = 8; switch2 = 8 }
+$couchMax = @{ psp = 0; nds = 0; n3ds = 0; gb = 0; gbc = 0; gba = 0; gamegear = 0; mastersystem = 2; msx = 2; atari2600 = 2; atari7800 = 2; pcenginecd = 2; xbox = 4; xbox360 = 4; psvita = 0; arcade = 4; segacd = 2; sega32x = 2; saturn = 2; snes = 2; nes = 2; genesis = 4; psx = 4; ps2 = 4; ps3 = 4; n64 = 4; gc = 4; wii = 4; dreamcast = 4; wiiu = 5; switch = 8; switch2 = 8 }
 function Couch-Players($sys, $name, $info) {
   $k = "$sys|$name"; if ($localPlayers.ContainsKey($k)) { $n = $localPlayers[$k] }
   else { $n = 0; foreach ($m in [regex]::Matches([string]$info, '\d+')) { $n = [Math]::Max($n, [int]$m.Value) }; if (-not $n) { return $null }; $cap = if ($couchMax.ContainsKey($sys)) { $couchMax[$sys] } else { 4 }; $n = [Math]::Min($n, $cap) }
@@ -254,6 +258,7 @@ function Buttons-Line($sys) {
   switch ($sys) {
     'arcade' { L 'زر Select يدخل عملة، وبعده Start يبدأ اللعب.' 'Select puts in a coin, then Start begins the game.' }
     'atari2600' { L 'زر Start يبدأ اللعبة، وSelect يغيّر نوع اللعب.' 'Start begins the game, Select changes the kind of game.' }
+    'pcenginecd' { L 'زر Run يبدأ اللعبة ويوقفها، وهو Start في يدك.' 'Run begins and pauses the game: Start on your controller.' }
     'atari7800' { L 'زر الإطلاق يبدأ اللعبة، وStart يوقفها مؤقتاً.' 'The fire button begins the game, Start pauses it.' }
   }
 }
@@ -314,6 +319,7 @@ foreach ($s in $systems) {
     # Arabic: our own description (one already in Arabic, written by hand in metadata.json, stays); the multiplayer line stays first
     if ($arDesc.Count -and $desc -notmatch '[؀-ۿ]') { $ad = $arDesc["$($s[0])|$(Norm $nm)"]; if (-not $ad) { $ad = $arDesc["$($s[0])|$(Norm $f.BaseName)"] }; if ($ad) { $desc = $ad } }
     if ($mp) { $desc = $(if ($desc) { "$mp`n`n$desc" } else { $mp }) }
+    $tl = Get-TranslatedLine $f.BaseName (Test-RegionEn); if ($tl) { $desc = $(if ($desc) { "$tl`n`n$desc" } else { $tl }) }   # ("a Japanese game, translated to English")
     $btn = Buttons-Line $s[0]; if ($btn) { $desc = $(if ($desc) { "$btn`n`n$desc" } else { $btn }) }
     if ($desc) { [void]$gl.AppendLine("    <desc>$(Esc $desc)</desc>") }
     if ($extra) { foreach ($k in 'rating', 'releasedate', 'developer', 'publisher', 'genre') { if ($extra[$k]) { [void]$gl.AppendLine("    <$k>$(Esc ([string]$extra[$k]))</$k>") } } }

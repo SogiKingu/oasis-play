@@ -21,9 +21,11 @@ system/metadata/n3ds.xml
 system/metadata/n64.xml
 system/metadata/nds.xml
 system/metadata/nes.xml
+system/metadata/pcenginecd.xml
 system/metadata/ps2.xml
 system/metadata/ps3.xml
 system/metadata/psp.xml
+system/metadata/psvita.xml
 system/metadata/psx.xml
 system/metadata/saturn.xml
 system/metadata/sega32x.xml
@@ -33,3 +35,5 @@ system/metadata/switch.xml
 system/metadata/switch2.xml
 system/metadata/wii.xml
 system/metadata/wiiu.xml
+system/metadata/xbox.xml
+system/metadata/xbox360.xml

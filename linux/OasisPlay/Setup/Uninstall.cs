@@ -88,6 +88,10 @@ public static class Uninstall
             say(Tr($"أشيل {emu}…", $"Removing {emu}…"));
             Note($"flatpak {id}: " + Code("flatpak", $"uninstall --user -y --noninteractive {id}", 300000));
         }
+        // the person's own things inside the emulators' folders, as uninstall.ps1: installed games, and the saves kept there (Wii U, Xbox, Xbox 360, PS Vita)
+        var own = new[] { EmuDirs.Mlc, EmuDirs.XboxDisks, EmuDirs.XeniaContent, EmuDirs.VitaFs }.Where(Directory.Exists).ToArray(); keepHere = Array.Empty<string>();
+        if (how == "keep") { keepHere = own; foreach (var p in own) Note("kept " + p); }
+        else foreach (var p in own) { say(Tr("أودّي ملفات الحفظ والألعاب المثبتة لسلة المحذوفات…", "Moving the saves and installed games to the trash…")); Trash(p); if (Directory.Exists(p)) keepHere = keepHere.Append(p).ToArray(); }   // (what could not go to the trash stays: never deleted for good)
         // the program itself
         foreach (var d in new[] { "Emulators", "ES-DE", "Tools" })
         {
@@ -106,7 +110,7 @@ public static class Uninstall
             // the emulators' own saves and settings in the home folder
             say(Tr("أودّي ملفات حفظ المحاكيات وإعداداتها لسلة المحذوفات…", "Moving the emulators' saves and settings to the trash…"));
             var h = Paths.Home;
-            foreach (var p in new[] { EmuDirs.Ds, EmuDirs.Ps2, EmuDirs.Rp, EmuDirs.RpCache, EmuDirs.CemuCfg, EmuDirs.CemuData, EmuDirs.CemuCache, EmuDirs.LiData, EmuDirs.LiCfg, EmuDirs.LiCache,
+            foreach (var p in new[] { EmuDirs.Ds, EmuDirs.Ps2, EmuDirs.Rp, EmuDirs.RpCache, EmuDirs.CemuCfg, EmuDirs.CemuData, EmuDirs.CemuCache, EmuDirs.LiData, EmuDirs.LiCfg, EmuDirs.LiCache, EmuDirs.Xemu, EmuDirs.Xenia, EmuDirs.VitaCfg,
                          Path.Combine(h, ".var/app/org.libretro.RetroArch"), Path.Combine(h, ".var/app/org.DolphinEmu.dolphin-emu") })
                 if (Exists(p)) Trash(p);
             // the install folder itself when nothing else is in it
@@ -146,13 +150,16 @@ public static class Uninstall
 
     /// a folder removed for good; links (Games, a BIOS folder of the person's own) only unlinked: what they point to is never touched
     /// (a file that cannot go is named at the end: the rest still goes)
+    static string[] keepHere = Array.Empty<string>();   // folders left where they are, and their parents
     static void RemoveTree(string p)
     {
         try
         {
+            if (keepHere.Contains(p)) return;
             if (IsLink(p) || File.Exists(p)) { File.Delete(p); return; }   // (File.Delete removes a link to a folder too, not what it points to)
             if (!Directory.Exists(p)) return;
             foreach (var c in Directory.EnumerateFileSystemEntries(p).ToList()) RemoveTree(c);
+            if (keepHere.Any(k => k.StartsWith(p + "/", StringComparison.Ordinal))) return;
             Directory.Delete(p, false);
         }
         catch (Exception e) { if (failed.Count < 50) failed.Add(p); Note($"could not remove: {p} ({e.Message})"); }

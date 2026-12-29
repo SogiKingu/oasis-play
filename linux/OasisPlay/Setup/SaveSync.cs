@@ -170,6 +170,9 @@ public static class SaveSync
             case "dolphin": Add("RetroArch-saves-dolphin-GC"); Add("RetroArch-saves-dolphin-Wii"); Add("RetroArch-saves-dolphin-StateSaves"); break;
             case "lichii" or "fritchii": Add("Lichii-save"); break;
             case "cemu": Add("Cemu-save"); break;
+            case "xenia": foreach (var n in all.Select(m => m.name).Where(n => n.StartsWith("Xenia-content-")).Append("Xenia-content-" + NewConsoles.Xuid(Players.Base(Players.Current()) != null ? Players.Current()!.id : "main")).Distinct()) Add(n); break;   // (the player's own, also when this PC does not have it yet)
+            case "vita3k": Add("Vita3K-user"); break;
+            case "xemu": break;   // (one big hard disk with every game on it: only in a full backup)
             case "rpcs3": foreach (var n in all.Select(m => m.name).Where(n => n.StartsWith("RPCS3-savedata")).Distinct()) Add(n); break;
             case "ppsspp": Add("RetroArch-saves-PPSSPP-SAVEDATA"); Add("RetroArch-saves-PPSSPP-STATE"); break;
             case "melonds": Add("RetroArch-saves-melonDS DS"); break;
@@ -191,7 +194,7 @@ public static class SaveSync
     static string? RaLib(string core) => core switch
     {
         "mesen" => "Mesen", "snes9x" => "Snes9x", "genesis_plus_gx" => "Genesis Plus GX", "picodrive" => "PicoDrive", "mupen64plus_next" => "Mupen64Plus-Next",
-        "bluemsx" => "blueMSX", "mgba" => "mGBA", "gearsystem" => "Gearsystem", "stella" => "Stella", "prosystem" => "ProSystem", "fbneo" => "FinalBurn Neo", "mednafen_saturn" => "Beetle Saturn", "mednafen_psx_hw" => "Beetle PSX HW",
+        "bluemsx" => "blueMSX", "mgba" => "mGBA", "gearsystem" => "Gearsystem", "stella" => "Stella", "prosystem" => "ProSystem", "mednafen_pce_fast" => "Beetle PCE Fast", "fbneo" => "FinalBurn Neo", "mednafen_saturn" => "Beetle Saturn", "mednafen_psx_hw" => "Beetle PSX HW",
         "pcsx2" => "ParaLLEl PS2", "ppsspp" => "PPSSPP", "melondsds" => "melonDS DS", "flycast" => "Flycast", "dolphin" => "dolphin-emu", "azahar" => "Azahar",
         _ => null
     };

@@ -231,6 +231,7 @@ public sealed partial class LibraryWindow
             try
             {
                 for (int i = 0; i < after && !closed; i++) Thread.Sleep(1000);
+                try { if (NewConsoles.HasXemu) NewConsoles.GetDisk(Ui.Log); } catch (Exception e) { Ui.Log("Xbox hard disk: " + e.Message); }   // (so the first Xbox game starts with no internet too)
                 int n = 0;
                 do { Interlocked.Exchange(ref coversAsked, 1); if (!Wait()) return; n += Setup.NewCovers.Run(Ui.Log, Wait, () => { if ((DateTime.Now - shown).TotalSeconds > 6) Show(); }); }
                 while (Interlocked.CompareExchange(ref coversAsked, 0, 1) != 1);

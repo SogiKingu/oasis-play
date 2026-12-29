@@ -1,0 +1,20 @@
+<theme>
+    <variables>
+        <systemName>Xbox 360</systemName>
+        <systemDescription>The Xbox 360 is Microsoft's second games console, released in November 2005, a year before the PlayStation 3 and the Wii. It brought high-definition games, achievements and a shop for downloaded games.
+
+Gears of War, Halo 3 and Forza are among its best known games. More than 84 million were sold before it ended in 2016.</systemDescription>
+        <systemManufacturer>Microsoft</systemManufacturer>
+        <systemReleaseYear>2005</systemReleaseYear>
+        <systemHardwareType>Console</systemHardwareType>
+        <systemColor>9bc848</systemColor>
+    </variables>
+    <language name="ar_SA">
+        <variables>
+            <systemDescription>ثاني أجهزة مايكروسوفت المنزلية، صدر في نوفمبر 2005 قبل بلايستيشن 3 وWii بعام. قدّم ألعاباً بدقة عالية ونظام الإنجازات ومتجراً لتحميل الألعاب.
+
+من أشهر ألعابه Gears of War وHalo 3 وForza. وبيع منه أكثر من 84 مليون جهاز حتى توقف عام 2016.</systemDescription>
+            <systemHardwareType>جهاز ألعاب</systemHardwareType>
+        </variables>
+    </language>
+</theme>

@@ -24,6 +24,9 @@ All trademarks belong to their owners. See also [PRIVACY.md](../PRIVACY.md).
 - [Dolphin](https://dolphin-emu.org) · GPL-2.0-or-later
 - [Cemu](https://cemu.info) · MPL-2.0
 - [Lichii](https://github.com/zortos293/Lichii) · GPL-3.0
+- [xemu](https://xemu.app) · GPL-2.0, with the empty Xbox hard disk its makers give away
+- [Xenia Canary](https://github.com/xenia-canary/xenia-canary) · BSD-3-Clause
+- [Vita3K](https://vita3k.org) · GPL-2.0
 - [Fritchii](https://github.com/Frizti/Fritchii) · GPL-3.0
 - [PPSSPP](https://www.ppsspp.org) · GPL-2.0-or-later
 - [melonDS](https://melonds.kuribo64.net) · GPL-3.0
@@ -42,6 +45,7 @@ All trademarks belong to their owners. See also [PRIVACY.md](../PRIVACY.md).
 - [Gearsystem](https://github.com/drhelius/Gearsystem) · GPL-3.0
 - [Stella](https://stella-emu.github.io) · GPL-2.0
 - [ProSystem](https://github.com/libretro/prosystem-libretro) · GPL-2.0
+- [Beetle PCE Fast](https://github.com/libretro/beetle-pce-fast-libretro) · GPL-2.0
 - [FinalBurn Neo](https://github.com/finalburnneo/FBNeo) · FinalBurn Neo license (non-commercial); the arcade games' names come from its list
 - [melonDS DS](https://github.com/JesseTG/melonds-ds) · GPL-3.0
 - [Azahar](https://azahar-emu.org) · GPL-3.0

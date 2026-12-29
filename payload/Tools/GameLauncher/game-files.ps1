@@ -113,7 +113,7 @@ $systems = foreach ($s in $sys.systemList.system) {
   $m = [regex]::Match($txt, '-Emu (\S+)(?: -Core (\S+))?')
   [pscustomobject]@{ name = $s.name; full = $s.fullname; dir = ($s.path -replace '%ROMPATH%[\\/]', ''); ext = @($s.extension -split '\s+' | Where-Object { $_ }); emu = $m.Groups[1].Value; core = $m.Groups[2].Value }
 }
-$raCoreDir = @{ mgba = 'mGBA'; gearsystem = 'Gearsystem'; stella = 'Stella'; prosystem = 'ProSystem'; fbneo = 'FinalBurn Neo'; mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; mednafen_psx_hw = 'Beetle PSX HW'; pcsx2 = 'LRPS2'; ppsspp = 'PPSSPP'; melondsds = 'melonDS DS'; azahar = 'Azahar'; dolphin = 'dolphin-emu' }
+$raCoreDir = @{ mgba = 'mGBA'; gearsystem = 'Gearsystem'; stella = 'Stella'; prosystem = 'ProSystem'; mednafen_pce_fast = 'Beetle PCE Fast'; fbneo = 'FinalBurn Neo'; mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; mednafen_psx_hw = 'Beetle PSX HW'; pcsx2 = 'LRPS2'; ppsspp = 'PPSSPP'; melondsds = 'melonDS DS'; azahar = 'Azahar'; dolphin = 'dolphin-emu' }
 
 # games hidden inside a .m3u (multi-disc) are not separate games
 $inM3u = @{}
@@ -193,6 +193,12 @@ foreach ($s in $systems) {
           $g.cache = @(Get-ChildItem "$d\shaderCache" -Recurse -File -Filter "$($g.id.ToLowerInvariant())*" -ErrorAction SilentlyContinue | ForEach-Object FullName); $g.playKey = $g.id }
         $g.note = 'Wii U has no save states: save inside the game|وي يو ما فيه حفظ مكان: احفظ من داخل اللعبة'
       }
+      'xemu' { $g.saves = @(Get-ChildItem "$EM\xemu\hdd" -File -ErrorAction SilentlyContinue | ForEach-Object FullName); $g.note = 'The Xbox keeps the saves of all its games on one hard disk. The cloud does not copy it, a full backup does|جهاز Xbox يخلي ملفات حفظ كل ألعابه في قرص صلب واحد. ما ينرفع للسحابة، وينحفظ في النسخة الاحتياطية الكاملة' }
+      'xenia' { $g.note = 'The Xbox 360 has no save states: save inside the game|إكس بوكس 360 ما فيه حفظ مكان: احفظ من داخل اللعبة' }
+      'vita3k' {
+        if ($f.Name -match 'PCS[A-Z]\d{5}') { $g.id = $Matches[0]; $g.playKey = $g.id; $g.saves = @(Get-ChildItem "$EM\Vita3K\portable\fs\ux0\user\*\savedata\$($g.id)" -Directory -ErrorAction SilentlyContinue | ForEach-Object FullName) }
+        $g.note = 'The PS Vita has no save states: save inside the game|PS Vita ما فيه حفظ مكان: احفظ من داخل اللعبة'
+      }
       'lichii' {
         if ($f.Name -match '\[([0-9A-Fa-f]{16})\]') { $g.id = $Matches[1].ToUpperInvariant() }
         elseif ($f.Extension -eq '.nsp' -or $f.Extension -eq '.nsz') { $g.id = Nsp-TitleId $f.FullName }
@@ -268,7 +274,7 @@ function Patch-List($text, $settingsFile) {   # [Name] sections of a patch file,
   $on = @(); if ($settingsFile -and (Test-Path -LiteralPath $settingsFile)) { $on = @(Get-Content -LiteralPath $settingsFile | Where-Object { $_ -match '^Enable = (.+)$' } | ForEach-Object { $Matches[1].Trim() }) }
   @([regex]::Matches($text, '(?m)^\[([^\]]+)\]') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique | ForEach-Object { [pscustomobject]@{ name = $_; on = ($on -contains $_) } })
 }
-$shots = @{ duckstation = "$EM\DuckStation\screenshots"; pcsx2 = "$EM\PCSX2\snaps"; dolphin = "$EM\Dolphin\User\ScreenShots"; rpcs3 = "$EM\RPCS3\screenshots"; cemu = "$EM\Cemu\screenshots"; lichii = "$EM\Lichii\user\screenshots"; retroarch = "$EM\RetroArch\screenshots" }
+$shots = @{ duckstation = "$EM\DuckStation\screenshots"; pcsx2 = "$EM\PCSX2\snaps"; dolphin = "$EM\Dolphin\User\ScreenShots"; rpcs3 = "$EM\RPCS3\screenshots"; cemu = "$EM\Cemu\screenshots"; lichii = "$EM\Lichii\user\screenshots"; xemu = "$EM\xemu\screenshots"; xenia = "$EM\Xenia\screenshots"; vita3k = "$EM\Vita3K\portable\screenshots"; retroarch = "$EM\RetroArch\screenshots" }
 $disabledAddons = @{}
 $lq = "$EM\Lichii\user\config\qt-config.ini"; if (Test-Path $lq) { $sec = $false; $cur = @{}; $offN = @{}; Get-Content $lq | ForEach-Object { if ($_ -match '^\[(.+)\]') { $sec = $Matches[1] -eq 'DisabledAddOns' } elseif ($sec -and $_ -match '^(\d+)\\title_id=(\d+)') { $cur[$Matches[1]] = '{0:X16}' -f [uint64]$Matches[2] } elseif ($sec -and $_ -match '^(\d+)\\disabled\\size=(\d+)') { $offN[$Matches[1]] = [int]$Matches[2] } elseif ($sec -and $_ -match '^(\d+)\\disabled\\(\d+)\\d=(.+)$') { $tid = $cur[$Matches[1]]; if ($tid -and (-not $offN.ContainsKey($Matches[1]) -or [int]$Matches[2] -le $offN[$Matches[1]])) { if (-not $disabledAddons[$tid]) { $disabledAddons[$tid] = @() }; $disabledAddons[$tid] += $Matches[3].Trim().Trim('"') } } } }
 function Size-Of($paths) { $s = 0; foreach ($p in @($paths) | Where-Object { $_ }) { if (Test-Path -LiteralPath $p) { $i = Get-Item -LiteralPath $p; if ($i.PSIsContainer) { $s += (Get-ChildItem -LiteralPath $p -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum } else { $s += $i.Length } } }; [int64]$s }

@@ -20,9 +20,9 @@ public static class GameCheck
         ["mastersystem"] = new[] { "no-intro/Sega - Master System - Mark III" }, ["gamegear"] = new[] { "no-intro/Sega - Game Gear" }, ["msx"] = new[] { "no-intro/Microsoft - MSX", "no-intro/Microsoft - MSX2" },
         ["atari2600"] = new[] { "no-intro/Atari - 2600" }, ["atari7800"] = new[] { "no-intro/Atari - 7800" },
         ["psx"] = new[] { "redump/Sony - PlayStation" }, ["ps2"] = new[] { "redump/Sony - PlayStation 2" }, ["psp"] = new[] { "redump/Sony - PlayStation Portable", "no-intro/Sony - PlayStation Portable" },
-        ["gc"] = new[] { "redump/Nintendo - GameCube" }, ["wii"] = new[] { "redump/Nintendo - Wii" }, ["saturn"] = new[] { "redump/Sega - Saturn" }, ["segacd"] = new[] { "redump/Sega - Mega-CD - Sega CD" }, ["dreamcast"] = new[] { "redump/Sega - Dreamcast" },
+        ["gc"] = new[] { "redump/Nintendo - GameCube" }, ["wii"] = new[] { "redump/Nintendo - Wii" }, ["saturn"] = new[] { "redump/Sega - Saturn" }, ["segacd"] = new[] { "redump/Sega - Mega-CD - Sega CD" }, ["dreamcast"] = new[] { "redump/Sega - Dreamcast" }, ["pcenginecd"] = new[] { "redump/NEC - PC Engine CD - TurboGrafx-CD" },
     };
-    static readonly HashSet<string> Discs = new() { "psx", "ps2", "psp", "gc", "wii", "saturn", "segacd", "dreamcast" };
+    static readonly HashSet<string> Discs = new() { "psx", "ps2", "psp", "gc", "wii", "saturn", "segacd", "dreamcast", "pcenginecd" };
     public static bool Can(string system) => Lists.ContainsKey(system);
     public static bool IsDisc(string system) => Discs.Contains(system);
 

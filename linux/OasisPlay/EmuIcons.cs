@@ -19,7 +19,7 @@ public static class EmuIcons
     static readonly Dictionary<string, string> Exes = new(StringComparer.OrdinalIgnoreCase)
     {
         ["DuckStation"] = "duckstation-qt-x64-ReleaseLTCG.exe", ["PCSX2"] = "pcsx2-qt.exe", ["RPCS3"] = "rpcs3.exe", ["Cemu"] = "Cemu.exe", ["Lichii"] = "lichii.exe",
-        ["Fritchii"] = "fritchii.exe", ["PPSSPP"] = "PPSSPPWindows64.exe", ["melonDS"] = "melonDS.exe", ["Flycast"] = "flycast.exe", ["Dolphin"] = "Dolphin.exe", ["RetroArch"] = "retroarch.exe",
+        ["Fritchii"] = "fritchii.exe", ["PPSSPP"] = "PPSSPPWindows64.exe", ["melonDS"] = "melonDS.exe", ["Flycast"] = "flycast.exe", ["Dolphin"] = "Dolphin.exe", ["xemu"] = "xemu.exe", ["Xenia"] = "xenia_canary.exe", ["Vita3K"] = "Vita3K.exe", ["RetroArch"] = "retroarch.exe",
     };
     /// a catalog id (DuckStation, RA-snes ...) to the emulator's name
     public static string NameOf(string id) => id.StartsWith("RA-") ? "RetroArch" : id;

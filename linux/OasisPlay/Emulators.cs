@@ -34,6 +34,7 @@ public abstract class Emulator
         "rpcs3" => new Rpcs3 { Name = name, Rom = GameFile(rom) },
         "cemu" => new Cemu { Name = name, Rom = GameFile(rom) },
         "lichii" => new Lichii { Name = name, Rom = rom },
+        "xemu" or "xenia" or "vita3k" => new NewConsole(name) { Name = name, Rom = rom },
         // other emulators for one game (Game files: "Emulator"; the launcher reads Tools/game-emulators.json)
         "fritchii" => new Lichii { Name = name, Rom = rom, App = "Fritchii.AppImage" },   // Lichii's own folders (~/.config/lichii): the same saves, mods and settings
         "ppsspp" => new Ppsspp { Name = name, Rom = rom },
@@ -119,9 +120,9 @@ public abstract class Emulator
 // ---------------- RetroArch: network commands (UDP 55355) ----------------
 public class RetroArch : Emulator
 {
-    static readonly string[] LightCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem", "stella", "prosystem" };   // rewind is cheap only on these
+    static readonly string[] LightCores = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem", "stella", "prosystem", "mednafen_pce_fast" };   // rewind is cheap only on these
     // RetroArch's folder for one core's own files (config/<name>/<game>.cfg), same names as on Windows
-    static readonly Dictionary<string, string> CoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["stella"] = "Stella", ["prosystem"] = "ProSystem", ["fbneo"] = "FinalBurn Neo", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS", ["ppsspp"] = "PPSSPP" };
+    static readonly Dictionary<string, string> CoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["stella"] = "Stella", ["prosystem"] = "ProSystem", ["mednafen_pce_fast"] = "Beetle PCE Fast", ["fbneo"] = "FinalBurn Neo", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS", ["ppsspp"] = "PPSSPP" };
     /// this game's own settings (ApplySettings comes first), else Settings > Playing
     Dictionary<string, string> gs = new();
     bool On(string id, bool def) => gs.TryGetValue(id, out var v) ? v == "on" : Paths.Play(id, def);
@@ -446,6 +447,33 @@ public class Cemu : KeysEmulator
     }
     // full screen: on Linux our menu covers full-screen games too (on Windows Cemu's own full screen hid it)
     public override void Start(int slot, bool resume = false) => Launch(Exe, "-f", "-g", Rom);
+}
+
+/// Xbox (xemu), Xbox 360 (Xenia) and PS Vita (Vita3K): how each game is started is worked out right before (NewConsoles.cs)
+public class NewConsole : KeysEmulator
+{
+    public NewConsoles.Ready? Set; string res = "";
+    string Exe => Paths.Emu(Name switch { "xemu" => "xemu.AppImage", "xenia" => "Xenia.AppImage", _ => "Vita3K.AppImage" });
+    public NewConsole(string name)
+    {
+        ShotKey = "f12"; if (name == "xemu") RestartKey = "ctrl+r"; else Hints["Restart"] = NoRestart;
+        foreach (var k in new[] { "Save", "Load", "Slot" }) Hints[k] = NoStates;
+        Hints["Rewind"] = NoRewind; Hints["Fast"] = "This emulator has no fast forward|المحاكي هذا ما فيه تسريع"; Hints["Fps"] = FpsOn; Hints["Mute"] = NoMute;
+    }
+    public override void ApplySettings(Dictionary<string, string> mine) => res = mine.GetValueOrDefault("res", "");
+    /// (a Vita game's installation takes minutes: the first time away from the screen's thread, Launcher.cs Go)
+    public void Ready(Action<string, string> say)
+    {
+        var who = OasisPlay.Players.Current(); var on = Pads.Order is { Length: > 0 } o ? o.Select(id => Pads.List.FirstOrDefault(p => p.Id == id)).Where(p => p != null).Select(p => p!).ToList() : Pads.List.ToList();
+        Set = NewConsoles.Prepare(Name, Rom, who, on.Select(p => p.Guid).ToList(), on.Select(p => p.Mapping).ToList(), res, Pads.MenuMode(Pads.LeaderPad()) == "home", say, m => Ui.Log(m));
+    }
+    bool started;
+    public override void Start(int slot, bool resume = false)
+    {
+        if (Set == null || started) { NewConsoles.Done(Set, m => Ui.Log(m)); Ready((_, _) => { }); } started = true;
+        foreach (var (k, x) in Set!.Env) Env[k] = x; Launch(Exe, Set.Args.ToArray());
+    }
+    public override void Finish() => NewConsoles.Done(Set, m => Ui.Log(m));
 }
 
 /// the Switch emulator: Lichii, the same as on Windows (its Linux AppImage from github.com/zortos293/Lichii)

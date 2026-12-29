@@ -6,6 +6,8 @@
   A copy counts only when its name has a region tag in brackets (No-Intro / Redump names); other tags stay part of the game:
   "(Disc 1)" and "(Disc 2)" are two entries, "[Tweaks ...]" is its own game. Language "(En,Fr)" and revision "(Rev 1)" / "(v1.1)"
   tags are not part of the game: "Game (USA) (Rev 1)" and "Game (Europe) (En,Fr,De)" are the same game.
+  A translated copy says so in its name, as the sites that keep them write it: "Game (Japan) (T-En by ...)", "Game (J) [T+Eng1.0]",
+  "Game (Japan) (English Patched)". It is the same game as "Game (Japan)": one entry, the copy one can read shown first.
   The same in linux/OasisPlay/Setup/Regions.cs.
 #>
 $script:rgNames = @('USA', 'Europe', 'Japan', 'World', 'Korea', 'Asia', 'Australia', 'Brazil', 'Canada', 'China', 'France', 'Germany', 'Hong Kong', 'Italy', 'Netherlands', 'Spain', 'Sweden', 'Taiwan', 'UK', 'United Kingdom', 'Russia', 'Scandinavia', 'Latin America', 'Mexico', 'Portugal', 'Denmark', 'Norway', 'Finland', 'Poland', 'Greece', 'India', 'New Zealand', 'Unknown')
@@ -22,31 +24,51 @@ function Get-RegionSettings {
   $c
 }
 function Test-RegionTag($t) { foreach ($x in ($t -split ',')) { if ($script:rgNames -notcontains $x.Trim()) { return $false } }; $true }
-# a file's game and region: @{ key; region; rev } or $null (no region tag: not part of any region group)
+# the language a copy was translated to ('en', 'ar', 'fr'...), by its file name; '': not a translated copy
+$script:rgTrans = [regex]'(?i)[\(\[]\s*(?:(?:T\s*[-+]\s*|tr\s+)(?<l>en|eng|english|ar|ara|arabic|fr|fre|fra|french|de|ger|deu|german|es|spa|esp|spanish|it|ita|italian|pt|por|bra|portuguese|ru|rus|russian|pl|pol|polish|nl|dut|tr|tur|turkish|zh|chi|chinese|ko|kor|korean)(?![a-z])[^\)\]]*|(?<l>English|Arabic|French|German|Spanish|Italian|Portuguese|Russian|Polish|Turkish|Chinese|Korean)\s+(?:Fan\s+)?(?:Patch(?:ed)?|Translat(?:ed|ion))\b[^\)\]]*|(?:Translated|Patched)\s+(?:to\s+|in\s+|into\s+)?(?<l>English|Arabic|French|German|Spanish|Italian|Portuguese|Russian|Polish|Turkish|Chinese|Korean)\b[^\)\]]*)[\)\]]'
+$script:rgCode = @{ eng = 'en'; english = 'en'; ara = 'ar'; arabic = 'ar'; fre = 'fr'; fra = 'fr'; french = 'fr'; ger = 'de'; deu = 'de'; german = 'de'; spa = 'es'; esp = 'es'; spanish = 'es'; ita = 'it'; italian = 'it'; por = 'pt'; bra = 'pt'; portuguese = 'pt'; rus = 'ru'; russian = 'ru' }
+$script:rgLang = @{ en = @('English', 'للإنجليزي'); ar = @('Arabic', 'للعربي'); fr = @('French', 'للفرنسي'); de = @('German', 'للألماني'); es = @('Spanish', 'للإسباني'); it = @('Italian', 'للإيطالي'); pt = @('Portuguese', 'للبرتغالي'); ru = @('Russian', 'للروسي') }
+function Get-Translated([string]$base) { $m = $script:rgTrans.Match($base); if (-not $m.Success) { return '' }; $l = $m.Groups['l'].Value.ToLowerInvariant(); $(if ($script:rgCode[$l]) { $script:rgCode[$l] } else { $l }) }
+function Get-TransText($l, [bool]$en) { $n = $script:rgLang[$l]; $(if ($en) { $(if ($n) { "translated to $($n[0])" } else { 'translated' }) } else { $(if ($n) { "مترجمة $($n[1])" } else { 'مترجمة' }) }) }
+# the line of a translated copy, at the top of its description (Regions.cs Line); '': not one
+function Get-TranslatedLine([string]$base, [bool]$en) {
+  $l = Get-Translated $base; if (-not $l) { return '' }
+  $i = Get-RegionInfo $base; $jp = $(if ($i) { $i.region -match 'Japan' } else { $base -cmatch '\((J|JP|JPN)\)' }); $w = Get-TransText $l $en
+  if ($en) { $(if ($jp) { "A Japanese game, $w." } else { "A copy $w." }) } else { $(if ($jp) { "لعبة يابانية $w." } else { "نسخة $w." }) }
+}
+# this PC's language is English (language.ps1; Arabic when it is not known)
+function Test-RegionEn { try { if (-not (Get-Command L -CommandType Function -ErrorAction SilentlyContinue)) { . (Join-Path $PSScriptRoot 'language.ps1') }; (L 'ar' 'en') -eq 'en' } catch { $false } }
+$script:rgDisc = '^(disc|disk|cd|side|part)\s*(\d+|[a-d])\b'   # a part of a game, never dropped from its name
+# a file's game and region: @{ key; region; rev; trans } or $null (no region tag: not part of any region group)
 function Get-RegionInfo([string]$base) {
   if ($base -match ' - (AR|Mod)$') { return $null }   # (translated / modded copies: arabic-copies.ps1)
-  $region = $null; $rev = ''; $key = $base
+  $region = $null; $rev = ''; $key = $base; $trans = Get-Translated $base
+  $by = @()   # (whose translation, for two of the same game)
+  if ($trans) { foreach ($m in [regex]::Matches($base, '\s*\[([^\]]*)\]')) { if ($m.Groups[1].Value -notmatch $script:rgDisc) { $key = $key.Replace($m.Value, ''); $by += $m.Groups[1].Value.Trim() } } }
   foreach ($m in [regex]::Matches($base, '\s*\(([^)]*)\)')) {
     $t = $m.Groups[1].Value; $drop = $true
     if (-not $region -and (Test-RegionTag $t)) { $region = $t }
     elseif ($t -match '^[A-Z][a-z](-[A-Z][a-z]+)?(\s*,\s*[A-Z][a-z](-[A-Z][a-z]+)?)*$') {}   # languages
     elseif ($t -match '^(Rev [\w.]+|v\d[\w.]*)$') { $rev = $t }
-    else { $drop = $false }
+    else { $drop = $trans -and $t -notmatch $script:rgDisc; if ($drop) { $by += $t.Trim() } }   # (a translated copy: its other tags are the translators' own)
     if ($drop) { $key = $key.Replace($m.Value, '') }
   }
   if (-not $region) { return $null }
-  @{ key = ($key -replace '\s+', ' ').Trim().ToLowerInvariant(); region = $region; rev = $rev }
+  @{ key = ($key -replace '\s+', ' ').Trim().ToLowerInvariant(); region = $region; rev = $rev; trans = $trans; by = ($by -join ', ') }
 }
 # lower = shown first: the preferred region, then World, USA, Europe, Australia, UK, Japan, the rest
-function Get-RegionRank($region, $prefer) {
+# (a translated copy: an Arabic one first on an Arabic PC, an English one before the Japanese original, another language last)
+function Get-RegionRank($ri, $prefer) {
+  if ($ri.trans) { return $(if ($ri.trans -eq 'ar' -and -not (Test-RegionEn)) { -1 } elseif ($ri.trans -eq 'en') { 11 } else { 201 }) }
+  $region = $ri.region
   $order = @($prefer, 'World', 'USA', 'Europe', 'Australia', 'UK', 'Japan')
   $best = 99; foreach ($x in ($region -split ',')) { $i = [array]::IndexOf($order, $x.Trim()); if ($i -ge 0 -and $i -lt $best) { $best = $i } }
-  $best
+  $best * 2
 }
 # the copy shown of a group (FileInfo objects): the best region, then the newest revision, then the file type the launcher likes best
 function Select-RegionCopy($group, $prefer) {
   $extRank = @{ '.m3u' = 0; '.cue' = 1; '.chd' = 2; '.rvz' = 3; '.iso' = 4 }
-  @($group | Sort-Object @{ e = { Get-RegionRank $_.ri.region $prefer } }, @{ e = { $_.ri.rev }; Descending = $true }, @{ e = { if ($extRank.ContainsKey($_.f.Extension.ToLower())) { $extRank[$_.f.Extension.ToLower()] } else { 9 } } }, @{ e = { $_.f.Name.Length } })[0]
+  @($group | Sort-Object @{ e = { Get-RegionRank $_.ri $prefer } }, @{ e = { $_.ri.rev }; Descending = $true }, @{ e = { if ($extRank.ContainsKey($_.f.Extension.ToLower())) { $extRank[$_.f.Extension.ToLower()] } else { 9 } } }, @{ e = { $_.f.Name.Length } })[0]
 }
 # build-esde.ps1: the full paths (lower case) to hide, of the files given (the ones not hidden already for another reason)
 function Get-RegionHidden($files) {
@@ -72,10 +94,11 @@ function Get-RegionCopies([string]$rom, [string[]]$exts) {
   if ($mine.Count -lt 2) { return $null }
   # one row per region (and revision): the file type the launcher likes best of it
   $rows = @(); $seen = @{}
-  foreach ($x in @($mine | Sort-Object @{ e = { if ($_.f.FullName -eq $rom) { 0 } else { 1 } } }, @{ e = { Get-RegionRank $_.ri.region $c.prefer } })) {
-    $id = "$($x.ri.region)|$($x.ri.rev)"; if ($seen[$id]) { continue }; $seen[$id] = $true
+  foreach ($x in @($mine | Sort-Object @{ e = { if ($_.f.FullName -eq $rom) { 0 } else { 1 } } }, @{ e = { Get-RegionRank $_.ri $c.prefer } })) {
+    $id = "$($x.ri.region)|$($x.ri.rev)|$($x.ri.trans)|$($x.ri.by)"; if ($seen[$id]) { continue }; $seen[$id] = $true
     $parts = @($x.ri.region -split ',' | ForEach-Object { $_.Trim() }); $en = $x.ri.region + ' version'
     $ar = $(if (@($parts | Where-Object { -not $script:rgAr[$_] }).Count) { 'نسخة ' + $x.ri.region } else { 'النسخة ' + (@($parts | ForEach-Object { $script:rgAr[$_] }) -join ' و') })
+    if ($x.ri.trans) { $en += ', ' + (Get-TransText $x.ri.trans $true); $ar += '، ' + (Get-TransText $x.ri.trans $false); if ($x.ri.by -and @($mine | Where-Object { $_.ri.trans -eq $x.ri.trans -and $_.ri.by -ne $x.ri.by }).Count) { $en += " ($($x.ri.by))"; $ar += " $([char]0x2066)($($x.ri.by))$([char]0x2069)" } }
     if ($x.ri.rev) { $en += " ($($x.ri.rev))"; $ar += " ($($x.ri.rev))" }
     $rows += @{ path = $x.f.FullName; en = $en; ar = $ar }
   }

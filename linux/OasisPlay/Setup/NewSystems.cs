@@ -16,7 +16,7 @@ public static class NewSystems
         ["n64"] = ".z64 .n64 .v64", ["n3ds"] = ".3ds .cci .cxi .3dsx .zcci .zcxi .z3dsx", ["nds"] = ".nds", ["snes"] = ".smc .sfc .fig .swc", ["nes"] = ".nes .fds",
         ["dreamcast"] = ".cdi .gdi .chd", ["saturn"] = ".chd .cue", ["genesis"] = ".md .gen .smd .bin", ["segacd"] = ".cue .chd .iso", ["sega32x"] = ".32x",
         ["msx"] = ".rom .dsk .cas .mx1 .mx2", ["gb"] = ".gb .gbc", ["gbc"] = ".gbc .gb", ["gba"] = ".gba", ["mastersystem"] = ".sms", ["gamegear"] = ".gg",
-        ["atari2600"] = ".a26", ["atari7800"] = ".a78", ["arcade"] = ".zip .7z",
+        ["atari2600"] = ".a26", ["atari7800"] = ".a78", ["pcenginecd"] = ".chd .cue .m3u", ["xbox"] = ".iso", ["xbox360"] = ".iso .xex .zar", ["psvita"] = ".vpk .zip .7z .pkg .psvita", ["arcade"] = ".zip .7z",
     };
     static readonly EnumerationOptions Deep = new() { RecurseSubdirectories = true, IgnoreInaccessible = true }, Here = new() { IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive };
 

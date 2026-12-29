@@ -112,7 +112,7 @@ function Get-DeviceProfile {
 # the level one emulator gets: "mid" is 1440p for the light ones and 1080p for the heavy ones (PS3, Switch, Wii U)
 function Resolve-Profile($profile, $emuId) {
   if ($profile -ne 'mid') { return $profile }
-  if ($emuId -in 'RPCS3', 'Lichii', 'Cemu') { 'handheld' } else { 'desktop' }
+  if ($emuId -in 'RPCS3', 'Lichii', 'Cemu', 'Xenia') { 'handheld' } else { 'desktop' }
 }
 
 # ---- the processor: PS3 (RPCS3) and Switch (Lichii) lean on it far more than on the graphics card.

@@ -1,6 +1,7 @@
 # Other versions next to a game: "<game> - AR.<ext>" (translated) and "<game> - Mod.<ext>" (modded).
 # They are hidden in the game lists (the launcher asks which version), and the visible game's cover says so:
-#   - a label at the bottom: "مترجمة" for "- AR", "معدّلة" for "- Mod" (one word only)
+#   - a label at the bottom: "مترجمة" for "- AR", "معدّلة" for "- Mod" (one word only); "مترجمة" too for a game that is a translated
+#     copy by its own name, "Game (Japan) (T-En by ...)" (regions.ps1): that one stays in the list
 #   - if the AR copy has its own cover (different picture): that cover, screenshot and title screen are shown, with the label
 # Originals are kept in Backup\arabic-covers (once); the cover is made again when the versions change.
 # Runs in the install (Install-Steps.ps1) and behind the games at each start (LibraryJobs.cs); Linux: Setup/Media.cs Copies, GameList.Labels.
@@ -11,7 +12,7 @@ $bkRoot = Join-Path $root 'Backup\arabic-covers'
 Add-Type -AssemblyName System.Drawing
 [xml]$sys = [IO.File]::ReadAllText((Join-Path $es 'custom_systems\es_systems.xml'))
 $utf8 = New-Object Text.UTF8Encoding $false
-. (Join-Path $PSScriptRoot 'language.ps1')   # the label in this PC's language (a new language makes the covers again: the label is in the stamp)
+. (Join-Path $PSScriptRoot 'regions.ps1'); . (Join-Path $PSScriptRoot 'language.ps1')   # the label in this PC's language (a new language makes the covers again: the label is in the stamp)
 $txtAR = L (-join [char[]](0x0645, 0x062A, 0x0631, 0x062C, 0x0645, 0x0629)) 'Translated'   # مترجمة
 $txtMod = L (-join [char[]](0x0645, 0x0639, 0x062F, 0x0651, 0x0644, 0x0629)) 'Modded'    # معدّلة
 
@@ -35,7 +36,8 @@ foreach ($s in $sys.systemList.system) {
   $all = @(Get-ChildItem -LiteralPath $dir -File); $names = @{}; foreach ($f in $all) { $names[$f.BaseName] = $true }
   # a copy counts when the game itself is there in any format (the copy may be .cue/.bin while the game is .chd)
   $copies = @($all | Where-Object { $_.BaseName -match ' - (AR|Mod)$' -and $names.ContainsKey(($_.BaseName -replace ' - (AR|Mod)$', '')) })
-  if (-not $copies) { continue }   # a copy with no original stays a normal game
+  $trans = @($all | Where-Object { $_.BaseName -notmatch ' - (AR|Mod)$' -and (Get-Translated $_.BaseName) } | ForEach-Object { $_.BaseName } | Select-Object -Unique)
+  if (-not $copies -and -not $trans) { continue }   # a copy with no original stays a normal game
 
   # hide the copies in the game list
   if (Test-Path $gl) {
@@ -56,9 +58,11 @@ foreach ($s in $sys.systemList.system) {
   }
 
   # the cover of each visible game
-  foreach ($grp in $copies | Group-Object { $_.BaseName -replace ' - (AR|Mod)$', '' }) {
+  $groups = @($copies | Group-Object { $_.BaseName -replace ' - (AR|Mod)$', '' }); $has = @($groups | ForEach-Object { $_.Name })
+  $groups += @($trans | Where-Object { $has -notcontains $_ } | ForEach-Object { [pscustomobject]@{ Name = $_; Group = @() } })
+  foreach ($grp in $groups) {
     $base = $grp.Name
-    $hasAR = [bool]($grp.Group | Where-Object { $_.BaseName -match ' - AR$' }); $hasMod = [bool]($grp.Group | Where-Object { $_.BaseName -match ' - Mod$' })
+    $hasAR = [bool]($grp.Group | Where-Object { $_.BaseName -match ' - AR$' }) -or [bool](Get-Translated $base); $hasMod = [bool]($grp.Group | Where-Object { $_.BaseName -match ' - Mod$' })
     $media = Join-Path $es "downloaded_media\$($s.name)"; $cover = Join-Path $media "covers\$base.png"
     $bk = Join-Path $bkRoot $s.name; $orig = Join-Path $bk "covers\$base.png"
     if (-not (Test-Path -LiteralPath $orig)) {   # first time: keep the original media

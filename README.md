@@ -22,7 +22,7 @@ One setup that turns a Windows or Linux PC, or a handheld like the Steam Deck, i
 
 ## Features
 
-- One setup for 28 systems, from NES to PS3, Wii U and Switch, in five short steps
+- One setup for 32 systems, from NES to PS3, Xbox 360, Wii U and Switch, in five short steps
 - Your games and Settings in one window: a row, a grid or shelves, and a page for each game
 - Arabic or English, dark or light, and a controller, keyboard or mouse on every screen
 - Emulators from their official sources, set up for your PC, handheld or TV, and updated in the background
@@ -85,7 +85,7 @@ On Windows 11, Smart App Control can block the setup and the games: [how to turn
 
 ## المميزات
 
-- برنامج تثبيت واحد لـ 28 جهاز، من NES إلى بلايستيشن 3 وWii U والسويتش، بخمس خطوات قصيرة
+- برنامج تثبيت واحد لـ 32 جهاز، من NES إلى بلايستيشن 3 وXbox 360 وWii U والسويتش، بخمس خطوات قصيرة
 - ألعابك والإعدادات في نافذة وحدة: صف أو شبكة أو رفوف، وصفحة لكل لعبة
 - عربي أو إنجليزي، داكن أو فاتح، ويد التحكم أو الكيبورد أو الماوس في كل الشاشات
 - المحاكيات من مصادرها الرسمية، مضبوطة لجهازك أو جهازك المحمول أو التلفزيون، وتتحدّث بالخلفية

@@ -119,6 +119,7 @@ if (Want 'retroarch') { try {
     @('Game Gear', 'Sega - Game Gear', 'Gearsystem'),
     @('Atari 2600', 'Atari - 2600', 'Stella'),
     @('Atari 7800', 'Atari - 7800', 'ProSystem'),
+    @('TurboGrafx-CD', 'NEC - PC Engine CD - TurboGrafx-CD', 'Beetle PCE Fast'),
     @('Arcade', 'FBNeo - Arcade Games', 'FinalBurn Neo'))
   function Norm($s) { ($s -replace '\(.*?\)|\[.*?\]', '' -replace '[^a-zA-Z0-9]', '').ToLower() }
   # the real game names (ES-DE's list, read by the game files scan): many files have short names (MSX "antadv.rom")

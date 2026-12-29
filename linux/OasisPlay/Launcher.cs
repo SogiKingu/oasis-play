@@ -236,6 +236,7 @@ public class GameSession
         foreach (var it in hit.Value.e["files"]!.AsArray().Select(x => x!))
         {
             if ((bool?)it["required"] != true || ((string?)it["system"] is { } s0 && s0 != hit.Value.id)) continue;
+            if (NewConsoles.Have((string)it["id"]!) is { } there) { if (!there) miss.Add(it); continue; }
             var dests = it["dest"] is System.Text.Json.Nodes.JsonArray da ? da.Select(x => (string)x!) : new[] { (string?)it["dest"] ?? "" };
             bool have = dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && Setup.SettingsView.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))) is { Count: > 0 } ff && Setup.Bios.Enough(it, ff))
                 || (also.TryGetValue((string)it["id"]!, out var al) && al.Any(a => Directory.Exists(a.dir) && Directory.EnumerateFiles(a.dir, a.pat, opt).Any()));
@@ -250,7 +251,7 @@ public class GameSession
     bool tvAsked;   // (a handheld on a TV: «وصّل يد التحكم» once)
     void Players()
     {
-        int max = (emuName == "retroarch" && core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") || emuName is "ppsspp" or "melonds" ? 1 : 4;   // handhelds: one player
+        int max = (emuName == "retroarch" && core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") || emuName is "ppsspp" or "melonds" or "vita3k" ? 1 : 4;   // handhelds: one player
         // a handheld on a TV: its own buttons are mostly not the ones played with there. Only them: wait for a controller.
         // 2 or more controllers: «مين يلعب؟» even for a one-player game, so the one in the player's hands is player 1 (like Windows)
         bool tv = Handheld.OnTv();
@@ -365,6 +366,25 @@ public class GameSession
     }
     void Go()
     {
+        if (emu is not NewConsole { Set: null } nc) { Going(); return; }
+        // Xbox, Xbox 360, PS Vita: the console's files, the player's own saves and (Vita, the first time) the game's installation
+        Action? note = null;
+        void Tell(string en, string ar) => Dispatcher.UIThread.Post(() => { note?.Invoke(); note = en == "" ? null : Pickers.Busy(en, ar, () => NewConsoles.Stop = true); });
+        var l = GameSetting.For(emu.Name, emu.Core, rom); GameSetting.Load(GameKey, l); nc.ApplySettings(l.Where(s => s.Value > 0).ToDictionary(s => s.Id, s => s.Saved));
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            string en = "", ar = ""; try { nc.Ready(Tell); en = nc.Set!.WhyEn; ar = nc.Set.WhyAr; }
+            catch (Exception x) { Ui.Log("getting the console ready: " + x); Tell("", ""); en = "Something went wrong while getting the game ready"; ar = "صار خطأ واحنا نجهّز اللعبة"; }
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (nc.Set is { Stopped: true }) { Pads.Shutdown(); life.Shutdown(); return; }
+                if (en == "") { Going(); return; }
+                Pickers.Ask("The game can't start yet", "اللعبة ما تشتغل الحين", en, ar, new[] { ("Back to the games", "ارجع للألعاب", "", "") }, _ => { Pads.Shutdown(); life.Shutdown(); });
+            });
+        });
+    }
+    void Going()
+    {
         // this game's cheats (Setup/Cheats.cs lists); why there are none, like the Windows menu says
         try { cheats = Setup.Cheats.For(emuName, rom); if (cheats != null) cheatVals = Setup.Cheats.Values(cheats); } catch (Exception x) { Ui.Log("cheats: " + x.Message); }
         Ui.Log($"cheats: {cheats?.items.Count ?? 0} ({cheats?.mode})");
@@ -443,7 +463,7 @@ public class GameSession
         {
             double up = (DateTime.Now - emu.Began).TotalSeconds; int code = emu.ExitCode;
             if (weClosed || Net != null || !(up < 3 || up < 15 && code != 0)) { File.Delete(FailFile); return; }
-            File.WriteAllText(FailFile, emu.Name switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "rpcs3" => "RPCS3", "ppsspp" => "PPSSPP", "retroarch" => "RetroArch", "melonds" => "melonDS", var n => char.ToUpperInvariant(n[0]) + n[1..] }); Ui.Log($"the emulator closed by itself after {up:0.0} s (code {code})");
+            File.WriteAllText(FailFile, emu.Name switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "rpcs3" => "RPCS3", "ppsspp" => "PPSSPP", "retroarch" => "RetroArch", "melonds" => "melonDS", "xemu" => "xemu", "vita3k" => "Vita3K", var n => char.ToUpperInvariant(n[0]) + n[1..] }); Ui.Log($"the emulator closed by itself after {up:0.0} s (code {code})");
         }
         catch (Exception x) { Ui.Log("last fail: " + x.Message); }
     }

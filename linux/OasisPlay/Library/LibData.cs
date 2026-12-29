@@ -120,7 +120,8 @@ public static class LibData
         var s = new LibSystem { Name = Search, Theme = Search, FullName = Lang.Tr("البحث", "Search") };
         q = q.Trim(); if (q == "") return s; s.FullName += ": \u2068" + q + "\u2069";   // (the words too: a big size has no room for the box they are written in)
         s.Games = list.Where(Real).SelectMany(x => x.Games)
-            .Where(g => g.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || (g.From?.FullName.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Where(g => g.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || (g.From?.FullName.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (q.Length > 2 && g.From?.Name == "pcenginecd" && "pc engine cd".Contains(q, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
         return s;
     }

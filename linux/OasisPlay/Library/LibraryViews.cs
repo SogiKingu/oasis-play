@@ -55,7 +55,7 @@ public sealed partial class LibraryView
         y = picBottom + Ds.S5 * U;
         double titleSize = Ds.BoxTitle * 1.2 * UT;
         y += Para(dc, Named(game), titleSize, Th.Text, new Rect(inner.X, y, inner.Width, 0), 2, Bold, titleSize * 1.22) + 4 * U;
-        y += Line(dc, (game.Group ?? game.From ?? s).FullName, Ds.Button * UT, AccText, new Rect(inner.X, y, inner.Width, 28 * U), Medium) + Ds.S4 * U;
+        y += Line(dc, Join("  ·  ", (game.Group ?? game.From ?? s).FullName, Setup.Regions.Short(game.File)), Ds.Button * UT, AccText, new Rect(inner.X, y, inner.Width, 28 * U), Medium) + Ds.S4 * U;
         // the facts as small chips (year, kind, players, the maker), as the mockup; they wrap
         var chips = new[] { game.Year, GenreText(game.Genre), PlayersText(game.Players), game.Developer }.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
         if (chips.Count > 0)

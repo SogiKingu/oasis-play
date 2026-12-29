@@ -228,7 +228,7 @@ public static class Guard
             return t;
         });
         Edit(Path.Combine(Ra, "config/PPSSPP/PPSSPP.opt"), ra, t => Cfg(t, "ppsspp_cheats", "enabled"));   // PSP: the in-game menu's cheats need the core's cheat option
-        foreach (var c in new[] { "Mesen", "Snes9x", "Genesis Plus GX", "PicoDrive", "blueMSX", "mGBA", "Gearsystem", "Stella", "ProSystem" }) Edit(Path.Combine(Ra, "config", c, c + ".cfg"), ra, t =>   // rewind and run-ahead only where they are cheap, the whole-number scale on these 2D systems (Settings > Playing)
+        foreach (var c in new[] { "Mesen", "Snes9x", "Genesis Plus GX", "PicoDrive", "blueMSX", "mGBA", "Gearsystem", "Stella", "ProSystem", "Beetle PCE Fast" }) Edit(Path.Combine(Ra, "config", c, c + ".cfg"), ra, t =>   // rewind and run-ahead only where they are cheap, the whole-number scale on these 2D systems (Settings > Playing)
             Cfg(Cfg(Cfg(Cfg(Cfg(Cfg(t, "rewind_enable", Pl("rewind", true) ? "true" : "false"), "run_ahead_enabled", Pl("runahead", false) ? "true" : "false"), "run_ahead_frames", "1"),
                 "run_ahead_secondary_instance", "true"), "video_scale_integer", Pl("integer", false) ? "true" : "false"), "video_scale_integer_axis", "1"));   // (1: across too, not only its height; the squares were still uneven from side to side at 4:3)
         if (choose && ra)
@@ -236,7 +236,7 @@ public static class Guard
             // the look of the old systems picked in the setup: 2D aspect ratio + scanline / CRT shader, 3D shader (N64 / Dreamcast 16:9 in the core options)
             var a2 = (string?)look?["aspect2d"] ?? "4:3"; var ar = new Dictionary<string, string> { ["4:3"] = "0", ["pixel"] = "21", ["16:9"] = "1" }.GetValueOrDefault(a2, "0");
             var shaders = new Dictionary<string, string> { ["scanlines"] = "scanlines/scanline.slangp", ["crt"] = "crt/crt-lottes-fast.slangp" };
-            foreach (var (cores, shader, aspect) in new[] { (new[] { "Mesen", "Snes9x", "Genesis Plus GX", "PicoDrive", "blueMSX", "Stella", "ProSystem" }, (string?)look?["shader2d"] ?? "off", true), (new[] { "FinalBurn Neo" }, (string?)look?["shader2d"] ?? "off", false), (new[] { "Mupen64Plus-Next", "Beetle Saturn", "Flycast" }, (string?)look?["shader3d"] ?? "off", false) })
+            foreach (var (cores, shader, aspect) in new[] { (new[] { "Mesen", "Snes9x", "Genesis Plus GX", "PicoDrive", "blueMSX", "Stella", "ProSystem", "Beetle PCE Fast" }, (string?)look?["shader2d"] ?? "off", true), (new[] { "FinalBurn Neo" }, (string?)look?["shader2d"] ?? "off", false), (new[] { "Mupen64Plus-Next", "Beetle Saturn", "Flycast" }, (string?)look?["shader3d"] ?? "off", false) })
                 foreach (var c in cores)
                 {
                     if (aspect) Edit(Path.Combine(Ra, "config", c, c + ".cfg"), ra, t => Cfg(Cfg(t, "aspect_ratio_index", ar), "video_aspect_ratio_auto", "false"));

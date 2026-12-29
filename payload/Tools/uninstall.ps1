@@ -120,7 +120,7 @@ function Start-Removal([string]$how, [scriptblock]$say) {
   # (RPCS3 dev_hdd0), Switch and Wii U updates and DLC (Lichii nand, Cemu mlc01), Switch mods, and every save folder.
   # "keep": they stay where they are (the setup finds them again); "all": to the Recycle Bin like the games, never deleted for good
   $own = New-Object System.Collections.Generic.List[string]
-  foreach ($d in 'Emulators\RPCS3\dev_hdd0', 'Emulators\Lichii\user\nand', 'Emulators\Lichii\user\sdmc', 'Emulators\Lichii\user\load', 'Emulators\Cemu\mlc01') { $own.Add((Join-Path $Root $d)) }
+  foreach ($d in 'Emulators\RPCS3\dev_hdd0', 'Emulators\Lichii\user\nand', 'Emulators\Lichii\user\sdmc', 'Emulators\Lichii\user\load', 'Emulators\Cemu\mlc01', 'Emulators\xemu\hdd', 'Emulators\Xenia\content', 'Emulators\Vita3K\portable\fs') { $own.Add((Join-Path $Root $d)) }
   $sf = Join-Path $Root 'Tools\save-folders.ps1'
   if (Test-Path -LiteralPath $sf) {
     $root = $Root.TrimEnd('\'); $map = $null; $ErrorActionPreference = 'Continue'; try { . $sf } catch {}; $ErrorActionPreference = 'Stop'

@@ -26,7 +26,7 @@ public static class Backup
         (Path.Combine(EmuDirs.Ds, "gamesettings"), "DuckStation-gamesettings"), (Path.Combine(EmuDirs.Ps2, "gamesettings"), "PCSX2-gamesettings"),
         (Path.Combine(EmuDirs.DolData, "GameSettings"), "Dolphin-GameSettings"), (Path.Combine(EmuDirs.RpCfg, "custom_configs"), "RPCS3-custom_configs"),
         (Path.Combine(EmuDirs.CemuData, "gameProfiles"), "Cemu-gameProfiles"), (Path.Combine(EmuDirs.LiCfg, "custom"), "Lichii-custom"),
-        (Path.Combine(EmuDirs.Ra, "config"), "RetroArch-config"),
+        (Path.Combine(EmuDirs.Ra, "config"), "RetroArch-config"), (EmuDirs.XboxDisks, "xemu-hdd"),   // (the Xbox: its hard disk is its saves)
     };
     /// Oasis Play's own files: players, play time, each player's lists, the choices in Settings, each game's emulator and settings
     static Dictionary<string, string> ToolFiles() => new[] { "players.json", "playtime.json", "player-lists.json", "emu-settings.json", "game-emulators.json", "game-settings.json", "game-ids-played.json", "language.txt", "handheld.json", "metadata.json" }
@@ -100,7 +100,7 @@ public static class Backup
         catch { return null; }
     }
 
-    static readonly string[] Busy = { "es-de", "retroarch", "duckstation", "pcsx2", OperatingSystem.IsWindows() ? "dolphin" : "dolphin-emu", "rpcs3", "cemu", "lichii" };   // (Windows: Dolphin.exe)
+    static readonly string[] Busy = { "es-de", "retroarch", "duckstation", "pcsx2", OperatingSystem.IsWindows() ? "dolphin" : "dolphin-emu", "rpcs3", "cemu", "lichii", "xemu", "xenia", "vita3k" };   // (Windows: Dolphin.exe)
     /// everything in the backup back on this PC (ES-DE and the emulators closed); returns how many files, how many did not come back, this PC's copy before
     public static (int files, int failed, string before) Restore(string file, Action<string>? say = null)
     {
@@ -116,6 +116,7 @@ public static class Backup
             var m = map.Where(x => x.name == name).Select(x => x.dir).ToList();
             if (m.Count > 0) { var have = m.Where(Directory.Exists).ToList(); return have.Count > 0 ? have : m.Take(1); }
             if (name.StartsWith("RetroArch-saves-")) return new[] { Path.Combine(EmuDirs.Ra, "saves", name["RetroArch-saves-".Length..]) };
+            if (name.StartsWith("Xenia-content-")) return new[] { Path.Combine(EmuDirs.XeniaContent, name["Xenia-content-".Length..]) };
             if (name.StartsWith("Players-")) return new[] { Path.Combine(R, "Players", name["Players-".Length..]) };
             var rm = System.Text.RegularExpressions.Regex.Match(name, @"^RPCS3-savedata-(\d{8})$"); if (rm.Success) return new[] { Path.Combine(RpHome, rm.Groups[1].Value, "savedata") };
             return Array.Empty<string>();

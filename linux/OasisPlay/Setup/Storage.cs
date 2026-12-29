@@ -38,7 +38,7 @@ public static class Storage
         return (l.Where(i => i.path == "" || Directory.Exists(i.path)).ToList(), games);
     }
     /// the emulators' own folders in the home folder (their saves, PS3 / Switch installs and caches)
-    static string[] EmuHomeDirs => new[] { EmuDirs.Ds, EmuDirs.Ps2, EmuDirs.Rp, EmuDirs.RpCache, EmuDirs.CemuCfg, EmuDirs.CemuData, EmuDirs.CemuCache, EmuDirs.LiData, EmuDirs.LiCfg, EmuDirs.LiCache,
+    static string[] EmuHomeDirs => new[] { EmuDirs.Ds, EmuDirs.Ps2, EmuDirs.Rp, EmuDirs.RpCache, EmuDirs.CemuCfg, EmuDirs.CemuData, EmuDirs.CemuCache, EmuDirs.LiData, EmuDirs.LiCfg, EmuDirs.LiCache, EmuDirs.Xemu, EmuDirs.Xenia, EmuDirs.VitaCfg,
         Path.Combine(Paths.Home, ".var/app/org.DolphinEmu.dolphin-emu"), Path.Combine(Paths.Home, ".var/app/org.libretro.RetroArch") };
     /// the size of a folder, following no links inside it
     public static long Bytes(string path)

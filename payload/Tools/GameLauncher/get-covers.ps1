@@ -24,6 +24,7 @@ $repos = @{
   msx = @('Microsoft_-_MSX', 'Microsoft_-_MSX2'); gb = @('Nintendo_-_Game_Boy'); gbc = @('Nintendo_-_Game_Boy_Color'); gba = @('Nintendo_-_Game_Boy_Advance')
   mastersystem = @('Sega_-_Master_System_-_Mark_III'); gamegear = @('Sega_-_Game_Gear')
   atari2600 = @('Atari_-_2600'); atari7800 = @('Atari_-_7800'); arcade = @('FBNeo_-_Arcade_Games', 'MAME')
+  pcenginecd = @('NEC_-_PC_Engine_CD_-_TurboGrafx-CD'); xbox = @('Microsoft_-_Xbox'); xbox360 = @('Microsoft_-_Xbox_360'); psvita = @('Sony_-_PlayStation_Vita')
 }
 $types = [ordered]@{ 'Named_Boxarts' = 'covers'; 'Named_Snaps' = 'screenshots'; 'Named_Titles' = 'titlescreens' }
 $names = @{}; try { (Get-Content (Join-Path $root 'Tools\game-names.json') -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $names[$_.Name] = [string]$_.Value } } catch {}

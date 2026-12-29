@@ -29,6 +29,7 @@ $platforms = @{
   msx = @('Microsoft MSX', 'Microsoft MSX2', 'Microsoft MSX2+')
   gb = @('Nintendo Game Boy'); gbc = @('Nintendo Game Boy Color'); gba = @('Nintendo Game Boy Advance'); mastersystem = @('Sega Master System'); gamegear = @('Sega Game Gear')
   atari2600 = @('Atari 2600'); atari7800 = @('Atari 7800'); arcade = @('Arcade')
+  pcenginecd = @('NEC TurboGrafx-CD'); xbox = @('Microsoft Xbox'); xbox360 = @('Microsoft Xbox 360'); psvita = @('Sony Playstation Vita')
 }
 $dll = Join-Path $here 'bin\GameLauncher.LaunchBox.dll'
 $lbSrc = Join-Path $here 'src\LaunchBoxReader.cs'   # (made again when its source is newer: a new field, like Cooperative)

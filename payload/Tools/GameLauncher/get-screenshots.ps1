@@ -23,6 +23,7 @@ $platforms = @{
   msx = @('Microsoft MSX', 'Microsoft MSX2', 'Microsoft MSX2+')
   gb = @('Nintendo Game Boy'); gbc = @('Nintendo Game Boy Color'); gba = @('Nintendo Game Boy Advance'); mastersystem = @('Sega Master System'); gamegear = @('Sega Game Gear')
   atari2600 = @('Atari 2600'); atari7800 = @('Atari 7800'); arcade = @('Arcade')
+  pcenginecd = @('NEC TurboGrafx-CD'); xbox = @('Microsoft Xbox'); xbox360 = @('Microsoft Xbox 360'); psvita = @('Sony Playstation Vita')
 }
 $meta = @{}
 foreach ($m in (ConvertFrom-Json ([IO.File]::ReadAllText((Join-Path $here 'metadata-auto.json'), [Text.Encoding]::UTF8)))) {

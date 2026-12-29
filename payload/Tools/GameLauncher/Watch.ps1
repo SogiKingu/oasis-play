@@ -62,7 +62,7 @@ $spec = New-Object GameLauncher.MenuSpec
 $spec.Rom = [string]$Rom; $spec.Listed = [string]$plan.listed; $spec.Root = [string]$root; $spec.PlayerBase = [string]$plan.playerBase; $spec.Emu = [string]$Emu; $spec.Core = [string]$Core   # the game's name and pictures in the menu's looks (MenuLooks.cs)
 # the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
 if ($plan.manual) { $spec.Manual = [string]$plan.manual }   # (its pages are made by the games window when the game starts)
-$lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem', 'stella', 'prosystem'   # rewind is cheap only on these
+$lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem', 'stella', 'prosystem', 'mednafen_pce_fast'   # rewind is cheap only on these
 $hNoStates = 'This emulator has no save states: save inside the game|المحاكي هذا ما يدعم حفظ المكان: احفظ من داخل اللعبة'
 $hNoRewind = 'This emulator has no rewind|المحاكي هذا ما فيه ترجيع'
 $hFpsOn = 'FPS is always shown at the top right|الفريمات ظاهرة دايم فوق يمين'
@@ -118,6 +118,11 @@ switch ($Emu) {
     foreach ($k in 'Save', 'Load', 'Slot') { $spec.Hints[$k] = $hNoStates }; $spec.Hints['Rewind'] = $hNoRewind
     $spec.Hints['Cheats'] = 'On Switch, cheats come as mods (add-ons). None are installed for this game|في السويتش أكواد الغش تجي على شكل مودات (إضافات)، وما فيه أكواد غش مركّبة لهاللعبة'
   }
+  { $_ -in 'xemu', 'xenia', 'vita3k' } {   # Xbox, Xbox 360, PS Vita (NewConsoles.cs)
+    $spec.Screenshot = 'f12'; if ($Emu -eq 'xemu') { $spec.Restart = 'ctrl+r' } else { $spec.Hints['Restart'] = $hNoRestart }
+    foreach ($k in 'Save', 'Load', 'Slot') { $spec.Hints[$k] = $hNoStates }; $spec.Hints['Rewind'] = $hNoRewind
+    $spec.Hints['Fast'] = 'This emulator has no fast forward|المحاكي هذا ما فيه تسريع'; $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute
+  }
   'cemu' {
     $spec.Screenshot = 'f12'
     $spec.TriggerSelectTap = ($Rom -match 'Breath of the Wild|U-King')   # BOTW: touchpad = map (Wii U minus), a lone Select tap opens the menu
@@ -171,7 +176,7 @@ if ($cheatMenu) {
 
 # ---------- the game settings in the menu (the games window applied them; it saves what is changed here)
 $gsMine = @{}; foreach ($p in @($plan.settings.PSObject.Properties)) { $gsMine[$p.Name] = [string]$p.Value }
-$raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; stella = 'Stella'; prosystem = 'ProSystem'; fbneo = 'FinalBurn Neo' }
+$raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; stella = 'Stella'; prosystem = 'ProSystem'; mednafen_pce_fast = 'Beetle PCE Fast'; fbneo = 'FinalBurn Neo' }
 $gsDefs = [ordered]@{}   # id -> @(En, Ar, @(values), @(En names), @(Ar names))
 if ($plan.settingDefs -and -not $plan.net) {   # the games window's list (GameSetting.For): the same rows as the game's page
   foreach ($d in @($plan.settingDefs)) { $gsDefs[[string]$d.id] = @([string]$d.en, [string]$d.ar, @($d.values), @($d.optEn | Select-Object -Skip 1), @($d.optAr | Select-Object -Skip 1), [string]$d.basic) }
@@ -183,9 +188,9 @@ if (-not $plan.settingDefs -and -not $plan.net) { switch ($Emu) {
   # the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below
   'duckstation' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'crt'), @('Off', 'CRT'), @('بدون', 'شاشة CRT')) }
   'pcsx2' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
-  { $_ -in 'rpcs3', 'lichii', 'fritchii', 'ppsspp' } { $gsDefs['res'] = $resDef }
+  { $_ -in 'rpcs3', 'lichii', 'fritchii', 'ppsspp', 'xemu', 'xenia', 'vita3k' } { $gsDefs['res'] = $resDef }
   'retroarch' {
-    if ($Core -in 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'stella', 'prosystem') { $gsDefs['aspect'] = @('Aspect ratio', 'نسبة العرض', @('4:3', 'pixel', '16:9'), @('4:3', 'Square pixel', '16:9'), @('4:3', 'بكسل مربع', '16:9')) }
+    if ($Core -in 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'stella', 'prosystem', 'mednafen_pce_fast') { $gsDefs['aspect'] = @('Aspect ratio', 'نسبة العرض', @('4:3', 'pixel', '16:9'), @('4:3', 'Square pixel', '16:9'), @('4:3', 'بكسل مربع', '16:9')) }
     if ($raCoreDir.ContainsKey($Core)) { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
   }
 } }

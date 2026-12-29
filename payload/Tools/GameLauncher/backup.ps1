@@ -26,6 +26,7 @@ $settingsMap = [ordered]@{   # each game's own settings in each emulator
   'Emulators\Cemu\gameProfiles' = 'Cemu-gameProfiles'
   'Emulators\Lichii\user\config\custom' = 'Lichii-custom'
   'Emulators\RetroArch\config' = 'RetroArch-config'
+  'Emulators\xemu\hdd' = 'xemu-hdd'   # (the Xbox: its hard disk is its saves)
 }
 $toolFiles = [ordered]@{   # Oasis Play's own: players, play time, each player's lists, the choices in Settings, each game's emulator and settings
   'players.json' = 'Tools\players.json'; 'playtime.json' = 'Tools\playtime.json'; 'player-lists.json' = 'Tools\player-lists.json'
@@ -104,6 +105,7 @@ function Restore-Backup($file) {
   $dirsFor = { param($name)
     if ($byName[$name]) { $have = @($byName[$name] | Where-Object { Test-Path -LiteralPath $_ }); if ($have.Count) { return $have } else { return @($byName[$name][0]) } }
     if ($name -like 'RetroArch-saves-*') { return @(Join-Path $root "Emulators\RetroArch\saves\$($name.Substring(16))") }
+    if ($name -like 'Xenia-content-*') { return @(Join-Path $root "Emulators\Xenia\content\$($name.Substring(14))") }
     if ($name -like 'Players-*') { return @(Join-Path $root "Players\$($name.Substring(8))") }
     if ($name -match '^RPCS3-savedata-(\d{8})$') { return @(Join-Path $rpHome "$($matches[1])\savedata") }
     @() }

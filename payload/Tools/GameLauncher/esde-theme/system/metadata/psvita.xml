@@ -1,0 +1,20 @@
+<theme>
+    <variables>
+        <systemName>PlayStation Vita</systemName>
+        <systemDescription>The PlayStation Vita is Sony's second handheld console, released in Japan in December 2011 to follow the PSP. It has two sticks, a touch screen and a touch pad on its back.
+
+Its games included Uncharted: Golden Abyss and Persona 4 Golden, and it could play PS4 games over the home network. Sony ended it in 2019.</systemDescription>
+        <systemManufacturer>Sony</systemManufacturer>
+        <systemReleaseYear>2011</systemReleaseYear>
+        <systemHardwareType>Portable</systemHardwareType>
+        <systemColor>3d6fb6</systemColor>
+    </variables>
+    <language name="ar_SA">
+        <variables>
+            <systemDescription>ثاني أجهزة سوني المحمولة، صدر في اليابان في ديسمبر 2011 خلفاً لجهاز PSP. له عصوان وشاشة لمس ولوحة لمس في ظهره.
+
+من ألعابه Uncharted: Golden Abyss وPersona 4 Golden، ويستطيع تشغيل ألعاب PS4 عبر شبكة المنزل. وأوقفته سوني عام 2019.</systemDescription>
+            <systemHardwareType>محمول</systemHardwareType>
+        </variables>
+    </language>
+</theme>

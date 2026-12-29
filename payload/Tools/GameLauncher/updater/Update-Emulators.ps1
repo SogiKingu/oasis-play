@@ -47,6 +47,13 @@ $E = [ordered]@{
                    Protect = 'settings\.xml|controllerProfiles|mlc01|graphicPacks|shaderCache|keys\.txt|portable|games|title_list_cache\.xml|log\.txt' }
   Lichii      = @{ Repo = 'zortos293/Lichii'; Asset = '^lichii-windows-x86_64(-pgo)?\.zip$'; IdFrom = 'tag'; Dir = 'Lichii'; Exe = 'lichii.exe'
                    Protect = 'user|\.update-backup|.*\.log$' }
+  # Xbox, Xbox 360, PS Vita: their settings go in when a game starts (NewConsoles.cs in the program)
+  xemu        = @{ Repo = 'xemu-project/xemu'; Asset = '^xemu-[\d.]+-windows-x86_64\.zip$'; IdFrom = 'tag'; Dir = 'xemu'; Exe = 'xemu.exe'
+                   Protect = 'xemu\.toml|hdd|empty|eeprom\.bin|screenshots|shader|.*\.log$' }
+  Xenia       = @{ Repo = 'xenia-canary/xenia-canary'; Asset = '^xenia_canary_windows\.7z$'; IdFrom = 'tag'; Dir = 'Xenia'; Exe = 'xenia_canary.exe'
+                   Protect = 'xenia-canary\.config\.toml|portable\.txt|content|cache|patches|screenshots|config|.*\.log$' }
+  Vita3K      = @{ Repo = 'Vita3K/Vita3K-builds'; Asset = '^vita3k-.*-windows-x86_64\.7z$'; IdFrom = 'tag'; Dir = 'Vita3K'; Exe = 'Vita3K.exe'
+                   Protect = 'portable' }
   # other emulators for one game (Game files: "Emulator"), installed when a game is first switched to one; then updated like the rest
   # (installed.json lists them from then on). Each keeps its saves where the main one does (Ensure-Settings, "other emulators").
   Fritchii    = @{ Optional = $true; Repo = 'Frizti/Fritchii'; Asset = '-Windows-x64\.zip$'; IdFrom = 'tag'; Dir = 'Fritchii'; Exe = 'fritchii.exe'
@@ -78,7 +85,7 @@ function Test-DolphinWaits($j) {
   if ($newer) { Log "Dolphin $have stays: save states newer than $($j.shortrev), the next release is waited for" }
   return [bool]$newer
 }
-$RACores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'mupen64plus_next', 'bluemsx', 'mgba', 'gearsystem', 'stella', 'prosystem', 'fbneo', 'mednafen_saturn', 'mednafen_psx_hw', 'pcsx2', 'ppsspp', 'melondsds', 'flycast', 'dolphin', 'azahar'
+$RACores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'mupen64plus_next', 'bluemsx', 'mgba', 'gearsystem', 'stella', 'prosystem', 'mednafen_pce_fast', 'fbneo', 'mednafen_saturn', 'mednafen_psx_hw', 'pcsx2', 'ppsspp', 'melondsds', 'flycast', 'dolphin', 'azahar'
 # only what this PC chose in the setup (Tools\installed.json: { "emulators": [...], "cores": [...] }); no file = everything
 $pick = Join-Path (Split-Path (Split-Path $here -Parent) -Parent) 'installed.json'
 if (Test-Path $pick) {
@@ -516,7 +523,7 @@ function Set-AllSettings {
                       @('input_disk_eject_toggle', '"home"'), @('input_disk_next', '"pagedown"'), @('savestate_auto_save', '"true"'), @('savestate_auto_load', '"false"'), @('video_shader_enable', '"true"'), @('auto_shaders_enable', '"true"'))) {
       if ($t -match "(?m)^$($kv[0])\s*=") { $t = [regex]::Replace($t, "(?m)^$($kv[0])\s*=[^\r\n]*", "$($kv[0]) = $($kv[1])") } else { $t = $t.TrimEnd() + "`r`n$($kv[0]) = $($kv[1])`r`n" } }
     $t }
-  foreach ($c in 'Mesen', 'Snes9x', 'Genesis Plus GX', 'PicoDrive', 'blueMSX', 'mGBA', 'Gearsystem', 'Stella', 'ProSystem') {   # rewind only where it is cheap
+  foreach ($c in 'Mesen', 'Snes9x', 'Genesis Plus GX', 'PicoDrive', 'blueMSX', 'mGBA', 'Gearsystem', 'Stella', 'ProSystem', 'Beetle PCE Fast') {   # rewind only where it is cheap
     if (-not (Test-Path "$emuRoot\RetroArch")) { break }   # RetroArch not on this PC: no folders made for it
     $o = "$emuRoot\RetroArch\config\$c\$c.cfg"; New-Item -ItemType Directory -Force (Split-Path $o) | Out-Null
     if (-not (Test-Path $o)) { [IO.File]::WriteAllText($o, "rewind_enable = `"true`"`r`n"); Log "guard: created $o" }
@@ -533,7 +540,7 @@ function Set-AllSettings {
     $arIdx = @{ '4:3' = '0'; 'pixel' = '21'; '16:9' = '1' }[$a2]; if (-not $arIdx) { $arIdx = '0' }   # RetroArch aspect_ratio_index: 0 = 4:3, 1 = 16:9, 21 = square pixel
     $shaders = @{ scanlines = 'scanlines/scanline.slangp'; crt = 'crt/crt-lottes-fast.slangp' }
     $groups = @(
-      @{ cores = @('Mesen', 'Snes9x', 'Genesis Plus GX', 'PicoDrive', 'blueMSX', 'Stella', 'ProSystem'); shader = $(if ($lk -and $lk.shader2d) { "$($lk.shader2d)" } else { 'off' }); aspect = $true },
+      @{ cores = @('Mesen', 'Snes9x', 'Genesis Plus GX', 'PicoDrive', 'blueMSX', 'Stella', 'ProSystem', 'Beetle PCE Fast'); shader = $(if ($lk -and $lk.shader2d) { "$($lk.shader2d)" } else { 'off' }); aspect = $true },
       @{ cores = @('FinalBurn Neo'); shader = $(if ($lk -and $lk.shader2d) { "$($lk.shader2d)" } else { 'off' }); aspect = $false },   # (arcade: every game its own shape, some are upright)
       @{ cores = @('Mupen64Plus-Next', 'Beetle Saturn', 'Flycast'); shader = $(if ($lk -and $lk.shader3d) { "$($lk.shader3d)" } else { 'off' }); aspect = $false })
     foreach ($grp in $groups) {

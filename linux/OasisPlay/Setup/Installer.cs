@@ -177,12 +177,11 @@ public class Installer
 
             // 4. BIOS folders with a note of the file names, and the files picked in the window where each emulator looks
             Do(4, "BIOS folders", "مجلدات ملفات النظام (BIOS)");
-            foreach (var e in catalog)
-                foreach (var f in e!["files"]!.AsArray())
+            foreach (var g in catalog.SelectMany(e => e!["files"]!.AsArray()).GroupBy(f => ((string)f!["dest"]![0]!).Replace('\\', '/')))   // (one folder can be for several systems: every name in its note)
                 {
-                    var dest = ((string)f!["dest"]![0]!).Replace('\\', '/'); if (!dest.StartsWith("BIOS/")) continue;
+                    var dest = g.Key; if (!dest.StartsWith("BIOS/")) continue;
                     var d = Path.Combine(s.Root, dest); Directory.CreateDirectory(d);
-                    var names = ((string)f["example"]!).Replace("\\n", "\n");
+                    var names = string.Join("\n", g.Select(f => ((string)f!["example"]!).Replace("\\n", "\n")));
                     Write(Path.Combine(d, "README.txt"), $"Put your own BIOS / firmware / key files for {dest[5..]} here. Names our setup uses:\n{names}\n\nحط هنا ملفات النظام (BIOS) أو نظام الجهاز أو المفاتيح حقتك لـ {dest[5..]}. الأسماء اللي فوق هي اللي يستخدمها برنامج التثبيت.\n");
                 }
             foreach (var f in s.Files)
@@ -359,7 +358,7 @@ public class Installer
     }
 
     // ---- ES-DE's systems for Linux, from the Windows ones (same systems, folders and file types): each game starts through "oasis-play launch"
-    static readonly string[] LinuxEmus = { "retroarch", "duckstation", "pcsx2", "dolphin", "rpcs3", "cemu", "lichii" };
+    static readonly string[] LinuxEmus = { "retroarch", "duckstation", "pcsx2", "dolphin", "rpcs3", "cemu", "lichii", "xemu", "xenia", "vita3k" };
     static System.Xml.Linq.XDocument LinuxSystems(string payload, string app)
     {
         var x = System.Xml.Linq.XDocument.Load(Path.Combine(payload, "ES-DE", "ES-DE", "custom_systems", "es_systems.xml"));

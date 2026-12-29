@@ -31,6 +31,7 @@ PLATFORMS = {
     'gb': ['Nintendo Game Boy'], 'gbc': ['Nintendo Game Boy Color'], 'gba': ['Nintendo Game Boy Advance'],
     'mastersystem': ['Sega Master System'], 'gamegear': ['Sega Game Gear'],
     'atari2600': ['Atari 2600'], 'atari7800': ['Atari 7800'], 'arcade': ['Arcade'],
+    'pcenginecd': ['NEC TurboGrafx-CD'], 'xbox': ['Microsoft Xbox'], 'xbox360': ['Microsoft Xbox 360'], 'psvita': ['Sony Playstation Vita'],
 }
 SYS_OF = {p: s for s, ps in PLATFORMS.items() for p in ps}
 SKIP_FILE = os.path.join(HERE, 'launchbox-skip.txt')   # games never translated (pornographic, insulting Islam or Saudi Arabia)

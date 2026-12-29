@@ -1,0 +1,20 @@
+<theme>
+    <variables>
+        <systemName>Xbox</systemName>
+        <systemDescription>The Xbox is Microsoft's first games console, released in North America in November 2001. It had a hard disk inside, a first for a console at launch, and a network port for playing with others.
+
+Halo: Combat Evolved came out with it and made its name, and the Xbox Live service followed in 2002. About 24 million were sold.</systemDescription>
+        <systemManufacturer>Microsoft</systemManufacturer>
+        <systemReleaseYear>2001</systemReleaseYear>
+        <systemHardwareType>Console</systemHardwareType>
+        <systemColor>8dc63f</systemColor>
+    </variables>
+    <language name="ar_SA">
+        <variables>
+            <systemDescription>أول جهاز ألعاب منزلي من مايكروسوفت، صدر في أمريكا الشمالية في نوفمبر 2001. جاء بقرص صلب داخله ومنفذ شبكة للعب مع الآخرين.
+
+صدرت معه لعبة Halo: Combat Evolved وصنعت شهرته، ثم انطلقت خدمة Xbox Live عام 2002. وبيع منه نحو 24 مليون جهاز.</systemDescription>
+            <systemHardwareType>جهاز ألعاب</systemHardwareType>
+        </variables>
+    </language>
+</theme>

@@ -143,7 +143,7 @@ public static class Repair
         foreach (var e in catalog.Select(x => x!).Where(e => e["systems"]!.AsArray().Any(s => sys.Contains((string)s!["id"]!))))
             foreach (var it in e["files"]!.AsArray().Select(x => x!))
             {
-                if ((bool?)it["required"] != true || ((string?)it["system"] is { } s0 && !sys.Contains(s0))) continue;
+                if ((bool?)it["required"] != true || ((string?)it["system"] is { } s0 && !sys.Contains(s0)) || NewConsoles.Have((string)it["id"]!) == true) continue;
                 var dests = it["dest"] is JsonArray da ? da.Select(x => (string)x!) : new[] { (string?)it["dest"] ?? "" };
                 bool have = dests.Any(d => d != "" && Directory.Exists(Path.Combine(Paths.Root, d.Replace('\\', '/'))) && SettingsView.FindFiles(it, Path.Combine(Paths.Root, d.Replace('\\', '/'))) is { Count: > 0 } ff && Bios.Enough(it, ff));
                 nb.AddRange(Bios.Missing(it, have).Select(m => ((string?)m["label"] ?? (string)it["id"]!, (string?)m["label_en"] ?? (string?)m["label"] ?? "")));

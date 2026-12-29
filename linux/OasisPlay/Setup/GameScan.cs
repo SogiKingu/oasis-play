@@ -35,6 +35,14 @@ public static class EmuDirs
     public static string LiData => W ? E(@"Lichii\user") : Path.Combine(H, ".local/share/lichii");
     public static string LiCfg => W ? E(@"Lichii\user\config") : Path.Combine(H, ".config/lichii");
     public static string LiCache => W ? E(@"Lichii\user\cache") : Path.Combine(H, ".cache/lichii");
+    // Xbox, Xbox 360, PS Vita (NewConsoles.cs): their saves and installed games are in the install folder on both systems, as Cemu's (big,
+    // and on the games' drive); the emulators' own settings where each looks for them
+    public static string Xemu => W ? E("xemu") : Path.Combine(H, ".local/share/xemu/xemu");
+    public static string XboxDisks => Path.Combine(Paths.Root, "Emulators", "xemu", "hdd");
+    public static string Xenia => W ? E("Xenia") : Path.Combine(H, ".local/share/Xenia");
+    public static string XeniaContent => Path.Combine(Paths.Root, "Emulators", "Xenia", "content");
+    public static string VitaCfg => W ? E(@"Vita3K\portable") : Path.Combine(H, ".config/Vita3K");
+    public static string VitaFs => W ? E(@"Vita3K\portable\fs") : Path.Combine(Paths.Root, "Emulators", "Vita3K", "fs");
     public static string Ra => W ? E("RetroArch") : Paths.RetroArchDir;
     public static string RaSaves => Path.Combine(Ra, "saves");
     /// where a core's saves are for this player, as RetroArch itself decides it: in a folder of the core's name or not, and in a folder of the
@@ -302,7 +310,7 @@ public static class GameScan
     static IEnumerable<string> Files(string dir, string pattern = "*") => Directory.Exists(dir) ? Directory.EnumerateFiles(dir, pattern) : Enumerable.Empty<string>();
     static IEnumerable<string> Dirs(string dir, string pattern = "*") => Directory.Exists(dir) ? Directory.EnumerateDirectories(dir, pattern) : Enumerable.Empty<string>();
 
-    public static readonly Dictionary<string, string> RaCoreDir = new() { ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["stella"] = "Stella", ["prosystem"] = "ProSystem", ["fbneo"] = "FinalBurn Neo", ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mednafen_psx_hw"] = "Beetle PSX HW", ["pcsx2"] = "LRPS2", ["ppsspp"] = "PPSSPP", ["melondsds"] = "melonDS DS", ["azahar"] = "Azahar", ["dolphin"] = "dolphin-emu" };
+    public static readonly Dictionary<string, string> RaCoreDir = new() { ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["stella"] = "Stella", ["prosystem"] = "ProSystem", ["mednafen_pce_fast"] = "Beetle PCE Fast", ["fbneo"] = "FinalBurn Neo", ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mednafen_psx_hw"] = "Beetle PSX HW", ["pcsx2"] = "LRPS2", ["ppsspp"] = "PPSSPP", ["melondsds"] = "melonDS DS", ["azahar"] = "Azahar", ["dolphin"] = "dolphin-emu" };
 
     /// the games the launcher started, with the number it learned (Tools/game-ids-played.json: "Games/PS2/x.chd" -> { id, crc, emu })
     public static string PlayedFile => Path.Combine(R, "Tools", "game-ids-played.json");
@@ -443,6 +451,14 @@ public static class GameScan
                 g.note = "Wii U has no save states: save inside the game|وي يو ما فيه حفظ مكان: احفظ من داخل اللعبة";
                 break;
             }
+            case "xemu": g.note = "The Xbox keeps the saves of all its games on one hard disk. The cloud does not copy it, a full backup does|جهاز Xbox يخلي ملفات حفظ كل ألعابه في قرص صلب واحد. ما ينرفع للسحابة، وينحفظ في النسخة الاحتياطية الكاملة"; if (Directory.Exists(EmuDirs.XboxDisks)) g.saves = Files(EmuDirs.XboxDisks).ToList(); break;
+            case "xenia": g.note = "The Xbox 360 has no save states: save inside the game|إكس بوكس 360 ما فيه حفظ مكان: احفظ من داخل اللعبة"; break;
+            case "vita3k":
+            {
+                g.id = NewConsoles.VitaId(f); g.note = "The PS Vita has no save states: save inside the game|PS Vita ما فيه حفظ مكان: احفظ من داخل اللعبة"; if (g.id == null) break;
+                g.saves = Dirs(Path.Combine(EmuDirs.VitaFs, "ux0/user")).SelectMany(u => Dirs(Path.Combine(u, "savedata"), g.id)).ToList(); g.playKey = g.id;
+                break;
+            }
             case "lichii":
             {
                 var mm = Regex.Match(Path.GetFileName(f), @"\[([0-9A-Fa-f]{16})\]");
@@ -494,7 +510,7 @@ public static class GameScan
         var (ps3Patch, ps3On) = Rpcs3Patches(serials);
         var compat = new Dictionary<string, string>();
         try { var cdb = Path.Combine(EmuDirs.Rp, "GuiConfigs/compat_database.dat"); if (File.Exists(cdb)) foreach (var p in JsonNode.Parse(File.ReadAllText(cdb))!["results"]!.AsObject()) compat[p.Key] = (string)p.Value!["status"]!; } catch { }
-        var shots = new Dictionary<string, string> { ["duckstation"] = Path.Combine(EmuDirs.Ds, "screenshots"), ["pcsx2"] = Path.Combine(EmuDirs.Ps2, "snaps"), ["dolphin"] = Path.Combine(EmuDirs.DolData, "ScreenShots"), ["rpcs3"] = Path.Combine(EmuDirs.Rp, "screenshots"), ["cemu"] = Path.Combine(EmuDirs.CemuData, "screenshots"), ["lichii"] = Path.Combine(EmuDirs.LiData, "screenshots"), ["retroarch"] = Path.Combine(EmuDirs.Ra, "screenshots") };
+        var shots = new Dictionary<string, string> { ["duckstation"] = Path.Combine(EmuDirs.Ds, "screenshots"), ["pcsx2"] = Path.Combine(EmuDirs.Ps2, "snaps"), ["dolphin"] = Path.Combine(EmuDirs.DolData, "ScreenShots"), ["rpcs3"] = Path.Combine(EmuDirs.Rp, "screenshots"), ["cemu"] = Path.Combine(EmuDirs.CemuData, "screenshots"), ["lichii"] = Path.Combine(EmuDirs.LiData, "screenshots"), ["xemu"] = Path.Combine(EmuDirs.Xemu, "screenshots"), ["xenia"] = Path.Combine(EmuDirs.Xenia, "screenshots"), ["vita3k"] = Path.Combine(EmuDirs.VitaCfg, "screenshots"), ["retroarch"] = Path.Combine(EmuDirs.Ra, "screenshots") };
         var disabled = Cheats.LichiiDisabledAll();
         var upd = Directory.Exists(Path.Combine(Paths.Games, "Switch Updates & DLC")) ? Directory.EnumerateFiles(Path.Combine(Paths.Games, "Switch Updates & DLC"), "*", SearchOption.AllDirectories).Select(Path.GetFileName).ToList() : new();
         string? dsPatches = null, ps2Patches = null;

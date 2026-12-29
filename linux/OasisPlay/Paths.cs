@@ -22,7 +22,7 @@ public static class Paths
         var rel = k switch
         {
             "DuckStation" => @"Emulators\DuckStation\duckstation-qt-x64-ReleaseLTCG.exe", "PCSX2" => @"Emulators\PCSX2\pcsx2-qt.exe", "RPCS3" => @"Emulators\RPCS3\rpcs3.exe",
-            "Cemu" => @"Emulators\Cemu\Cemu.exe", "Dolphin" => @"Emulators\Dolphin\Dolphin.exe", "Lichii" => @"Emulators\Lichii\lichii.exe", "RetroArch" => @"Emulators\RetroArch\retroarch.exe",
+            "Cemu" => @"Emulators\Cemu\Cemu.exe", "Dolphin" => @"Emulators\Dolphin\Dolphin.exe", "Lichii" => @"Emulators\Lichii\lichii.exe", "xemu" => @"Emulators\xemu\xemu.exe", "Xenia" => @"Emulators\Xenia\xenia_canary.exe", "Vita3K" => @"Emulators\Vita3K\Vita3K.exe", "RetroArch" => @"Emulators\RetroArch\retroarch.exe",
             _ => null
         };
         return rel == null ? null : Path.Combine(Root, rel);

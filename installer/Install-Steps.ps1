@@ -193,6 +193,12 @@ foreach ($b in $list) {
   [IO.File]::WriteAllText((Join-Path $d 'README.txt'), $note, (New-Object Text.UTF8Encoding $true))
 }
 if (Test-Path $listFile) { Remove-Item $listFile }
+# and the folders of the systems this list does not have (a system added in Settings too): from the catalog, as on Linux (Installer.cs)
+foreach ($g in (Get-Content (Join-Path $PSScriptRoot 'catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json).emulators.files | Where-Object { @($_.dest)[0] -like 'BIOS\*' } | Group-Object { @($_.dest)[0] }) {
+  $d = Join-Path $Root $g.Name; $rd = Join-Path $d 'README.txt'; if (Test-Path -LiteralPath $rd) { continue }; New-Item -ItemType Directory -Force $d | Out-Null; $n = $g.Name.Substring(5)
+  [IO.File]::WriteAllText($rd, "Put your own BIOS / firmware / key files for $n here. Names our setup uses:`r`n" + ((@($g.Group.example) | ForEach-Object { "  $_" }) -join "`r`n") +
+    "`r`n`r`nحط هنا ملفات النظام (BIOS) أو نظام الجهاز أو المفاتيح حقتك لـ $n. الأسماء اللي فوق هي اللي يستخدمها برنامج التثبيت.`r`n", (New-Object Text.UTF8Encoding $true))
+}
 # a picked file into a folder, unless it is already there (a BIOS folder picked inside this install folder, e.g. an install folder
 # copied from another PC: "Cannot overwrite the item ... with itself" stopped the setup)
 function Copy-Into($src, $dir, $name = '') {

@@ -18,6 +18,9 @@ public static class EmuUpdate
         ["RPCS3"] = ("RPCS3/rpcs3-binaries-linux", false, "_linux64\\.AppImage$", false),
         ["Cemu"] = ("cemu-project/Cemu", true, "-x86_64\\.AppImage$", false),
         ["Lichii"] = ("zortos293/Lichii", false, "^lichii-linux-x86_64(-pgo)?\\.AppImage$", false),   // -pgo: the faster build, picked first
+        ["xemu"] = ("xemu-project/xemu", false, "^xemu-[\\d.]+-x86_64\\.AppImage$", false),
+        ["Xenia"] = ("xenia-canary/xenia-canary", false, "^xenia_canary_linux\\.AppImage$", false),
+        ["Vita3K"] = ("Vita3K/Vita3K-builds", false, "^Vita3K-x86_64\\.AppImage$", false),
         // other emulators for one game (Game files: "Emulator"): only once a game is switched to one (UpdateNow puts it in), then updated like the rest
         ["Fritchii"] = ("Frizti/Fritchii", false, "-Linux-x86_64\\.AppImage$", false),
         ["PPSSPP"] = ("hrydgard/ppsspp", false, "-anylinux-x86_64\\.AppImage$", false),

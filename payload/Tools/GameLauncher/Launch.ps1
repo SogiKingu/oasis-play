@@ -45,6 +45,10 @@ $Emulators = @{
   dolphin     = @{ Exe = 'Emulators\Dolphin\Dolphin.exe';                            Args = { @('-b', '-e', $Rom) }; Adapter = 'dolphin' }
   cemu        = @{ Exe = 'Emulators\Cemu\Cemu.exe';                                  Args = { @('-g', $Rom) }; Adapter = 'cemu'; Borderless = $true }   # no -f: Cemu's own fullscreen hides our menu and FPS counter; we make its window cover the screen instead
   lichii      = @{ Exe = 'Emulators\Lichii\lichii.exe';                              Args = { @('-f', '-g', $Rom) }; Adapter = 'yuzu'; Ini = 'Emulators\Lichii\user\config\qt-config.ini' }
+  # (Xbox, Xbox 360 and PS Vita: the games window gets their files, saves and installations ready, NewConsoles.cs; here only the bare start)
+  xemu        = @{ Exe = 'Emulators\xemu\xemu.exe';                                  Args = { @('-full-screen', '-dvd_path', $Rom) } }
+  xenia       = @{ Exe = 'Emulators\Xenia\xenia_canary.exe';                         Args = { @('--fullscreen=true', $Rom) } }
+  vita3k      = @{ Exe = 'Emulators\Vita3K\Vita3K.exe';                              Args = { @('--frontend', 'sdl', '-F', '-r', [regex]::Match([IO.Path]::GetFileName($Rom), 'PCS[A-Z]\d{5}').Value) } }
   # other emulators for one game (picked in Game files, Tools\game-emulators.json; installed when first picked)
   fritchii    = @{ Exe = 'Emulators\Fritchii\fritchii.exe';                          Args = { @('-f', '-g', $Rom) }; Adapter = 'yuzu'; Ini = 'Emulators\Fritchii\user\config\qt-config.ini' }
   ppsspp      = @{ Exe = 'Emulators\PPSSPP\PPSSPPWindows64.exe';                     Args = { @('--fullscreen', $Rom) } }
@@ -144,15 +148,22 @@ if (-not $Resumed -and $Rom -and (Test-Path -LiteralPath $Rom) -and -not $NoLaun
 
 # ---------- BIOS, firmware or keys this game's system needs and this PC does not have (Setup\catalog.json, as the Repair page checks):
 # say which and where they go, instead of the emulator's own error. "Play anyway" goes on (a firmware put straight into the emulator counts too).
+# a file of a new console that is there although not by its name (NewConsoles.cs Have): Xbox's by size, the Vita's once it is installed; $null: not one of these
+function Test-ConsoleFile([string]$id) {
+  if ($id -in 'xboxmcpx', 'xboxbios') { $sz = $(if ($id -eq 'xboxmcpx') { @(512) } else { @(262144, 524288, 1048576) }); return [bool]@(Get-ChildItem -LiteralPath (Join-Path $root 'BIOS\Xbox') -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Length -in $sz -and $_.Name -notmatch '\.(txt|md|zip|7z|rar|toml)$|eeprom' }).Count }
+  if ($id -eq 'vitafw' -and (Get-ChildItem -LiteralPath (Join-Path $root 'Emulators\Vita3K\portable\fs\vs0') -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)) { return $true }
+  $null
+}
 function Get-MissingFiles($romPath) {
   $cat = Get-Content (Join-Path $root 'Tools\Setup\catalog.json') -Raw -Encoding UTF8 | ConvertFrom-Json
   $sysOf = @{}; foreach ($ce in $cat.emulators) { foreach ($cs in $ce.systems) { $sysOf[[string]$cs.folder] = @($ce, [string]$cs.id); if (-not $sysOf[[string]$cs.id]) { $sysOf[[string]$cs.id] = $sysOf[[string]$cs.folder] } } }   # (a games folder of another program: named by the id, e.g. "psx")
   $hit = $null; $d = Split-Path $romPath -Parent   # the system: the nearest folder above the game named like a system's games folder
   while ($d -and -not $hit) { $n = Split-Path $d -Leaf; if ($sysOf.ContainsKey($n)) { $hit = $sysOf[$n] }; $d = Split-Path $d -Parent }
-  $alsoIn = @{ ps3fw = @('Emulators\RPCS3\dev_flash\vsh\module'); swfw = @('Emulators\Lichii\user\nand\system\Contents\registered', 'Emulators\Fritchii\user\nand\system\Contents\registered') }
+  $alsoIn = @{ vitafw = @('Emulators\Vita3K\portable\fs\vs0\vsh'); ps3fw = @('Emulators\RPCS3\dev_flash\vsh\module'); swfw = @('Emulators\Lichii\user\nand\system\Contents\registered', 'Emulators\Fritchii\user\nand\system\Contents\registered') }
   $miss = @()
   if ($hit) { foreach ($it in @($hit[0].files)) {
     if (-not $it.required -or ($it.system -and $it.system -ne $hit[1])) { continue }
+    $cf = Test-ConsoleFile $it.id; if ($null -ne $cf) { if (-not $cf) { $miss += $it }; continue }
     $have = $false
     foreach ($dd in @(@($it.dest) + @($alsoIn[[string]$it.id]))) { if (-not $dd) { continue }; $p = Join-Path $root $dd; if (-not (Test-Path -LiteralPath $p)) { continue }
       $m = @($it.match) + $(if ($alsoIn[[string]$it.id] -contains $dd) { @('*.self', '*.nca') })
@@ -707,7 +718,7 @@ $spec = New-Object GameLauncher.MenuSpec
 $spec.Rom = [string]$Rom; $spec.Root = [string]$root; $spec.PlayerBase = [string]$pBase; $spec.Emu = [string]$Emu   # the game's name and pictures in the menu's looks (MenuLooks.cs)
 # the game's manual (manual.ps1): "Game Manual" in the menu when a PDF of it is there; its pages are made in the background while the game starts
 if (-not $NoLaunch) { try { . (Join-Path $here 'manual.ps1'); $mp = Find-Manual $Rom $root; if ($mp) { $spec.Manual = Start-ManualPages $mp $here; Log "manual: $mp" } } catch { Log "manual: $_" } }
-$lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem', 'stella', 'prosystem'   # rewind is cheap only on these
+$lightCores = 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'mgba', 'gearsystem', 'stella', 'prosystem', 'mednafen_pce_fast'   # rewind is cheap only on these
 $hNoStates = 'This emulator has no save states: save inside the game|المحاكي هذا ما يدعم حفظ المكان: احفظ من داخل اللعبة'
 $hNoRewind = 'This emulator has no rewind|المحاكي هذا ما فيه ترجيع'
 $hFpsOn = 'FPS is always shown at the top right|الفريمات ظاهرة دايم فوق يمين'
@@ -825,7 +836,7 @@ $gsMine = @{}; if ($gsKey -and $gsAll[$gsKey]) { $gsAll[$gsKey].PSObject.Propert
 # the spot is not kept for the next start (this emulator does not, "continue" is off, or hardcore): "Close Game" asks first
 $own = { param($id, $def) if ($gsMine[$id]) { $gsMine[$id] -eq 'on' } else { try { $v = (Get-Content (Join-Path $root 'Tools\emu-settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json)._play.$id; if ($null -eq $v) { $def } else { [bool]$v } } catch { $def } } }
 $spec.AskClose = -not ($Emu -in 'retroarch', 'duckstation', 'pcsx2' -and (& $own 'resume' $true) -and -not (& $own 'hardcore' $false))
-$raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; stella = 'Stella'; prosystem = 'ProSystem'; fbneo = 'FinalBurn Neo' }
+$raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; stella = 'Stella'; prosystem = 'ProSystem'; mednafen_pce_fast = 'Beetle PCE Fast'; fbneo = 'FinalBurn Neo' }
 $gsDefs = [ordered]@{}   # id -> @(En, Ar, @(values), @(En names), @(Ar names))
 $resDef = @('Resolution', 'الدقة', @('handheld', 'desktop', 'high'), @('1080p', '1440p', '4K'), @('1080p', '1440p', '4K'))
 $wideDef = @('Widescreen 16:9', 'شاشة عريضة 16:9', @('on', 'off'), @('On', 'Off'), @('تشغيل', 'إطفاء'))
@@ -834,9 +845,9 @@ switch ($Emu) {
   # the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below
   'duckstation' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'crt'), @('Off', 'CRT'), @('بدون', 'شاشة CRT')) }
   'pcsx2' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
-  { $_ -in 'rpcs3', 'lichii', 'fritchii', 'ppsspp' } { $gsDefs['res'] = $resDef }
+  { $_ -in 'rpcs3', 'lichii', 'fritchii', 'ppsspp', 'xemu', 'xenia', 'vita3k' } { $gsDefs['res'] = $resDef }
   'retroarch' {
-    if ($Core -in 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'stella', 'prosystem') { $gsDefs['aspect'] = @('Aspect ratio', 'نسبة العرض', @('4:3', 'pixel', '16:9'), @('4:3', 'Square pixel', '16:9'), @('4:3', 'بكسل مربع', '16:9')) }
+    if ($Core -in 'mesen', 'snes9x', 'genesis_plus_gx', 'picodrive', 'bluemsx', 'stella', 'prosystem', 'mednafen_pce_fast') { $gsDefs['aspect'] = @('Aspect ratio', 'نسبة العرض', @('4:3', 'pixel', '16:9'), @('4:3', 'Square pixel', '16:9'), @('4:3', 'بكسل مربع', '16:9')) }
     if ($raCoreDir.ContainsKey($Core)) { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'scanlines', 'crt'), @('Off', 'Scanlines', 'CRT'), @('بدون', 'سكان لاين', 'شاشة CRT')) }
   }
 }

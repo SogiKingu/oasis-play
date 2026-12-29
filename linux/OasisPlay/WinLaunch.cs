@@ -32,6 +32,7 @@ public sealed class WinPad
     public string Guid { get; set; } = "";
     public string GuidNoCrc { get; set; } = "";
     public string Guid2 { get; set; } = "";
+    public string Mapping { get; set; } = "";   // (SDL's list of its buttons: NewConsoles.cs)
     public ushort Vendor { get; set; }
     public ushort Product { get; set; }
     public int PlayerIndex { get; set; } = -1;
@@ -164,6 +165,10 @@ public sealed class WinGame
         // no -f: Cemu's own fullscreen hides our menu and FPS counter; its window is made to cover the screen instead (Watch.ps1)
         ["cemu"] = new(@"Emulators\Cemu\Cemu.exe", g => new() { "-g", g.Rom }, "cemu", Borderless: true),
         ["lichii"] = new(@"Emulators\Lichii\lichii.exe", g => new() { "-f", "-g", g.Rom }, "yuzu", @"Emulators\Lichii\user\config\qt-config.ini"),
+        // Xbox, Xbox 360 and PS Vita: how each game is started is worked out right before (NewConsoles.cs)
+        ["xemu"] = new(@"Emulators\xemu\xemu.exe", g => g.console?.Args.ToList() ?? new() { "-dvd_path", g.Rom }),
+        ["xenia"] = new(@"Emulators\Xenia\xenia_canary.exe", g => g.console?.Args.ToList() ?? new() { g.Rom }),
+        ["vita3k"] = new(@"Emulators\Vita3K\Vita3K.exe", g => g.console?.Args.ToList() ?? new() { g.Rom }),
         // other emulators for one game (picked in Game files, Tools\game-emulators.json)
         ["fritchii"] = new(@"Emulators\Fritchii\fritchii.exe", g => new() { "-f", "-g", g.Rom }, "yuzu", @"Emulators\Fritchii\user\config\qt-config.ini"),
         ["ppsspp"] = new(@"Emulators\PPSSPP\PPSSPPWindows64.exe", g => new() { "--fullscreen", g.Rom }),
@@ -181,6 +186,7 @@ public sealed class WinGame
         ["ppsspp"] = new[] { 0x71, 0x73, 0x09 }, ["flycast"] = new[] { 0x71, 0x73, 0x09 }, ["melonds"] = new[] { 0, 0x70, 0x09 },
     };
     EmuDef E = null!;
+    NewConsoles.Ready? console;
     string raCfg = "", romListed = "", gsRom = "", gameFile = "";   // (gameFile: the .game file of a PS3 or Wii U game that is a folder)
     bool arabic;
 
@@ -298,7 +304,7 @@ public sealed class WinGame
         }
         return Pads.List.Select(p => new WinPad
         {
-            Id = p.Id, Name = Known.GetValueOrDefault($"{p.Vendor}:{p.Product}") ?? p.Name, RawName = p.Name, Vendor = p.Vendor, Product = p.Product, PlayerIndex = p.PlayerIndex, SdlSlot = p.SdlSlot, Guid = p.Guid, GuidNoCrc = p.GuidNoCrc,
+            Id = p.Id, Name = Known.GetValueOrDefault($"{p.Vendor}:{p.Product}") ?? p.Name, RawName = p.Name, Vendor = p.Vendor, Product = p.Product, PlayerIndex = p.PlayerIndex, SdlSlot = p.SdlSlot, Guid = p.Guid, GuidNoCrc = p.GuidNoCrc, Mapping = p.Mapping,
             TouchpadButton = p.TouchpadButton, BackButton = p.BackButton, HasTouchpad = p.HasTouchpad, Device = Pads.DevicePad(p), Far = p.Far
         }).ToList();
     }
@@ -356,7 +362,7 @@ public sealed class WinGame
         E = Emus[Emu];
         // the SDL2 order, asked at once (meanwhile the questions): only these emulators use it
         if (Emu is "retroarch" or "flycast" or "melonds" or "cemu" && Pads.List.Count > 0 && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_PADS_JSON"))) sdl2 = WinPad.Sdl2Order();
-        int maxPlayers = Emu is "ppsspp" or "melonds" ? 1 : 4;
+        int maxPlayers = Emu is "ppsspp" or "melonds" or "vita3k" ? 1 : 4;
         if (Emu == "retroarch" && Core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") maxPlayers = 1;
         // the game's path may be from the root (Games\NES\...); a .game file points at the real one (PS3 and Wii U games that are folders)
         if (Rom != "" && !Path.IsPathRooted(Rom)) Rom = Path.Combine(root, Rom);
@@ -801,6 +807,7 @@ public sealed class WinGame
         foreach (var it in (hit.Value.e["files"] as JsonArray ?? new()).Select(x => x!))
         {
             if ((bool?)it["required"] != true || ((string?)it["system"] is { Length: > 0 } s0 && s0 != hit.Value.id)) continue;
+            if (NewConsoles.Have((string?)it["id"] ?? "") is { } there) { if (!there) miss.Add(it); continue; }
             var id = (string?)it["id"] ?? ""; var extra = alsoIn.GetValueOrDefault(id) ?? Array.Empty<string>();
             var dests = (it["dest"] is JsonArray da ? da.Select(x => (string?)x ?? "") : new[] { (string?)it["dest"] ?? "" }).Concat(extra);
             bool have = false;
@@ -826,7 +833,7 @@ public sealed class WinGame
     // Tools\game-settings.json: { "<game path from the root>": { "res": "high", "wide": "on", "aspect": "4:3", "shader": "crt" } }
     string gsFile = "", gsKey = ""; JsonObject gsAll = new(); readonly Dictionary<string, string> gsMine = new();
     readonly Dictionary<string, string> gsRestore = new(); readonly Dictionary<string, List<string>> gsPatchBack = new();
-    static readonly Dictionary<string, string> RaCoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["stella"] = "Stella", ["prosystem"] = "ProSystem", ["fbneo"] = "FinalBurn Neo", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS", ["ppsspp"] = "PPSSPP" };
+    static readonly Dictionary<string, string> RaCoreDir = new() { ["mesen"] = "Mesen", ["snes9x"] = "Snes9x", ["genesis_plus_gx"] = "Genesis Plus GX", ["picodrive"] = "PicoDrive", ["bluemsx"] = "blueMSX", ["mupen64plus_next"] = "Mupen64Plus-Next", ["mednafen_saturn"] = "Beetle Saturn", ["flycast"] = "Flycast", ["mgba"] = "mGBA", ["gearsystem"] = "Gearsystem", ["stella"] = "Stella", ["prosystem"] = "ProSystem", ["mednafen_pce_fast"] = "Beetle PCE Fast", ["fbneo"] = "FinalBurn Neo", ["azahar"] = "Azahar", ["melondsds"] = "melonDS DS", ["ppsspp"] = "PPSSPP" };
     string GsKey(string file, string orElse) { try { var f = Path.GetFullPath(file); var r0 = Path.GetFullPath(root).TrimEnd('\\') + "\\"; return f.StartsWith(r0, StringComparison.OrdinalIgnoreCase) ? f[r0.Length..] : f; } catch { return orElse; } }
     void LoadGameSettings()
     {
@@ -1144,6 +1151,34 @@ public sealed class WinGame
         Process? proc = null; WatchResult w; bool first = true, videoRetried = false;
         do
         {
+            // Xbox, Xbox 360, PS Vita: the console's files, the player's own saves and (Vita, the first time) the game's installation
+            if (NewConsoles.Is(Emu) && File.Exists(exe) && !(DryRun && Emu == "vita3k"))
+            {
+                Action? note = null; var was = console;
+                void Tell(string en, string ar) => Dispatcher.UIThread.Post(() => { note?.Invoke(); note = en == "" || DryRun ? null : Pickers.Busy(en, ar, () => NewConsoles.Stop = true); });
+                console = await Task.Run(() =>
+                {
+                    NewConsoles.Done(was, Log);   // (started again from the menu: what the first start unpacked)
+                    try { return NewConsoles.Prepare(Emu, Rom, who, players.Select(p => p.Guid).ToList(), players.Select(p => p.Mapping).ToList(), gsMine.GetValueOrDefault("res", ""), homeMenu, Tell, Log); }
+                    catch (Exception x) { Log("getting the console ready: " + x); Tell("", ""); return new NewConsoles.Ready { WhyEn = "Something went wrong while getting the game ready", WhyAr = "صار خطأ واحنا نجهّز اللعبة" }; }
+                });
+                if (console.Stopped) break;
+                if (console.WhyEn != "")
+                {
+                    await Ask("console", 0, done => Pickers.Ask("The game can't start yet", "اللعبة ما تشتغل الحين", console.WhyEn, console.WhyAr, new[] { ("Back to the games", "ارجع للألعاب", "", "") }, done));
+                    break;
+                }
+                // (Xenia's own first message, once on a PC: said here, where a controller can answer it, instead of in a small Windows message)
+                if (Emu == "xenia" && !DryRun && !NewConsoles.XeniaTold)
+                {
+                    int a = await Ask("xenia", 0, done => Pickers.Ask("Before your first Xbox 360 game", "قبل أول لعبة Xbox 360",
+                        "From the makers of the Xenia emulator, once only: Xenia is not for enabling illegal activity, and they give no support for illegally obtained software. Play the games you own.",
+                        "رسالة من صنّاع محاكي Xenia، تطلع مرة وحدة: المحاكي ما هو لأي شي يخالف القانون، وما يساعدون في الألعاب اللي ما أخذتها بشكل نظامي. العب ألعابك اللي تملكها.",
+                        new[] { ("OK, play", "تمام، شغّل اللعبة", "", ""), ("Back to the games", "ارجع للألعاب", "", "") }, done));
+                    if (a != 0) break;
+                    NewConsoles.XeniaTold = true;
+                }
+            }
             var args0 = E.Args(this);
             var before = extra.Concat(netArgs).ToList();
             if (before.Count > 0) { int k = args0.IndexOf("--"); args0 = k <= 0 ? before.Concat(args0).ToList() : args0.Take(k).Concat(before).Concat(args0.Skip(k)).ToList(); }
@@ -1160,6 +1195,7 @@ public sealed class WinGame
             if (room is { Stopped: true } && !DryRun) { Log("the friend left before the start"); await Task.Run(() => room.Done(Rom)); break; }
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, Arguments = string.Join(' ', args0.Select(Quote)), UseShellExecute = false };
             if (room != null) { foreach (var (k, x) in room.Env(Rom)) psi.Environment[k] = x; room.Going(); }
+            if (console != null) foreach (var (k, x) in console.Env) psi.Environment[k] = x;
             Log($"Run: {exe} {Regex.Replace(psi.Arguments, @"(-C 127\.0\.0\.1\|\d+\||ws://\S+?\?)\S+", "$1(not written)")}");   // (a friend's game: its session is the way in, not for a log)
             if (!DryRun && !File.Exists(exe))
             {
@@ -1210,6 +1246,7 @@ public sealed class WinGame
             if (w.SettingsChanged) try { SaveGameSettings(w.Settings); } catch (Exception e) { Log("game settings: " + e.Message); }
         }
         while (result is 2 or 3);
+        if (console?.Junk is { Length: > 0 }) await Task.Run(() => NewConsoles.Done(console, Log));
         if (proc == null) { if (dsv != null) WriteRaw(dsGameIni, dsGameOld); if (texturesOff) WriteRaw(duckIni, SetKey(ReadRaw(duckIni), "TextureReplacements", "EnableTextureReplacements", "true")); await EndPlayMode(playMode); UndoGameSettings(); return false; }
 
         await Task.Run(() => After(proc, result, playStart, resumeMap, resumeFile, resumeKey, pcsx2Key, pBase, active, texturesOff, duckIni, dsv, dsGameIni, dsGameOld));

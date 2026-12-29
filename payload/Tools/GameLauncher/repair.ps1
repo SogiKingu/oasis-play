@@ -30,7 +30,7 @@ function global:Get-RepairChecks($root) {
   # 2. the emulators and RetroArch's cores this PC chose
   $inst = $null; try { $inst = Get-Content (Join-Path $tools 'installed.json') -Raw -Encoding UTF8 | ConvertFrom-Json } catch {}
   $exes = [ordered]@{ DuckStation = 'Emulators\DuckStation\duckstation-qt-x64-ReleaseLTCG.exe'; PCSX2 = 'Emulators\PCSX2\pcsx2-qt.exe'; RPCS3 = 'Emulators\RPCS3\rpcs3.exe'
-    Cemu = 'Emulators\Cemu\Cemu.exe'; Dolphin = 'Emulators\Dolphin\Dolphin.exe'; Lichii = 'Emulators\Lichii\lichii.exe'; RetroArch = 'Emulators\RetroArch\retroarch.exe' }
+    Cemu = 'Emulators\Cemu\Cemu.exe'; Dolphin = 'Emulators\Dolphin\Dolphin.exe'; Lichii = 'Emulators\Lichii\lichii.exe'; xemu = 'Emulators\xemu\xemu.exe'; Xenia = 'Emulators\Xenia\xenia_canary.exe'; Vita3K = 'Emulators\Vita3K\Vita3K.exe'; RetroArch = 'Emulators\RetroArch\retroarch.exe' }
   $emus = @($(if ($inst -and $inst.emulators) { $inst.emulators } else { $exes.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $root (Split-Path $exes[$_])) } }))
   $miss = @($emus | Where-Object { $exes[$_] -and -not (Test-Path -LiteralPath (Join-Path $root $exes[$_])) })
   if ($inst -and $inst.cores -and 'RetroArch' -in $emus) { $miss += @($inst.cores | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root "Emulators\RetroArch\cores\$($_)_libretro.dll")) } | ForEach-Object { "RetroArch: $_" }) }
@@ -51,7 +51,8 @@ function global:Get-RepairChecks($root) {
   $nb = @()
   if ($cat) { foreach ($e in $cat.emulators) { if (-not ($e.systems | Where-Object { $_.id -in $sys })) { continue }; foreach ($it in @($e.files)) {
     if (-not $it.required -or ($it.system -and $it.system -notin $sys)) { continue }
-    $have = $false; foreach ($d in @($it.dest)) { $p = Join-Path $root $d; if (Test-Path -LiteralPath $p) { $fs = @(Get-ChildItem -LiteralPath $p -File -Recurse -ErrorAction SilentlyContinue); if (@($fs | Where-Object { $f = $_; @($it.match | Where-Object { $f.Name -like $_ }).Count }).Count) { $have = $true; break } } }
+    $have = $(if ($it.id -in 'xboxmcpx', 'xboxbios') { $sz = $(if ($it.id -eq 'xboxmcpx') { @(512) } else { @(262144, 524288, 1048576) }); [bool]@(Get-ChildItem -LiteralPath (Join-Path $root 'BIOS\Xbox') -File -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Length -in $sz -and $_.Name -notmatch '\.(txt|md|zip|7z|rar|toml)$|eeprom' }).Count } elseif ($it.id -eq 'vitafw') { [bool](Get-ChildItem -LiteralPath (Join-Path $root 'Emulators\Vita3K\portable\fs\vs0') -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1) } else { $false })   # (Xbox's files by size, the Vita's once it is installed: NewConsoles.cs Have)
+    if (-not $have) { foreach ($d in @($it.dest)) { $p = Join-Path $root $d; if (Test-Path -LiteralPath $p) { $fs = @(Get-ChildItem -LiteralPath $p -File -Recurse -ErrorAction SilentlyContinue); if (@($fs | Where-Object { $f = $_; @($it.match | Where-Object { $f.Name -like $_ }).Count }).Count) { $have = $true; break } } } }
     if (-not $have) { $nb += [string]$(if ($global:OasisLang -eq 'en' -and $it.label_en) { $it.label_en } else { $it.label }) }
   } } }
   $nb = @($nb | Select-Object -Unique)

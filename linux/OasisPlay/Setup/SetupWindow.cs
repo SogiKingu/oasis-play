@@ -291,7 +291,7 @@ public partial class SettingsView : UserControl
     /// the main button while the install or the save runs: what is happening and how far, never an empty pill (it stays disabled)
     string Busy(int pct) => (settings ? Tr("جاري الحفظ", "Saving") : Tr("جاري التثبيت", "Installing")) + $"… {pct}%";
 
-    static readonly string[] LookIds = { "nes", "snes", "mastersystem", "genesis", "sega32x", "segacd", "msx", "atari2600", "atari7800", "arcade" }, Look3dIds = { "n64", "saturn", "dreamcast" };
+    static readonly string[] LookIds = { "nes", "snes", "mastersystem", "genesis", "sega32x", "segacd", "msx", "atari2600", "atari7800", "pcenginecd", "arcade" }, Look3dIds = { "n64", "saturn", "dreamcast" };
 
     public SettingsView(ISettingsHost host)
     {
@@ -506,6 +506,24 @@ public partial class SettingsView : UserControl
             Task.Run(() => { try { GameList.Build(Ui.Log); } catch (Exception x) { Ui.Log("regions: " + x.Message); } });
         });
         note = KSmall(""); note.Margin = new Thickness(0, 6, 0, 0); sp.Children.Add(note);
+    }
+    /// Settings > Games and library > "A translated game": how its file is named so it is known as one (Regions.cs), on any system
+    void TranslatedBox(Panel pw)
+    {
+        var sp = new StackPanel { Margin = new Thickness(0, 26, 0, 0) }; pw.Children.Add(sp);
+        sp.Children.Add(new TextBlock { Text = Tr("عندك لعبة مترجمة؟", "Have a translated game?"), FontSize = Ds.BoxTitle, FontWeight = Ds.Strong, Foreground = ShText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, Ds.S1) });
+        sp.Children.Add(KSmall(Tr("أضف علامة الترجمة في آخر اسم الملف، وتطلع اللعبة باسمها النظيف ومعها غلاف ومعلومات اللعبة الأصلية، ومكتوب عليها إنها مترجمة. تنفع لكل الأجهزة.", "Add the translation mark at the end of the file's name: the game shows with its clean name, the original's cover and details, and a note that it is translated. It works on every system.") + L));
+        var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), Margin = new Thickness(0, 10, 0, 0) }; sp.Children.Add(g);
+        void Row(string what, string file)
+        {
+            int r = g.RowDefinitions.Count; g.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            var a = KSmall(what); a.Margin = new Thickness(0, 6, 24, 6); a.VerticalAlignment = VerticalAlignment.Center; Grid.SetRow(a, r); g.Children.Add(a);
+            var b = new TextBlock { Text = file, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 16, Foreground = ShText, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 6, 0, 6) }; Grid.SetRow(b, r); Grid.SetColumn(b, 1); g.Children.Add(b);
+        }
+        Row(Tr("مترجمة للإنجليزي", "Translated to English"), "Game Name (Japan) (T-En).chd");
+        Row(Tr("مترجمة للعربي", "Translated to Arabic"), "Game Name (USA) (T-Ar).iso");
+        Row(Tr("مترجمة وجنبها الأصلية", "Translated, beside the original"), "Game Name (USA) - AR.iso");
+        var n = KSmall(Tr("كلمة Japan أو USA هي منطقة اللعبة الأصلية. وإذا كان اسم الملف فيه العلامة من قبل، زي T-En by، فهو جاهز ولا تغيّر شي.", "Japan or USA is where the original game is from. A file that already has the mark, like T-En by someone, is ready as it is.") + L); n.Margin = new Thickness(0, 8, 0, 0); sp.Children.Add(n);
     }
     public static TextBlock Text(Panel? panel, string s, double size = 16, IBrush? brush = null, bool bold = false, string margin = "0,0,0,8")
     {
@@ -843,7 +861,7 @@ public partial class SettingsView : UserControl
             }
         }
         if (settings) Text(pw, Tr("ملاحظة: لو جنب اللعبة نسخة اسمها \"<اسم اللعبة> - AR\" تنحسب نسخة مترجمة، و \"<اسم اللعبة> - Mod\" نسخة معدّلة. ما تطلع لعبة ثانية في القائمة: الغلاف يكتب عليه \"مترجمة\" أو \"معدّلة\"، ولما تشغّلها يسألك أي نسخة.", "Note: a copy next to a game named \"<game name> - AR\" counts as a translated copy, and \"<game name> - Mod\" as a modded copy. It does not show up as another game in the list: the cover says \"Translated\" or \"Modded\", and when you play it you are asked which version."), 14, Gray);
-        if (settings) RegionBox(libHold);   // the same game from more than one region: one entry, which region first (Regions.cs); shown in Games and library
+        if (settings) { RegionBox(libHold); TranslatedBox(libHold); }   // the same game from more than one region: one entry, which region first (Regions.cs); shown in Games and library
         if (settings) Text(libHold, Tr("دليل اللعبة: حط ملف PDF جنب اللعبة وبنفس اسمها، ويطلع \"دليل اللعبة\" في قائمة اللعبة وأنت تلعب.", "Game manual: put a PDF next to the game with the same name (like \"Super Mario World (USA).pdf\"), and \"Game Manual\" shows in the in-game menu."), 14, Gray, false, "0,12,0,8");   // (Manual.cs)
         // the games folder as the person keeps it (GameDetect): each folder with its system (a list to correct it), the loose games (a button sorts them),
         // and the systems page ticks what was found; their folders stay as they are (Installer: a link per system)
@@ -1208,7 +1226,7 @@ public partial class SettingsView : UserControl
         if (settings) { sysFoundText = Text(p, "", 16, Green, false, "0,4,0,8"); sysFoundText.IsVisible = false; }
         biosMissText = Text(p, "", 14, Amber, false, "0,0,0,6");   // what is missing for the systems ticked (ShowBiosMissing)
         biosPicks.Add(BiosPick(p));
-        var makers = new List<(string, string[])> { (Tr("بلايستيشن", "PlayStation"), new[] { "psx", "ps2", "ps3", "psp" }), (Tr("نينتندو", "Nintendo"), new[] { "nes", "snes", "n64", "gc", "wii", "wiiu", "switch", "switch2", "gb", "gbc", "gba", "nds", "n3ds" }), (Tr("سيجا", "Sega"), new[] { "mastersystem", "gamegear", "genesis", "sega32x", "segacd", "saturn", "dreamcast" }) };
+        var makers = new List<(string, string[])> { (Tr("بلايستيشن", "PlayStation"), new[] { "psx", "ps2", "ps3", "psp", "psvita" }), (Tr("إكس بوكس", "Xbox"), new[] { "xbox", "xbox360" }), (Tr("نينتندو", "Nintendo"), new[] { "nes", "snes", "n64", "gc", "wii", "wiiu", "switch", "switch2", "gb", "gbc", "gba", "nds", "n3ds" }), (Tr("سيجا", "Sega"), new[] { "mastersystem", "gamegear", "genesis", "sega32x", "segacd", "saturn", "dreamcast" }) };
         var known = makers.SelectMany(m => m.Item2).ToHashSet();
         makers.Add((Tr("أجهزة ثانية", "Other systems"), AllSystems.Select(s => (string)s["id"]!).Where(id => !known.Contains(id)).ToArray()));
         foreach (var (mk, ids0) in makers)
@@ -1224,7 +1242,7 @@ public partial class SettingsView : UserControl
                 sp.Children.Add(new TextBlock { Text = "Games/" + (string)s["folder"]!, FontSize = 13, Foreground = Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right });
                 if (settings) { var has = new TextBlock { FontSize = 13, Foreground = Green, IsVisible = false }; sysHas[id] = has; sp.Children.Add(has); }
                 // PS3 and Switch lean on the processor: a warning on their tiles when this PC's is weak
-                if (Hardware.CpuWeak && id is "ps3" or "switch" or "switch2")
+                if (Hardware.CpuWeak && id is "ps3" or "xbox360" or "switch" or "switch2")
                 {
                     sp.Children.Add(new TextBlock { Text = Tr("⚠ يحتاج معالج أقوى", "⚠ Needs a stronger processor"), FontSize = 12, Foreground = Amber, TextTrimming = TextTrimming.CharacterEllipsis });
                     ToolTip.SetTip(sp, Tr($"{s["name"]}: يعتمد على المعالج أكثر من كرت الشاشة، ومعالجك ({Hardware.Cpu}) ممكن ما يلحق. الألعاب الخفيفة تمشي، والثقيلة ممكن تتقطع.", $"{s["name"]}: leans on the processor more than the graphics card, and your processor ({Hardware.Cpu}) may not keep up. Light games run; heavy ones may stutter."));
@@ -1258,7 +1276,7 @@ public partial class SettingsView : UserControl
     void SetTile(string id, bool on) { sysOn[id] = on; var t = sysTiles[id]; t.Background = on ? TileOn : Box; t.BorderBrush = on ? Accent : Dim; ShowBiosMissing(); ShowDownload(); SuPaintTile(id); }
     // how much the emulators of the ticked systems download, and about how long (on about 8 MB a second; RetroArch once for all its systems)
     TextBlock? dlText;
-    static readonly Dictionary<string, int> DlMb = new() { ["DuckStation"] = 40, ["PCSX2"] = 50, ["RPCS3"] = 160, ["PPSSPP"] = 60, ["Lichii"] = 90, ["Cemu"] = 50, ["Dolphin"] = 50, ["RA-Nintendo"] = 30, ["RA-Sega"] = 20, ["RA-MSX"] = 5, ["RA-Atari"] = 3, ["RA-Arcade"] = 25 };
+    static readonly Dictionary<string, int> DlMb = new() { ["DuckStation"] = 40, ["PCSX2"] = 50, ["RPCS3"] = 160, ["PPSSPP"] = 60, ["Lichii"] = 90, ["Cemu"] = 50, ["Dolphin"] = 50, ["RA-Nintendo"] = 30, ["RA-Sega"] = 20, ["RA-MSX"] = 5, ["RA-Atari"] = 3, ["RA-NEC"] = 2, ["xemu"] = 10, ["Xenia"] = 10, ["Vita3K"] = 40, ["RA-Arcade"] = 25 };
     void ShowDownload()
     {
         if (dlText == null) return;
@@ -1596,7 +1614,7 @@ public partial class SettingsView : UserControl
     /// player has games of, Bios.cs)
     IEnumerable<string> FileLack(JsonNode f)
     {
-        var id = (string)f["id"]!; var p = found.GetValueOrDefault(id); bool ok = Have().ContainsKey(id) || p is { Count: > 0 };
+        var id = (string)f["id"]!; if (NewConsoles.Have(id) == true) return Array.Empty<string>(); var p = found.GetValueOrDefault(id); bool ok = Have().ContainsKey(id) || p is { Count: > 0 };
         return Bios.Missing(f, ok, p).Select(Bios.Label);
     }
     /// the BIOS folders of the programs ticked, while "its BIOS" is ticked (the box holds the first one's)
@@ -1691,6 +1709,9 @@ public partial class SettingsView : UserControl
         ["RPCS3"] = new() { ["handheld"] = Tr("الأصلية (720p)", "Native (720p)"), ["desktop"] = Tr("ضعفين (1440p)", "2x (1440p)"), ["high"] = Tr("3 أضعاف (2160p، يعني 4K)", "3x (2160p, that is 4K)") },
         ["Lichii"] = new() { ["handheld"] = Tr("الأصلية (1080p)", "Native (1080p)"), ["desktop"] = Tr("مرة ونص (1620p)", "1.5x (1620p)"), ["high"] = Tr("ضعفين (2160p، يعني 4K)", "2x (2160p, that is 4K)") },
         ["Cemu"] = new() { ["handheld"] = "1080p", ["desktop"] = Tr("4K (في ألعاب Zelda)", "4K (in the Zelda games)"), ["high"] = Tr("4K (في ألعاب Zelda)", "4K (in the Zelda games)") },
+        ["xemu"] = new() { ["handheld"] = Tr("ضعفين الأصلية (960p)", "2x native (960p)"), ["desktop"] = Tr("3 أضعاف (1440p)", "3x (1440p)"), ["high"] = Tr("4 أضعاف (1920p)", "4x (1920p)") },
+        ["Xenia"] = new() { ["handheld"] = Tr("الأصلية (720p)", "Native (720p)"), ["desktop"] = Tr("ضعفين (1440p)", "2x (1440p)"), ["high"] = Tr("3 أضعاف (2160p، يعني 4K)", "3x (2160p, that is 4K)") },
+        ["Vita3K"] = new() { ["handheld"] = Tr("ضعفين الأصلية (1088p)", "2x native (1088p)"), ["desktop"] = Tr("3 أضعاف (1632p)", "3x (1632p)"), ["high"] = Tr("4 أضعاف (2176p، يعني 4K)", "4x (2176p, that is 4K)") },
         ["RA-Nintendo"] = new() { ["handheld"] = Tr("3DS: ضعفين الأصلية", "3DS: 2x native"), ["desktop"] = Tr("3DS: 4 أضعاف", "3DS: 4x"), ["high"] = Tr("3DS: 4 أضعاف", "3DS: 4x") },
         ["RA-Sega"] = new() { ["handheld"] = "Dreamcast: 960p", ["desktop"] = "Dreamcast: 1440p", ["high"] = "Dreamcast: 1440p" },
     };

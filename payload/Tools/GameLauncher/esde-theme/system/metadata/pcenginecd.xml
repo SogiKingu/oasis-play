@@ -1,0 +1,20 @@
+<theme>
+    <variables>
+        <systemName>TurboGrafx-CD / PC Engine CD</systemName>
+        <systemDescription>The TurboGrafx-CD is a disc drive for the TurboGrafx-16, a console made by NEC and Hudson Soft and known in Japan as the PC Engine. It came out in Japan in December 1988 and was the first console to play its games from CDs.
+
+The disc gave its games recorded music, voices and animated scenes long before its rivals. It did best in Japan, where most of its games were made.</systemDescription>
+        <systemManufacturer>NEC</systemManufacturer>
+        <systemReleaseYear>1988</systemReleaseYear>
+        <systemHardwareType>Console</systemHardwareType>
+        <systemColor>e4572e</systemColor>
+    </variables>
+    <language name="ar_SA">
+        <variables>
+            <systemDescription>ملحق أقراص لجهاز TurboGrafx-16، وهو جهاز من صنع NEC وهدسون سوفت يُعرف في اليابان باسم PC Engine. صدر في اليابان في ديسمبر 1988، وكان أول جهاز ألعاب منزلي يشغّل ألعابه من أقراص CD.
+
+منح القرص ألعابه موسيقى مسجّلة وأصواتاً ومشاهد متحركة قبل منافسيه بسنوات. ولقي أكبر نجاحه في اليابان، ومنها جاءت أغلب ألعابه.</systemDescription>
+            <systemHardwareType>جهاز ألعاب</systemHardwareType>
+        </variables>
+    </language>
+</theme>

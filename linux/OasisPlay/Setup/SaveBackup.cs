@@ -34,9 +34,11 @@ public static class SaveBackup
             (Path.Combine(EmuDirs.DolData, "GC"), "RetroArch-saves-dolphin-GC"), (Path.Combine(EmuDirs.DolData, "Wii"), "RetroArch-saves-dolphin-Wii"), (Path.Combine(EmuDirs.DolData, "StateSaves"), "RetroArch-saves-dolphin-StateSaves"),
             (Path.Combine(EmuDirs.Ds, "memcards"), "DuckStation-memcards"), (Path.Combine(EmuDirs.Ds, "savestates"), "DuckStation-savestates"),
             (Path.Combine(EmuDirs.Ps2, "memcards"), "PCSX2-memcards"), (Path.Combine(EmuDirs.Ps2, "sstates"), "PCSX2-sstates"),
-            (Path.Combine(EmuDirs.LiData, "nand/user/save"), "Lichii-save"), (Path.Combine(EmuDirs.Mlc, "usr/save"), "Cemu-save"),
+            (Path.Combine(EmuDirs.LiData, "nand/user/save"), "Lichii-save"), (Path.Combine(EmuDirs.Mlc, "usr/save"), "Cemu-save"), (Path.Combine(EmuDirs.VitaFs, "ux0/user"), "Vita3K-user"),
             (Path.Combine(EmuDirs.Rp, "dev_hdd0/home/00000001/savedata"), "RPCS3-savedata"),
         };
+        // Xbox 360: each profile's folder (its saves), not the installed DLC and updates beside them
+        if (Directory.Exists(EmuDirs.XeniaContent)) foreach (var d in Directory.GetDirectories(EmuDirs.XeniaContent)) { var n = Path.GetFileName(d); if (System.Text.RegularExpressions.Regex.IsMatch(n, "^E0[0-9A-Fa-f]{14}$")) m.Add((d, "Xenia-content-" + n)); }
         var rs = Path.Combine(ra, "saves");   // every other core folder in RetroArch's saves
         if (Directory.Exists(rs)) foreach (var d in Directory.GetDirectories(rs)) { var n = Path.GetFileName(d); if (n is not ("dolphin-emu" or "PPSSPP")) m.Add((d, "RetroArch-saves-" + n)); }
         // every player's own saves (Settings > Players, like Windows save-folders.ps1) and their PS3 users (Lichii's and Cemu's are in the folders above)
@@ -49,6 +51,7 @@ public static class SaveBackup
     {
         var m = Map(); var known = m.Select(x => x.name).ToHashSet();
         foreach (var n in backupNames.Distinct().Where(n => n.StartsWith("RetroArch-saves-") && !known.Contains(n))) m.Add((Path.Combine(EmuDirs.Ra, "saves", n["RetroArch-saves-".Length..]), n));
+        foreach (var n in backupNames.Distinct().Where(n => n.StartsWith("Xenia-content-") && !known.Contains(n))) m.Add((Path.Combine(EmuDirs.XeniaContent, n["Xenia-content-".Length..]), n));
         return m;
     }
     static string? ToLocal(string key)   // "DuckStation-memcards/x.mcd" -> its file on this PC

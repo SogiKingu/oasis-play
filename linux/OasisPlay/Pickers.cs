@@ -183,7 +183,7 @@ public static class Pickers
 
     /// a question before a game starts (e.g. its BIOS is missing): what it is about under the title, the choices, the chosen one's hint
     /// under them. done gets the choice, or -1 for ○ (back).
-    public static void Ask(string titleEn, string titleAr, string infoEn, string infoAr, (string en, string ar, string hintEn, string hintAr)[] opts, Action<int> done)
+    public static void Ask(string titleEn, string titleAr, string infoEn, string infoAr, (string en, string ar, string hintEn, string hintAr)[] opts, Action<int> done, Action<Action>? closer = null)
     {
         var w = Screen(); int sel = 0; bool closed = false;
         var sp = new StackPanel { Spacing = Ds.S3 }; L.Head(sp, Lang.Tr(titleAr, titleEn), "");
@@ -196,6 +196,7 @@ public static class Pickers
         sp.Children.Add(L.Keys(Lang.Tr("✕ اختر      ○ رجوع", "✕ Select      ○ Back")));
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
         void Finish(int r) { if (closed) return; closed = true; t.Stop(); w.Close(); Ui.Log($"ask ({titleEn}): " + (r < 0 ? "back" : opts[r].en)); done(r); }
+        closer?.Invoke(() => { if (closed) return; closed = true; t.Stop(); w.Close(); });   // (closed from outside, with no answer: Busy)
         sp.Children.Add(L.Pills(L.Pill(Lang.Tr("رجوع", "Back"), false, () => Finish(-1))));
         Put(w, L.Card(sp, 760), () => Finish(-1));
         void Paint() { for (int i = 0; i < rows.Count; i++) Mark(rows[i], i == sel); hint.Text = Rtl && opts[sel].hintAr != "" ? opts[sel].hintAr : opts[sel].hintEn; }
@@ -213,6 +214,14 @@ public static class Pickers
         w.Opened += (_, _) => { Pads.Poll(); t.Start(); };
         w.Show(); Shot.Activate(w);
         Test(w, "ask");
+    }
+
+    /// something that takes minutes before a game (NewConsoles.cs): what it is, with a way out. Gives back what closes it
+    public static Action Busy(string en, string ar, Action stop)
+    {
+        Action close = () => { };
+        Ask("Getting the game ready", "نجهّز اللعبة", en, ar, new[] { ("Stop and go back", "وقّف وارجع للألعاب", "", "") }, _ => stop(), c => close = c);
+        return close;
     }
 
     // ---------------- a handheld on a TV with only its own buttons (Handheld.OnTv): connect a controller. The card waits; the moment one

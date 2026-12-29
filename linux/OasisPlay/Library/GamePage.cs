@@ -183,7 +183,7 @@ public sealed partial class LibraryView
         }
         else
         {
-        y += Line(dc, (game.From ?? s).FullName, Ds.Label * UT, AccText, new Rect(col.X, y, col.Width, 32 * U), Medium) + 2 * U;
+        y += Line(dc, Join("  ·  ", (game.From ?? s).FullName, Setup.Regions.Short(game.File)), Ds.Label * UT, AccText, new Rect(col.X, y, col.Width, 32 * U), Medium) + 2 * U;
         y += Para(dc, Named(game), Ds.Hero * UT, Th.Text, new Rect(Rtl ? col.X + back : col.X, y, col.Width - back, 0), 2, Bold, Ds.Hero * UT * 1.15) + 10 * U;
         if (game.Rating >= 0 && tight < 2) { StarsFrom(dc, new Rect(col.X, y, col.Width, 20 * U), 9 * U, game.Rating); y += 32 * U; }
         // the facts: a small label over each value, side by side, only the ones the game has

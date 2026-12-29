@@ -41,7 +41,7 @@ public class GameSetting
         // the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below (as on Windows)
         if (emu == "duckstation") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "crt" }, new[] { "Off", "CRT" }, new[] { "بدون", "شاشة CRT" }));
         if (emu == "pcsx2") l.Add(Make("shader", "Screen look", "شكل الشاشة", new[] { "off", "scanlines", "crt" }, new[] { "Off", "Scanlines", "CRT" }, new[] { "بدون", "سكان لاين", "شاشة CRT" }));
-        else if (emu is "ppsspp" or "rpcs3" or "lichii" or "fritchii") l.Add(res);
+        else if (emu is "ppsspp" or "rpcs3" or "lichii" or "fritchii" or "xemu" or "xenia" or "vita3k") l.Add(res);
         else if (emu == "retroarch")
         {
             // N64, Dreamcast, 3DS: their core's own options, in a file for this game (RaOpt)
@@ -101,7 +101,7 @@ public class GameSetting
     public static readonly string[] MenuWays = { "home", "sticks", "startselect" };
     static GameSetting OnOff(string id, string en, string ar) => Make(id, en, ar, new[] { "on", "off" }, new[] { "On", "Off" }, new[] { "تشغيل", "إطفاء" });
     /// RetroArch's 2D systems (aspect ratio, sharp pixels) and the light ones (rewind and less input delay are cheap there)
-    public static readonly string[] Flat = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "gearsystem", "stella", "prosystem" }, Light = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem", "stella", "prosystem" };
+    public static readonly string[] Flat = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "gearsystem", "stella", "prosystem", "mednafen_pce_fast" }, Light = { "mesen", "snes9x", "genesis_plus_gx", "picodrive", "bluemsx", "mgba", "gearsystem", "stella", "prosystem", "mednafen_pce_fast" };
     /// signed in to RetroAchievements in Settings (hardcore means nothing without it)
     public static bool RaSignedIn()
     {

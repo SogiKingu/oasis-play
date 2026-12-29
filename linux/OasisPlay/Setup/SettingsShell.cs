@@ -684,10 +684,11 @@ public partial class SettingsView
     // how many games a system has in its folder (files and game folders, not the notes)
     static (int order, string name) Maker(string sid) => sid switch
     {
-        "psx" or "ps2" or "ps3" or "psp" => (0, Tr("سوني", "Sony")),
+        "psx" or "ps2" or "ps3" or "psp" or "psvita" => (0, Tr("سوني", "Sony")),
         "switch" or "switch2" or "wiiu" or "gc" or "wii" or "nes" or "snes" or "n64" or "nds" or "n3ds" or "gb" or "gbc" or "gba" => (1, Tr("نينتندو", "Nintendo")),
         "genesis" or "sega32x" or "segacd" or "saturn" or "dreamcast" or "mastersystem" or "gamegear" => (2, Tr("سيجا", "Sega")),
-        _ => (3, Tr("أجهزة ثانية", "Others")),
+        "xbox" or "xbox360" => (3, Tr("مايكروسوفت", "Microsoft")),
+        _ => (4, Tr("أجهزة ثانية", "Others")),
     };
     /// how many games a system has, as the games' own list counts them (its files on the disk were counted here: every disc of a game and
     /// every file beside it, so PS3 said 21 with 7 games). The games window gives its list; Settings by itself reads it once
