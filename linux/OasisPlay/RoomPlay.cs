@@ -3,7 +3,7 @@
 //   The two PCs find each other as for a game over the screen (FriendTunnel): the emulator talks to this PC only (127.0.0.1), and the tunnel
 //   carries it to the friend's, encrypted. No router settings, and nothing of ours in the middle.
 //   Both need the same emulator and the same game: asked before anything opens, so the player reads why instead of an emulator's error.
-//   The host's save is the one played on, and gets what is saved; the friend's own is not touched. (Switch, SwitchPlay.cs, 3DS, ThreeDsPlay.cs, PSP, PspPlay.cs, and DS, DsPlay.cs: two consoles side by
+//   The host's save is the one played on, and gets what is saved; the friend's own is not touched. (Switch, SwitchPlay.cs, 3DS, ThreeDsPlay.cs, PSP, PspPlay.cs, DS, DsPlay.cs, and Xbox, XboxPlay.cs: consoles side by
 // side, each with its own save, and one can go on without the other.)
 // LibraryScreen.cs has the invite and the words.
 using System.Net;
@@ -29,7 +29,7 @@ public abstract record FriendRoom(bool Host, int Port, int Buffer, string Out)
     {
         var p = s.Split('|', 5); if (p.Length != 5 || !int.TryParse(p[2], out var port) || !int.TryParse(p[3], out var b)) return null;
         var w = p[1].Split(':'); p[1] = w[0]; int here = w.Length > 1 && int.TryParse(w[1], out var hn) ? Math.Clamp(hn, 1, 4) : 1;
-        var e = p[0].Split(':', 2); var m = e[^1].Split('@'); string M(int i) => i < m.Length ? m[i] : ""; int N(int i) => int.TryParse(M(i), out var n) ? n : 2; FriendRoom? r = e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], M(0), N(1), N(2)), "gopher64" => new N64Room(p[1] == "host", port, b, p[4], N(0), N(1)), "lichii" => new LichiiRoom(p[1] == "host", port, b, p[4], M(0), N(1)), "azahar" => new AzaharRoom(p[1] == "host", port, b, p[4], M(0), N(1)), "retroarch" when e[^1] == "psp" => new AdhocRoom(p[1] == "host", port, b, p[4]), "retroarch" when e[^1] is "ds" or "ds2" => new DsRoom(p[1] == "host", port, b, p[4], e[^1] == "ds2"), _ => null }; return r == null ? null : r with { Here = here };
+        var e = p[0].Split(':', 2); var m = e[^1].Split('@'); string M(int i) => i < m.Length ? m[i] : ""; int N(int i) => int.TryParse(M(i), out var n) ? n : 2; FriendRoom? r = e[0] switch { "dolphin" => new DolphinRoom(p[1] == "host", port, b, p[4], M(0), N(1), N(2)), "gopher64" => new N64Room(p[1] == "host", port, b, p[4], N(0), N(1)), "lichii" => new LichiiRoom(p[1] == "host", port, b, p[4], M(0), N(1)), "azahar" => new AzaharRoom(p[1] == "host", port, b, p[4], M(0), N(1)), "xemu" => new XboxRoom(p[1] == "host", port, b, p[4], N(0)), "retroarch" when e[^1] == "psp" => new AdhocRoom(p[1] == "host", port, b, p[4]), "retroarch" when e[^1] is "ds" or "ds2" => new DsRoom(p[1] == "host", port, b, p[4], e[^1] == "ds2"), _ => null }; return r == null ? null : r with { Here = here };
     }
     protected static void Log(string m) => Ui.Log("room: " + m);
     public string Stop => Out + ".stop"; public string Up => Out + ".up";
@@ -74,19 +74,21 @@ public abstract class RoomPlay : FriendWay
 {
     public static RoomPlay? Now;
     /// which game goes which way; null: this one does not go like this
-    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : PspPlay.Can(emu, core, sys, file) ? "psp" : ThreeDsPlay.Can(emu, core, sys, file) ? "azahar" : DsPlay.Can(emu, core, sys, file) ? "ds" : null;
+    public static string? Way(string emu, string core, string sys, string file = "") => DolphinPlay.Can(emu, sys) ? "dolphin" : N64Play.Can(emu, core, sys, file) ? "gopher64" : SwitchPlay.Can(emu, sys, file) ? "lichii" : PspPlay.Can(emu, core, sys, file) ? "psp" : ThreeDsPlay.Can(emu, core, sys, file) ? "azahar" : DsPlay.Can(emu, core, sys, file) ? "ds" : XboxPlay.Can(emu, sys, file) ? "xemu" : null;
     /// two consoles side by side, each with its own save: the players find each other inside the game
-    public static bool Beside(string? way) => way is "lichii" or "psp" or "azahar" or "ds";
+    public static bool Beside(string? way) => way is "lichii" or "psp" or "azahar" or "ds" or "xemu";
     /// one who leaves ends it for everybody (the same as GoesOnAlone false, for the words before there is a game)
     public static bool EndsForAll(string? way) => way is "dolphin" or "gopher64";
     /// how many friends at once (DS: what two of them say to each other must be back within a few ms, more than two never is)
     public static int Most(string way) => way == "ds" ? 1 : 3;
     /// two beside each other at one PC can play it so (N64: gopher64 takes one at a PC; PSP, 3DS, DS: one console, one player)
-    public static bool Several(string way) => way is "dolphin" or "lichii";
+    public static bool Several(string way) => way is "dolphin" or "lichii" or "xemu";
     /// what the games of it mostly call that in their menus
-    public static (string, string) Menus(string way) => way == "psp" ? ("Ad\u00a0Hoc", "Multiplayer") : way == "azahar" ? ("Local\u00a0Play", "Local\u00a0Multiplayer") : way == "ds" ? ("Wireless\u00a0Play", "Multi-Card\u00a0Play") : ("Local\u00a0Wireless", "Wireless\u00a0Play");
+    public static (string, string) Menus(string way) => way == "xemu" ? ("System\u00a0Link", "Multiplayer") : way == "psp" ? ("Ad\u00a0Hoc", "Multiplayer") : way == "azahar" ? ("Local\u00a0Play", "Local\u00a0Multiplayer") : way == "ds" ? ("Wireless\u00a0Play", "Multi-Card\u00a0Play") : ("Local\u00a0Wireless", "Wireless\u00a0Play");
+    /// what that play is called on this console, in a sentence
+    public static (string ar, string en) Local(string way) => way == "xemu" ? ("اللعب بين الأجهزة", "play between consoles") : ("اللعب المحلي اللاسلكي", "local wireless play");
     /// (the friends are added after it: FriendWay.Add)
-    public static RoomPlay Make(string way, bool host, string rom) => way == "gopher64" ? new N64Play(host, rom) : way == "lichii" ? new SwitchPlay(host, rom) : way == "psp" ? new PspPlay(host, rom) : way == "azahar" ? new ThreeDsPlay(host, rom) : way == "ds" ? new DsPlay(host, rom) : new DolphinPlay(host, rom);
+    public static RoomPlay Make(string way, bool host, string rom) => way == "gopher64" ? new N64Play(host, rom) : way == "lichii" ? new SwitchPlay(host, rom) : way == "psp" ? new PspPlay(host, rom) : way == "azahar" ? new ThreeDsPlay(host, rom) : way == "ds" ? new DsPlay(host, rom) : way == "xemu" ? new XboxPlay(host, rom) : new DolphinPlay(host, rom);
 
     protected readonly string rom; protected volatile bool started; protected volatile string gone = "";
     public FriendRoom? Room { get; private set; }

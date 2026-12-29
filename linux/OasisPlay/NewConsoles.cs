@@ -112,9 +112,9 @@ public static class NewConsoles
         }
         catch { return null; }
     }
-    static string Str(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+    internal static string Str(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
     /// one setting of xemu.toml, in its [section]
-    static string Set(string t, string sec, string key, string val)
+    internal static string Set(string t, string sec, string key, string val)
     {
         var m = Regex.Match(t, $@"(?ms)^\[{Regex.Escape(sec)}\]\r?\n(.*?)(?=^\[|\z)");
         if (!m.Success) return (t.Trim() == "" ? "" : t.TrimEnd() + "\n\n") + $"[{sec}]\n{key} = {val}\n";
@@ -155,8 +155,9 @@ public static class NewConsoles
         t = Set(t, "display.window", "fullscreen_on_startup", "true"); t = Set(t, "display.ui", "show_menubar", "false"); t = Set(t, "display.ui", "show_notifications", "false");
         for (int i = 0; i < 4; i++) t = Set(t, "input.bindings", $"port{i + 1}", Str(i < guids.Count ? guids[i] : ""));   // (each player's controller in their port; the rest by itself)
         File.WriteAllText(cfg, t, Utf);
-        r.Args.AddRange(new[] { "-full-screen", "-dvd_path", rom });
+        r.Args.AddRange(XboxArgs(rom));
     }
+    internal static string[] XboxArgs(string rom) => new[] { "-full-screen", "-dvd_path", rom };
 
     /// Linux: an emulator's own settings from before Oasis Play, kept once beside them (<name>.before-oasis); then what comes along from there
     static void Before(string cfg, Action<string> log, Action bring)

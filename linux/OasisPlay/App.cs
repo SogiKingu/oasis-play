@@ -461,6 +461,7 @@ public static class Program
         }
         if (args.FirstOrDefault() == "wiipads-test") return WiiPads.Test(args);   // test: which controller each Wii game gets, and reading a disc's number out of each kind of file
         if (args.FirstOrDefault() == "psp-room-test") return PspRoom.Test();   // test: two made-up PSPs in the room, one of them through the tunnel
+        if (args.FirstOrDefault() == "xbox-line-test") return XboxPlay.Test(args);   // test: four made-up Xbox consoles on the line, and what discs and an eeprom.bin say
         if (args.FirstOrDefault() == "friends-way-test") return FriendWay.Test();   // test: a game with three friends at once, all in this program (FriendWay.cs)
         if (args.FirstOrDefault() == "genesis-pads-run" && args.Length > 3) return GenesisPads.Child(args);   // (GenesisPads.cs: a game asked which controllers it hears)
         if (args.FirstOrDefault() == "genesis-pads") { Paths.RootOverride = args[1]; foreach (var r in args.Skip(2)) Console.WriteLine($"{GenesisPads.Of(r).Result,-5} {Path.GetFileName(r)}"); return 0; }   // test: genesis-pads <root> <games...>

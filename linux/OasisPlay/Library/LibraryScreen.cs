@@ -68,6 +68,7 @@ public sealed partial class LibraryWindow
         var (en, ar) = why switch
         {
             "quiet" or "nopath" => ($"The connection to {x.Shown} was lost.", $"انقطع الاتصال مع {x.Shown}."), "bye" => ($"{x.Shown} left.", $"طلع {x.Shown}."), "late" => ($"{x.Shown} did not answer.", $"{x.Shown} ما رد."),
+            "update" when m.Way == "xemu" => ($"{x.Shown}'s copy of the game is another version, so you can't find each other in it.", $"نسخة اللعبة عند {x.Shown} غير اللي عندك، فما تلقون بعض فيها."),
             "update" => ($"{x.Shown}'s game has another update, so you can't find each other in it.", $"تحديث اللعبة عند {x.Shown} غير اللي عندك، فما تلقون بعض فيها."), "game" => ($"{x.Shown}'s game is not the same as yours.", $"اللعبة عند {x.Shown} غير اللي عندك."),
             "version" => ($"{x.Shown}'s programs are another version.", $"نسخة البرامج عند {x.Shown} غير اللي عندك."), "program" => ($"The game did not start for {x.Shown}.", $"ما اشتغلت اللعبة عند {x.Shown}."), "now" => ("", ""), _ => ($"{x.Shown} can't play now.", $"{x.Shown} ما يقدر يلعب الحين."),
         };
@@ -121,11 +122,11 @@ public sealed partial class LibraryWindow
         if (OnlineKit.Lacks(way) is { Length: > 0 } get) { KitFirst(false, () => HostRoom(s, g, f, way), get, f); return; }
         Ask(new Shared { Host = true, Way = way, Here = frHere, All = Guests(f), Game = g.Name, S = s, G = g }, g, s);
     }
-    /// what the game needs here before a friend is called to it (Switch: its system files), in words; null: nothing. Else the question about
+    /// what the game needs here before a friend is called to it (Switch, Xbox: its system files), in words; null: nothing. Else the question about
     /// them would come after the friend said yes, with them waiting
     static string? Lacks(LibGame g, string way)
     {
-        if (way != "lichii") return null;
+        if (way is not ("lichii" or "xemu")) return null;
         try
         {
             var miss = OperatingSystem.IsWindows() ? WinGame.MissingFiles(g.File, Paths.Root) : GameSession.MissingFiles(g.File); if (miss.Count == 0) return null;
@@ -264,6 +265,7 @@ public sealed partial class LibraryWindow
             "net" => Lang.Tr("ما قدرت أرسل الدعوة. تأكد من الإنترنت.", "The invite could not be sent. Check the internet."),
             "time" => Lang.Tr("خلص وقت اللعب اليوم.", "Today's play time is over."),
             "bye" or "quiet" when alone => (why == "bye" ? Lang.Tr($"طلع {n}.", $"{n} left.") : Lang.Tr($"انقطع الاتصال مع {n}.", $"The connection to {n} was lost.")) + " " + Lang.Tr("تقدر تكمّل لحالك.", "You can play on."),
+            "update" when m.Way == "xemu" => Lang.Tr($"نسخة قرص اللعبة عندك {Vers(p, true)} وعند {n} {Vers(p, false)}، ولازم تكون نفسها عشان تشوفون بعض فيها.", $"Your disc of the game is version {Vers(p, true)} and {n}'s is {Vers(p, false)}; they must be the same to find each other in it."),
             "update" => Lang.Tr($"تحديث اللعبة عندك {Vers(p, true)} وعند {n} {Vers(p, false)}، ولازم يكون نفسه عشان تشوفون بعض فيها.", $"Your game's update is {Vers(p, true)} and {n}'s is {Vers(p, false)}; they must be the same to find each other in it."),
             "bye" when m.Room && started => Lang.Tr($"انقفلت اللعبة عند {n}.", $"{n}'s game is closed.") + (m.Host ? " " + Lang.Tr("اللي حفظتوه داخل اللعبة موجود عندك.", "What you saved inside the game is on your PC.") : ""),
             "bye" => m.Host ? started ? Lang.Tr($"طلع {n}. تقدر تكمّل لحالك.", $"{n} left. You can play on.") : Lang.Tr($"{n} ألغى.", $"{n} cancelled.") : started ? Lang.Tr($"انقفلت اللعبة عند {n}.", $"{n}'s game is closed.") : Lang.Tr($"{n} ألغى الدعوة.", $"{n} took the invite back."),
@@ -282,7 +284,7 @@ public sealed partial class LibraryWindow
             _ => Lang.Tr("برنامج اللعب على الشاشة ما اشتغل. جرّب مرة ثانية، ولو تكررت افتح الإعدادات ثم الأونلاين واضغط «افحص الاتصال».", "The program for playing over the screen did not start. Try again; if it happens again open Settings, then Online, and press \"Check the connection\"."),
         };
         Ui.Log($"library: {(m.Room ? "room" : "screen")} over ({(m.Host ? "host" : "friend")}, {(why == "" ? "closed here" : why)})");
-        bool bad = why is "nopath" or "far" or "program" or "net" or "quiet" or "version" or "game"; int ms = why is "nopath" or "far" or "program" or "version" or "game" ? 14000 : 6000;
+        bool bad = why is "nopath" or "far" or "program" or "net" or "quiet" or "version" or "game"; int ms = why is "nopath" or "far" or "program" or "version" or "game" or "update" ? 14000 : 6000;
         if (alone) { if (say != "") OverGame(EnOf(why, last?.Shown ?? m.ShownEn, p), say, why == "update" ? 14000 : 8000); return; }
         if (m.Room && started && running != null) { if (say != "") roomSay = (say, bad, ms); RoomClose((p as RoomPlay)?.ClosesItself ?? false); return; }   // (said when the game is gone)
         if (m.Host && running != null) { if (say != "") OverGame(EnOf(why, last?.Shown ?? m.ShownEn), say, 8000); return; }

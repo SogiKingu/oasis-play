@@ -9,7 +9,7 @@
 //   (UDP), and the few web requests before them (TCP) on a small "sent again until it arrives" of ours.
 //   Several friends: the host has a tunnel to each (FriendWay.cs).
 //   A game both PCs run in step (RoomPlay.cs): Dolphin, one UDP port of its own and nothing else; Nintendo 64, one port the emulator talks to
-//   on each side, and one web port on the host's; PSP, the two ports of its room, and DS, the one of its relay, as they are lines that lose nothing.
+//   on each side, and one web port on the host's; PSP, the two ports of its room, and DS, the one of its relay, as they are lines that lose nothing; Xbox, no port at all: the packets of the consoles' network.
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -77,7 +77,7 @@ public sealed class FriendTunnel : IDisposable
     public int FromHereNo, FromThereNo;
     /// so many seconds without a word from the friend's PC and the way is lost
     public double Patience = 12;
-    static void Quiet(Socket s) { if (OperatingSystem.IsWindows()) try { s.IOControl(-1744830452, new byte[4], null); } catch { } }
+    internal static void Quiet(Socket s) { if (OperatingSystem.IsWindows()) try { s.IOControl(-1744830452, new byte[4], null); } catch { } }
 
     // ---------------- where this PC is
     /// asks for this PC's own addresses (up to 2.5 s). strict: the router gives every place another door, so a friend may not find it
@@ -261,10 +261,15 @@ public sealed class FriendTunnel : IDisposable
                 case 9 when len > 2: if (host) Across?.Invoke(m[1], m, len); else if (sides.TryGetValue(m[1], out var sd) && sd.To is { } st) try { sd.S.SendTo(m, 2, len - 2, SocketFlags.None, st); } catch (SocketException) { } break;
                 case 5 when len >= 10: Data(m, len); break;
                 case 6 when len == 9: Acked(BinaryPrimitives.ReadInt32LittleEndian(m.AsSpan(1)), BinaryPrimitives.ReadInt32LittleEndian(m.AsSpan(5))); break;
+                // [10][a packet of a console's network]
+                case 10 when len > 1: Frame?.Invoke(m, 1, len - 1); break;
                 case 8: { var w = Encoding.UTF8.GetString(m, 1, len - 1); Word?.Invoke(w); break; }
             }
         }
     }
+    /// Xbox (XboxPlay.cs): whole packets of the consoles' network, in no port: (bytes, from where, how many)
+    public Action<byte[], int, int>? Frame;
+    public void SendFrame(byte[] b, int at, int n) { var m = new byte[n + 1]; m[0] = 10; Buffer.BlockCopy(b, at, m, 1, n); Send(m, m.Length); }
     /// Nintendo 64 with three or four: the emulators all talk to each other, friends too. host: a packet of this friend's for the one in that place
     public Action<int, byte[], int>? Across;
     /// host: what the friend in place "from" said to this one (m: as it came, with its two first bytes)

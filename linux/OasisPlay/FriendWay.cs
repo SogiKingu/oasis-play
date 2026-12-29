@@ -114,7 +114,7 @@ public abstract class FriendWay : IDisposable
         var m = mates.FirstOrDefault(x => x.Who.Id == id); if (over || m == null || m.Out || m.Met) return; if (!m.Looked) { m.Waiting = body; return; }
         try
         {
-            var j = JsonNode.Parse(body)!; if ((string?)j["no"] is { } no) { Differs(m, j); Gone(m, no is "version" or "game" ? no : "program"); return; }
+            var j = JsonNode.Parse(body)!; if ((string?)j["no"] is { } no) { Differs(m, j); Gone(m, no is "version" or "game" or "update" ? no : "program"); return; }
             if (Differs(m, j) is { Length: > 0 } bad) { Log("not the same " + bad + " there"); No(m, bad); Gone(m, bad); return; }
             m.Here = Math.Clamp((int?)j["here"] ?? 1, 1, 3); m.Met = true; m.Step = "meet"; MateStep(); m.Way.Meet((string)j["key"]!, j["at"]!.AsArray().Select(a => (string)a!), id); if (host) Send(m);
         }

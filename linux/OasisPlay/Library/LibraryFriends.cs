@@ -205,7 +205,10 @@ public sealed partial class LibraryWindow
     async void TakeInvite(FriendInvite i)
     {
         if (i.Screen) { JoinScreen(i); return; }
-        if (Find(i) is not { } r) return; if (InRoom(r) is { Length: > 0 } way) { if (Lacks(r.g, way) is { } no) { HideFriends(); Notify(no, warn: true); return; } JoinScreen(i, r, way); return; }
+        if (Find(i) is not { } r) return; string way = InRoom(r);
+        // (his copy is not one that plays so, or can't be read: the way itself finds that out, and both are told)
+        if (way == "") try { var (e, c) = GameInfo.EmuOf(r.s, r.g); if (!FriendPlay.Can(e, c)) way = RoomPlay.Way(e, c, r.s.Name) ?? ""; } catch { }
+        if (way != "") { if (Lacks(r.g, way) is { } no) { HideFriends(); Notify(no, warn: true); return; } JoinScreen(i, r, way); return; }
         frBusy = true; BuildFriends(); var why = await Friends.Answer(i, true); frBusy = false;
         if (why != null) { HideFriends(); Notify(why == "net" ? Lang.Tr("ما قدرت أوصل للإنترنت. جرّب مرة ثانية.", "Couldn't reach the internet. Try again.") : Lang.Tr("الدعوة راحت. اطلب من صاحبك يدعوك مرة ثانية.", "The invite is gone. Ask your friend to invite you again."), warn: true); return; }
         int here = frHere; string take = here > 1 ? await AskPlaces(i, here) : ""; bool less = here > 1 && take == "";
