@@ -26,6 +26,8 @@ public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string
     /// the emulator a game played alone goes with here: whose memory card it is (the launchers say)
     public string Was { get; set; } = "duckstation";
     /// before the start: is it one of ours, and what it opens in
+    /// (the disc is part of what is kept the same: changed on the host's side it changes on the friend's within ten seconds, the other way round it is put back)
+    public const string NoDisc = "The one who invited you changes the disc, for both of you|اللي دعاك هو يبدّل القرص، ويتبدّل عندكم الاثنين";
     public static bool Takes(string emu, string core) => emu == "duckstation" || emu == "retroarch" && core == CoreFile;
     protected override Dictionary<string, string> Set => new[]
     {

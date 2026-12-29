@@ -30,7 +30,7 @@ public static class PsxTest
         var todo = new System.Collections.Concurrent.BlockingCollection<Action>(); var said = new HashSet<string>();
         FriendWay.ForTest(x => todo.Add(x), (_, _, body) => { var f = Path.Combine(dir, $"{me}-{++no}.json"); File.WriteAllText(f + ".new", body); File.Move(f + ".new", f, true); return Task.FromResult(true); });
         var w = Stopwatch.StartNew(); var p = new PsxPlay(host, rom); p.Add(new Who("1", you)); FriendRoom? room = null; string step = "";
-        while (w.Elapsed.TotalSeconds < secs && p.Step != "end")
+        while (w.Elapsed.TotalSeconds < secs && p.Step != "end" && !File.Exists(Path.Combine(dir, "closed")))
         {
             if (todo.TryTake(out var act, 50)) act();
             if (p.Step != step) Console.WriteLine($"{w.Elapsed.TotalSeconds:0.0} {me}: {step = p.Step}");
