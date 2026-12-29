@@ -502,7 +502,7 @@ public class GameSession
         {
             double up = (DateTime.Now - emu.Began).TotalSeconds; int code = emu.ExitCode;
             if (weClosed || Net is not (null or PspNetRoom) || !(up < 3 || up < 15 && code != 0 || up < 8 && spotStart)) { File.Delete(FailFile); return; }
-            File.WriteAllText(FailFile, emu.Name switch { "duckstation" => "DuckStation", "pcsx2" => "PCSX2", "rpcs3" => "RPCS3", "ppsspp" => "PPSSPP", "retroarch" => "RetroArch", "melonds" => "melonDS", "xemu" => "xemu", "vita3k" => "Vita3K", var n => char.ToUpperInvariant(n[0]) + n[1..] } + (spotStart ? "|spot" : "")); Ui.Log($"the emulator closed by itself after {up:0.0} s (code {code})");
+            File.WriteAllText(FailFile, WinGame.EmuTitle(emu.Name) + (spotStart ? "|spot" : "")); Ui.Log($"the emulator closed by itself after {up:0.0} s (code {code})");
         }
         catch (Exception x) { Ui.Log("last fail: " + x.Message); }
     }
