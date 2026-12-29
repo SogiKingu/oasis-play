@@ -453,6 +453,13 @@ public class Cemu : KeysEmulator
 public class NewConsole : KeysEmulator
 {
     public NewConsoles.Ready? Set; string res = "";
+    /// an Xbox game with a friend, each on their own PC (XboxPlay.cs)
+    public FriendRoom? Room;
+    public override string? NotHere(string id) => Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : base.NotHere(id);
+    public override void Do(string what) { if (NotHere(what) != null) { Ui.Log($"{Name}: {what}: not with a friend"); return; } base.Do(what); }
+    /// (with a friend never frozen: the game would lose the other consoles. It goes on under the menu)
+    public override bool Pause() => Room == null && base.Pause();
+    public override void Resume() { if (Room == null) base.Resume(); }
     string Exe => Paths.Emu(Name switch { "xemu" => "xemu.AppImage", "xenia" => "Xenia.AppImage", _ => "Vita3K.AppImage" });
     public NewConsole(string name)
     {
@@ -471,9 +478,11 @@ public class NewConsole : KeysEmulator
     public override void Start(int slot, bool resume = false)
     {
         if (Set == null || started) { NewConsoles.Done(Set, m => Ui.Log(m)); Ready((_, _) => { }); } started = true;
-        foreach (var (k, x) in Set!.Env) Env[k] = x; Launch(Exe, Set.Args.ToArray());
+        foreach (var (k, x) in Set!.Env) Env[k] = x;
+        if (Room is { } r && Set.WhyEn == "") { r.Prepare(Rom, "", res); var a = r.Args(Rom, ""); r.Going(); Launch(Exe, a.ToArray()); return; }
+        Launch(Exe, Set.Args.ToArray());
     }
-    public override void Finish() => NewConsoles.Done(Set, m => Ui.Log(m));
+    public override void Finish() { NewConsoles.Done(Set, m => Ui.Log(m)); Room?.Done(Rom); }
 }
 
 /// the Switch emulator: Lichii, the same as on Windows (its Linux AppImage from github.com/zortos293/Lichii)

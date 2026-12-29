@@ -46,7 +46,7 @@ public sealed partial class LibraryWindow
     int HereMost((LibSystem s, LibGame g)? own, bool screen, bool host)
     {
         int pads = Math.Min(3, PadsHere); if (pads < 2) return 1; if (screen && own == null) return pads; if (own is not { } x) return 1;
-        string w = screen || !InStep(x) ? "" : InRoom(x); if (w == "lichii") return pads; if (w != "" && !RoomPlay.Several(w) && !(host && OnScreen(x.s, x.g))) return 1;
+        string w = screen || !InStep(x) ? "" : InRoom(x); if (w is "lichii" or "xemu") return pads; if (w != "" && !RoomPlay.Several(w) && !(host && OnScreen(x.s, x.g))) return 1;
         return Math.Clamp((screen || !InStep(x) || w != "" ? CapOf(x.g) : StepCap(x)) - 1, 1, pads);
     }
     static string HereWord(int n) => n switch { 2 => Lang.Tr("على جهازي: أنا وواحد بجنبي", "On my PC: me and one more"), 3 => Lang.Tr("على جهازي: أنا واثنين بجنبي", "On my PC: me and two more"), _ => Lang.Tr("على جهازي: أنا لحالي", "On my PC: just me") };
