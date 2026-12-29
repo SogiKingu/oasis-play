@@ -57,6 +57,10 @@
     <!-- Dolphin's own NetPlay without its windows (DolphinPlay.cs): our Qt add-on, its source and how it is built beside it -->
     <EmbeddedResource Include="netplay\oasisnetplay.dll" LogicalName="netplay/oasisnetplay.dll" Condition="$(RuntimeIdentifier.StartsWith('win'))" />
     <EmbeddedResource Include="netplay\liboasisnetplay.so" LogicalName="netplay/liboasisnetplay.so" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
+    <!-- PlayStation 1 with a friend (PsxPlay.cs, PsxCore): Beetle PSX HW of RetroArch 1.22.2's own set of cores, unchanged, packed with Brotli -->
+    <EmbeddedResource Include="psxcore\openbios.bin.br" LogicalName="psxcore/openbios.bin" WithCulture="false" />
+    <EmbeddedResource Include="psxcore\mednafen_psx_hw_libretro.dll.br" LogicalName="psxcore/mednafen_psx_hw_libretro.dll" Condition="$(RuntimeIdentifier.StartsWith('win'))" WithCulture="false" />
+    <EmbeddedResource Include="psxcore\mednafen_psx_hw_libretro.so.br" LogicalName="psxcore/mednafen_psx_hw_libretro.so" Condition="!$(RuntimeIdentifier.StartsWith('win'))" WithCulture="false" />
     <EmbeddedResource Include="netplay\oasisroom.dll" LogicalName="netplay/oasisroom.dll" Condition="$(RuntimeIdentifier.StartsWith('win'))" />
     <EmbeddedResource Include="netplay\liboasisroom.so" LogicalName="netplay/liboasisroom.so" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <!-- player 1's button layout for each emulator: the Windows launcher's templates (one copy) -->

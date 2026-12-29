@@ -149,7 +149,7 @@ public class RetroArch : Emulator
             "desktop_menu_enable = \"false\"",   // (its Qt window for the desktop is built at every start of the Flathub one, never shown, and at times crashes it there: RetroArch 1.22.2 with Qt 6, seen 2026-12-27)
             NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n", Room?.Lines(Rom, Nick) ?? NetLines));   // + which pad each player is, + this player's saves
         var args = new List<string> { "run", "org.libretro.RetroArch" }; Room?.Going(); args.AddRange(Room?.Args(Rom, Nick) ?? NetArgs);
-        args.AddRange(new[] { "-L", Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
+        args.AddRange(new[] { "-L", Room is PsxRoom ? PsxCore.Put() : Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1") args.AddRange(new[] { "--verbose", "--log-file", Path.Combine(Home, "ra.log") });
         Launch("flatpak", args.ToArray());
     }

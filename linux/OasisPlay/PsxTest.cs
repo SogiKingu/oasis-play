@@ -50,11 +50,11 @@ public static class PsxTest
     {
         int bad = 0; void Ok(string w, bool ok, string more = "") { Console.WriteLine((ok ? "OK    " : "BAD   ") + w + (more != "" ? "  " + more : "")); if (!ok) bad++; }
         if (GameSetting.TestStore == null) { Console.WriteLine("OASIS_TEST_STORE first"); return 1; }
-        var d = Path.Combine(GameSetting.TestStore, "psx"); if (Directory.Exists(d)) Directory.Delete(d, true); Directory.CreateDirectory(d);
+        var d = Path.Combine(GameSetting.TestStore, $"psx-{Environment.ProcessId}"); Directory.CreateDirectory(d);   // (a name of its own: what a run a moment ago left behind for the same game counts for nothing)
 
         // ---- the card there and back
         byte[] Card(int saves, byte fill) { var b = new byte[0x20000]; b[0] = (byte)'M'; b[1] = (byte)'C'; for (int i = 1; i < 16; i++) { b[i * 128] = (byte)(i <= saves ? 0x51 : 0xA0); if (i <= saves) Array.Fill(b, fill, i * 0x2000, 0x2000); } return b; }
-        string own = Path.Combine(d, "memcards", "Test Game (USA)_1.mcd"), rom = Path.Combine(d, "Test Game.chd"), dir = Path.Combine(d, "saves"), srm = Path.Combine(dir, "Test Game.srm"), note = Path.Combine(RoomPlay.Folder, "psx-save.json"); Directory.CreateDirectory(Path.GetDirectoryName(own)!);
+        string own = Path.Combine(d, "memcards", "Test Game (USA)_1.mcd"), rom = Path.Combine(d, $"Test Game {Environment.ProcessId}.chd"), dir = Path.Combine(d, "saves"), srm = Path.Combine(dir, $"Test Game {Environment.ProcessId}.srm"), note = Path.Combine(RoomPlay.Folder, "psx-save.json"); Directory.CreateDirectory(Path.GetDirectoryName(own)!);
         var one = Card(1, 7); var two = Card(2, 9); File.WriteAllBytes(own, one);
         PsxSave.Give(rom, own, dir); Ok("the card goes in as it is", File.ReadAllBytes(srm).SequenceEqual(one));
         PsxSave.Back(); Ok("nothing saved: nothing changes", File.ReadAllBytes(own).SequenceEqual(one) && !File.Exists(note) && !OldSpot.Since(rom, DateTime.Now.AddMinutes(-1).ToString("s")));
@@ -87,6 +87,10 @@ public static class PsxTest
         // ---- the system file both have
         PsxBios.One Bi(string s, char g) => new(s, s, g); var mine = new List<PsxBios.One> { Bi("1", 'A'), Bi("2", 'E'), Bi("3", 'J') };
         Ok("the game's region first", PsxBios.Pick(mine, new[] { "3", "2", "1" }, "SLES-1") == "2" && PsxBios.Pick(mine, new[] { "3", "2", "1" }, "SLPS-1") == "3"); Ok("another region's when only that is on both", PsxBios.Pick(mine, new[] { "1", "9" }, "SLES-1") == "1"); Ok("none on both", PsxBios.Pick(mine, new[] { "9" }, "SLES-1") == "");
+        // ---- what is inside this program
+        try { var c = PsxCore.Put(); Ok("the core comes out whole", new FileInfo(c).Length > 14_000_000); File.WriteAllText(c, "x"); } catch (Exception e) { Ok("the core comes out", false, e.Message); }
+        string sy = Path.Combine(d, "sys"); Directory.CreateDirectory(sy); PsxBios.Free(sy); Ok("the free system file under every region's name", Directory.GetFiles(sy).Length == 3 && Directory.GetFiles(sy).All(f => new FileInfo(f).Length == 512 * 1024));
+        try { Directory.Delete(d, true); } catch { }
         Console.WriteLine(bad == 0 ? "all well" : $"{bad} bad"); return bad == 0 ? 0 : 1;
     }
 }

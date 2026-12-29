@@ -31,9 +31,9 @@ public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string
     public static bool Takes(string emu, string core) => emu == "duckstation" || emu == "retroarch" && core == CoreFile;
     protected override Dictionary<string, string> Set => new[]
     {
-        ("skip_bios", "disabled"), ("override_bios", "disabled"), ("region", "auto"), ("renderer_software_fb", "enabled"), ("cpu_dynarec", "disabled"), ("cpu_freq_scale", "100%"), ("gte_overclock", "disabled"),
-        ("gpu_overclock", "1x(native)"), ("cd_access_method", "sync"), ("cd_fastload", "2x(native)"), ("enable_8mb_ram", "disabled"), ("compatibility_settings", "enabled"), ("core_timing_fps", "auto_toggle"),
-        ("pal_video_timing_override", "disabled"), ("image_offset_cycles", "0"), ("spu_silent_voice", "enabled"), ("frame_duping", "disabled"), ("gpu_thread", "disabled"), ("widescreen_hack", "disabled"), ("pgxp_nclip", "disabled"), ("mdec_yuv", "disabled"),
+        ("skip_bios", "disabled"), ("override_bios", "disabled"), ("renderer_software_fb", "enabled"), ("cpu_dynarec", "disabled"), ("cpu_freq_scale", "100%"), ("gte_overclock", "disabled"),
+        ("gpu_overclock", "1x(native)"), ("cd_access_method", "sync"), ("cd_fastload", "2x(native)"), ("core_timing_fps", "auto_toggle"),
+        ("pal_video_timing_override", "disabled"), ("image_offset_cycles", "0"), ("frame_duping", "disabled"), ("widescreen_hack", "disabled"), ("pgxp_nclip", "disabled"), ("mdec_yuv", "disabled"),
         ("enable_multitap_port1", "disabled"), ("enable_multitap_port2", "disabled"), ("enable_memcard1", "disabled"), ("use_mednafen_memcard0_method", "libretro"), ("shared_memory_cards", "disabled"),
         ("memcard_left_index", "0"), ("memcard_right_index", "1"), ("analog_calibration", "disabled"), ("analog_toggle", "enabled-analog"),
     }.ToDictionary(x => "beetle_psx_hw_" + x.Item1, x => x.Item2);
@@ -45,7 +45,7 @@ public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string
         var l = new List<string>
         {
             FriendPlay.NotPublic[0], "netplay_nat_traversal = \"false\"", "netplay_password = \"\"", "netplay_spectate_password = \"\"", "netplay_start_as_spectator = \"false\"", "netplay_max_connections = \"1\"", "netplay_max_ping = \"0\"",
-            // (every 60 frames cost three frames a second; the core's page says its states can't be trusted between versions, ours are the same one)
+            // (every 60 frames cost three frames a second; the core's page says its states can't be trusted between versions, here it is one build: PsxCore)
             "netplay_check_frames = \"600\"", $"netplay_input_latency_frames_min = \"{Buffer}\"", "netplay_input_latency_frames_range = \"0\"", "core_info_savestate_bypass = \"true\"", "run_ahead_enabled = \"false\"", "preemptive_frames_enable = \"false\"",
             $"system_directory = \"{Slash(Path.Combine(Dir, "system"))}\"", "systemfiles_in_content_dir = \"false\"",
             $"savefile_directory = \"{Slash(Path.Combine(Dir, "saves"))}\"", $"savestate_directory = \"{Slash(states)}\"", "savefiles_in_content_dir = \"false\"", "savestates_in_content_dir = \"false\"",
@@ -74,7 +74,7 @@ public sealed class PsxPlay : RoomPlay
     protected override void Said(Mate m, string w) { if (w == "both") both = true; else if (w == "here") other = true; }
     protected override void Look()
     {
-        ver = PsxSpeed.Version; if (ver == "") { Log("the core is not here, or too old"); return; }
+        ver = PsxCore.Here ? PsxCore.Build : ""; if (ver == "") { Log("no RetroArch here"); return; }
         (serial, print) = PsxDisc.Of(rom); pad = PsxData.Sticks(serial) ? "a" : "d"; sys = PsxBios.Here(); weak = !PsxSpeed.Of(rom).Result;
         Log($"{(serial == "" ? "no number" : serial)}, {(pad == "a" ? "analog controller" : "no sticks")}, {sys.Count} system files, core {ver}");
     }
@@ -246,14 +246,17 @@ public static class PsxBios
     /// the file says so itself: "System ROM Version 2.2 12/04/95 A" (America, Europe, else Japan: its first ones have no letter)
     static char Region(string file) { var m = Regex.Matches(Encoding.ASCII.GetString(File.ReadAllBytes(file)), @"System ROM Version \d\.\d \d\d/\d\d/\d\d ([AEJ])"); return m.Count > 0 ? m[^1].Groups[1].Value[0] : 'J'; }
     static char Of(string serial) => serial.Length > 2 ? serial[2] switch { 'U' => 'A', 'E' => 'E', _ => 'J' } : 'A';
-    /// one both have, of the game's region first; both sides find the same one. "": none, the core's own is used
+    /// one both have, of the game's region first; both sides find the same one. "": none, the free one inside this program is used
     public static string Pick(List<One> mine, IEnumerable<string> theirs, string serial) { var t = theirs.ToHashSet(); return mine.Where(b => t.Contains(b.Sum)).OrderBy(b => b.Region == Of(serial) ? 0 : 1).ThenBy(b => b.Sum, StringComparer.Ordinal).FirstOrDefault()?.Sum ?? ""; }
     /// into the folder this start looks in, under the name of every region
     public static void Put(List<One> mine, string sum, string dir)
     {
-        if (Directory.Exists(dir)) Directory.Delete(dir, true); Directory.CreateDirectory(dir); if (sum == "") { Ui.Log("ps1 system file: none that both have, the core's own"); return; }
-        var b = mine.First(x => x.Sum == sum); foreach (var n in new[] { "scph5500.bin", "scph5501.bin", "scph5502.bin" }) File.Copy(b.File, Path.Combine(dir, n)); Ui.Log($"ps1 system file: {Path.GetFileName(b.File)} ({b.Region})");
+        if (Directory.Exists(dir)) Directory.Delete(dir, true); Directory.CreateDirectory(dir); if (sum == "") { Free(dir); Ui.Log("ps1 system file: none that both have, OpenBIOS"); return; }
+        var b = mine.First(x => x.Sum == sum); foreach (var n in Names) File.Copy(b.File, Path.Combine(dir, n)); Ui.Log($"ps1 system file: {Path.GetFileName(b.File)} ({b.Region})");
     }
+    static readonly string[] Names = { "scph5500.bin", "scph5501.bin", "scph5502.bin" };
+    /// OpenBIOS, the free one (MIT) that newer builds of the core have inside; ours is older and starts no game without a file
+    public static void Free(string dir) { foreach (var n in Names) PsxCore.Out("openbios.bin", Path.Combine(dir, n)); }
 }
 
 /// the host's memory card: DuckStation's file (.mcd) and RetroArch's (.srm) are the same 128 KB, only the place and the name differ
@@ -311,6 +314,38 @@ public static class PsxSave
     }
 }
 
+/// the one build of the core that is played with a friend, inside this program. RetroArch's own changes nearly every day (665 changes in December
+/// 2026 alone), each PC gets another one, and Windows' and Linux' are seldom of the same day; two builds are out of step at every check. This is
+/// the one of RetroArch 1.22.2's own set (buildbot.libretro.com/stable/1.22.2, RetroArch_cores.7z), the same for both systems, unchanged
+public static class PsxCore
+{
+    public const string Build = "0.9.44.1 d6383bf";
+    static readonly object gate = new(); static bool put;
+    static string Name => PsxRoom.CoreFile + (OperatingSystem.IsWindows() ? "_libretro.dll" : "_libretro.so");
+    static string Sum => OperatingSystem.IsWindows() ? "8F65DFEAFC0048A148486E6E6EDDA651CBB63D928134B276316B21CF555AF6CD" : "0C80E1FC48D47453FBEB2C806B616612D4250F714CDA862C5E396FCD9343AB95";
+    static string File_ => Path.Combine(RoomPlay.Folder, "psx-core", Name);
+    /// RetroArch itself is on this PC, and the core is in its place
+    public static bool Here { get { try { return (OperatingSystem.IsWindows() ? File.Exists(Path.Combine(Setup.EmuDirs.Ra, "retroarch.exe")) : Directory.Exists(Setup.EmuDirs.Ra)) && File.Exists(Put()); } catch (Exception e) { Ui.Log("ps1 core: " + e.Message); return false; } } }
+    /// out of this program (once; again if it was changed)
+    public static string Put()
+    {
+        lock (gate)
+        {
+            var f = File_; if (put && File.Exists(f)) return f; Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+            if (!File.Exists(f) || Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f))) != Sum)
+            {
+                Out(Name, f + ".new"); File.Move(f + ".new", f, true);
+            }
+            put = true; return f;
+        }
+    }
+    public static void Out(string name, string to)
+    {
+        using var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("psxcore/" + name) ?? throw new FileNotFoundException(name);
+        using var o = File.Create(to); using var z = new System.IO.Compression.BrotliStream(s, System.IO.Compression.CompressionMode.Decompress); z.CopyTo(o);
+    }
+}
+
 /// can this PC run a PlayStation game in step with another: the core runs the game itself for a moment in a process of its own (no window, no
 /// sound, drawn by the processor, which is also what the kept states need), and its time for a frame is looked at. Only a good answer is kept:
 /// a handheld can be slow now for its battery, and fast later
@@ -318,25 +353,10 @@ public static unsafe class PsxSpeed
 {
     /// ms for a frame, more than this is too slow (measured: 3 here; the game in step had 56 frames a second on a PC at 7, 52 at 11)
     public const double Most = 7;
-    static string Core => Path.Combine(Setup.EmuDirs.Ra, "cores", PsxRoom.CoreFile + "_libretro" + (OperatingSystem.IsWindows() ? ".dll" : ".so"));
+    static string Core => PsxCore.Put();
     static string At => Path.Combine(RoomPlay.Folder, "psx-speed.json");
-    static readonly object gate = new(); static Task<bool>? asked; static (string key, string ver)? read;
-    /// "0.9.44.1 4804564", as the core's file says it; "": it is not here, or not to be read
-    public static string Version
-    {
-        get
-        {
-            try
-            {
-                var f = new FileInfo(Core); if (!f.Exists) return ""; var k = $"{f.Length}|{f.LastWriteTimeUtc.Ticks}"; lock (gate) if (read is { } r && r.key == k) return r.ver;
-                var b = File.ReadAllBytes(Core); string v = ""; var name = Encoding.ASCII.GetBytes(PsxRoom.Folder + "\0");
-                for (int at = 0, i; v == "" && (i = b.AsSpan(at).IndexOf(name)) >= 0; at += i + 1) if (Regex.Match(Encoding.ASCII.GetString(b, at + i + name.Length, Math.Min(40, b.Length - at - i - name.Length)), @"^\0*(\d+(?:\.\d+)+ [0-9a-f]{7,})\0") is { Success: true } m) v = m.Groups[1].Value;
-                // (another build may have the two words apart: then the file itself tells it from any other)
-                if (v == "") v = "file " + Convert.ToHexString(SHA256.HashData(b))[..16]; lock (gate) read = (k, v); return v;
-            }
-            catch (Exception e) { Ui.Log("ps1 core: " + e.Message); return ""; }
-        }
-    }
+    static readonly object gate = new(); static Task<bool>? asked;
+    static string Version => PsxCore.Build;
     static string Key => $"{Environment.MachineName}|{Environment.ProcessorCount}|{Version}";
     /// known already (null: not looked at yet)
     public static bool? Known { get { lock (gate) return asked is { IsCompletedSuccessfully: true } t ? t.Result : null; } }
@@ -387,7 +407,7 @@ public static unsafe class PsxSpeed
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })] static short Input(uint port, uint dev, uint index, uint id) => port == 0 && (dev & 255) == 1 && frame % 60 < 6 && id == (frame / 60 % 2 == 0 ? 3u : 0u) ? (short)1 : (short)0;
     public static int Child(string[] a)
     {
-        var l = NativeLibrary.Load(a[1]); IntPtr F(string n) => NativeLibrary.GetExport(l, "retro_" + n); byte* S(string s) => (byte*)Marshal.StringToCoTaskMemUTF8(s); var dir = Directory.CreateTempSubdirectory("oasis-psx"); here = S(dir.FullName);
+        var l = NativeLibrary.Load(a[1]); IntPtr F(string n) => NativeLibrary.GetExport(l, "retro_" + n); byte* S(string s) => (byte*)Marshal.StringToCoTaskMemUTF8(s); var dir = Directory.CreateTempSubdirectory("oasis-psx"); here = S(dir.FullName); PsxBios.Free(dir.FullName);
         foreach (var (k, v) in new[] { ("renderer", "software"), ("internal_resolution", "1x(native)"), ("cpu_dynarec", "disabled"), ("cd_access_method", "sync"), ("skip_bios", "disabled"), ("override_bios", "disabled") }) opts["beetle_psx_hw_" + k] = (IntPtr)S(v);
         ((delegate* unmanaged[Cdecl]<void*, void>)F("set_environment"))((delegate* unmanaged[Cdecl]<uint, void*, byte>)&Env); ((delegate* unmanaged[Cdecl]<void*, void>)F("set_video_refresh"))((delegate* unmanaged[Cdecl]<void*, uint, uint, nuint, void>)&Video);
         ((delegate* unmanaged[Cdecl]<void*, void>)F("set_audio_sample"))((delegate* unmanaged[Cdecl]<short, short, void>)&Sound1); ((delegate* unmanaged[Cdecl]<void*, void>)F("set_audio_sample_batch"))((delegate* unmanaged[Cdecl]<short*, nuint, nuint>)&Sound);
