@@ -8,8 +8,8 @@ using System.Runtime.InteropServices;
 // Left out, because they do not get smaller in a form their emulator reads: Switch, PS3 and PS Vita (locked files), cartridges and arcade
 // (small, or packed already), NKit discs (already cut).
 // One game at a time: packed into a hidden folder beside it, read back and compared with the game's own file from start to end, everything
-// that remembers the game by its file name moved to the new name, and only then the old file goes. Whatever goes wrong before that leaves
-// the game as it was.
+// that remembers the game by its file name moved to the new name, and only then the old file goes. No tool is ever given a game's own file
+// to change or rename: wherever it is cut (Stop, a crash, the power), the game is there under its name, and the next look brings the rest to its end.
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -97,9 +97,9 @@ public static class Shrink
         }
         var t = new[] { Task.Run(() => Read(p.StandardOutput)), Task.Run(() => Read(p.StandardError)) };
         using (stop.Register(() => { try { p.Kill(true); } catch { } })) {
-            // (a tool that does nothing at all for a minute waits on a window nobody asked for: ended, and the game stays as it was)
+            // (a tool that does nothing at all for a minute waits on a window nobody asked for, or hangs: ended, and the game stays as it was; flatpak shows only its own time, not Dolphin's)
             var cpu = TimeSpan.Zero; int idle = 0;
-            while (!p.WaitForExit(5000)) if (W) try { p.Refresh(); var c = p.TotalProcessorTime; idle = c - cpu < TimeSpan.FromMilliseconds(20) ? idle + 1 : 0; cpu = c; if (idle >= 12) { p.Kill(true); throw new TimeoutException(Path.GetFileName(i.FileName) + " does nothing"); } } catch (InvalidOperationException) { }
+            while (!p.WaitForExit(5000)) if (i.FileName != "flatpak") try { p.Refresh(); var c = p.TotalProcessorTime; idle = c - cpu < TimeSpan.FromMilliseconds(20) ? idle + 1 : 0; cpu = c; if (idle >= 12) { p.Kill(true); throw new TimeoutException(Path.GetFileName(i.FileName) + " does nothing"); } } catch (InvalidOperationException) { }
             p.WaitForExit(); Task.WaitAll(t);
         }
         now = null; stop.ThrowIfCancellationRequested(); return (p.ExitCode, said.ToString().Trim());
@@ -119,14 +119,14 @@ public static class Shrink
     /// every game here that has a smaller form, its size now and about how much after; rest: how many have none (or are packed already)
     public static (List<Item> items, int rest) Find(CancellationToken stop = default)
     {
-        var l = new List<Item>(); int rest = 0;
+        Leftovers(); var l = new List<Item>(); int rest = 0;
         foreach (var s in GameList.Systems())
         {
-            if (!Directory.Exists(s.Dir)) continue; if (!Running) Clean(s.Dir);
+            if (!Directory.Exists(s.Dir)) continue;
             var files = GameList.Files(s); var parts = GameList.DiscParts(files); if (s.Name is "gc" or "wii" && !HasDolphin) continue;
             foreach (var f in files)
             {
-                stop.ThrowIfCancellationRequested(); if (parts.Contains(f) || f.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase)) continue;
+                stop.ThrowIfCancellationRequested(); if (parts.Contains(f) || f.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase) || new FileInfo(f).LinkTarget != null) continue;   // (a link: the game is somewhere else)
                 Item? it = null; try { it = Of(s, f, files); if (it != null) { it.Size = it.Sources.Sum(Length); it.Est = Estimate(it, stop); } } catch (OperationCanceledException) { throw; } catch (Exception e) { Ui.Log($"smaller: {f}: {e.Message}"); }
                 // (worth it: 3 % or more, and 10 MB)
                 if (it == null || it.Est >= 0 && (it.Est > it.Size * 0.97 || it.Size - it.Est < 10 << 20)) { if (it != null) Ui.Log($"smaller: {it.Name} ({it.Sys}): no gain, {it.Size >> 20} -> {it.Est >> 20} MB"); rest++; continue; }
@@ -135,8 +135,27 @@ public static class Shrink
         }
         return (l, rest);
     }
-    /// the program was closed in the middle of a game: its half-made copy goes
-    public static void Leftovers() { try { if (!Running) foreach (var s in GameList.Systems()) if (!Running) Clean(s.Dir); } catch (Exception e) { Ui.Log("smaller: leftovers: " + e.Message); } }
+    /// the program (or the PC) ended in the middle of a game: its half-made copy goes, and what was already decided is brought to its end
+    public static void Leftovers()
+    {
+        try
+        {
+            if (Running) return; bool back = false; using (var mine = Take()) { if (mine == null) return; foreach (var s in GameList.Systems()) if (Directory.Exists(s.Dir)) { Clean(s.Dir); if (s.Name == "xbox") back |= Back(s.Dir); } }
+            if (back) { if (W) GameList.WinBuild(); else GameList.Build(Ui.Log); Repair.ListsChanged?.Invoke(); }
+        }
+        catch (Exception e) { Ui.Log("smaller: leftovers: " + e.Message); }
+    }
+    /// extract-xiso puts the disc it was given aside as <name>.iso.old. It is never given the game's own file now, but one found so, with no .iso beside it, gets its
+    /// name back. (Both there: nothing says whose the .old is, so it stays)
+    static bool Back(string dir)
+    {
+        bool any = false;
+        foreach (var f in Directory.EnumerateFiles(dir, "*.iso.old", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive }).ToList())
+            try { if (!System.IO.File.Exists(f[..^4]) && XDisc.Files(f) is { Count: > 0 }) { System.IO.File.Move(f, f[..^4]); any = true; Ui.Log("smaller: its name back: " + f[..^4]); } } catch (Exception e) { Ui.Log($"smaller: {f}: {e.Message}"); }
+        return any;
+    }
+    // one program at a time works in the games' folders (Settings can be a program of its own beside the games): the lock goes with the program, also after a crash
+    static FileStream? Take() { try { return new FileStream(Path.Combine(Tools, "smaller.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); } catch (IOException) { return null; } }
     static long Length(string p) => Directory.Exists(p) ? new DirectoryInfo(p).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : new FileInfo(p).Length;
     static Item? Of(GameList.Sys s, string f, List<string> files)
     {
@@ -273,8 +292,10 @@ public static class Shrink
     }
 
     // ================= packing
-    /// a game is on (the games window sets it): the next one waits until it is closed
+    /// a game is on (the games window sets it; Settings alone: an emulator is open): the next one waits until it is closed
     public static Func<bool>? Playing;
+    /// the games window's own list follows a game's new name (old file, new file), in one step with its starts: false while a game starts or runs, asked again then
+    public static Func<string, string, bool>? Renamed;
     public static volatile bool Running; public static List<Item> Jobs = new(); public static int At; public static double Part; public static string Step = ""; public static DateTime Since; public static long DoneBytes; public static Action? Changed;
     static CancellationTokenSource? cancel; public static void Stop() => cancel?.Cancel();
     public static void Start(List<Item> items)
@@ -285,6 +306,10 @@ public static class Shrink
     }
     static void Run(CancellationToken stop)
     {
+        // (the look for leftovers, or one just started: a moment)
+        FileStream? mine = null; for (int k = 0; k < 20 && !stop.IsCancellationRequested && (mine = Take()) == null; k++) Thread.Sleep(250);
+        if (mine == null && !stop.IsCancellationRequested) { foreach (var j in Jobs) (j.State, j.Error) = ("failed", Tr("التصغير شغّال في نافذة ثانية من البرنامج", "Another window of Oasis Play is making games smaller")); At = Jobs.Count; return; }
+        using var _ = mine;
         for (; At < Jobs.Count; At++)
         {
             var it = Jobs[At]; Part = 0;
@@ -301,17 +326,75 @@ public static class Shrink
     }
     static void Wait(CancellationToken stop)
     {
+        while (SaveJob.Holds != null) { stop.ThrowIfCancellationRequested(); Thread.Sleep(300); }   // (the settings are being written: the same files)
         if (Playing?.Invoke() != true) return; Step = Tr("ننتظر تخلص لعبتك", "Waiting until your game is closed"); Changed?.Invoke(); while (Playing?.Invoke() == true) { stop.ThrowIfCancellationRequested(); Thread.Sleep(1000); }
     }
-    static void Clean(string dir) { try { var t = Path.Combine(dir, Temp); if (Directory.Exists(t)) Directory.Delete(t, true); } catch (Exception e) { Ui.Log("smaller: clean: " + e.Message); } }
+    static void Clean(string dir)
+    {
+        try
+        {
+            var t = Path.Combine(dir, Temp); if (!Directory.Exists(t)) return; var owed = Directory.GetFiles(t, "*" + Note).Where(n => !LetGo(dir, t, n)).ToHashSet();
+            if (owed.Count == 0) { Directory.Delete(t, true); return; }
+            foreach (var d in Directory.GetDirectories(t)) Directory.Delete(d, true); foreach (var f in Directory.GetFiles(t)) if (!owed.Contains(f)) System.IO.File.Delete(f);
+        }
+        catch (Exception e) { Ui.Log("smaller: clean: " + e.Message); }
+    }
+
+    // ================= the last step, written down before it is done: cut in the middle, Clean brings it to its end at the next look
+    // <name>.after: { "new": the packed game, "made": its file in the working folder (only when it takes the old one's name), "old": [[file, size, time]], "dirs": [] }, by the system's folder
+    const string Note = ".after";
+    static void Owe(Item it, string tmp, string? made, List<string> old, List<string> dirs)
+    {
+        string Rel(string f) => Path.GetRelativePath(it.Dir, f).Replace('\\', '/');
+        var j = new JsonObject { ["new"] = Rel(it.To), ["made"] = made == null ? null : Path.GetFileName(made), ["old"] = new JsonArray(old.Select(f => { var i = new FileInfo(f); return (JsonNode)new JsonArray(Rel(f), i.Length, i.LastWriteTimeUtc.Ticks); }).ToArray()), ["dirs"] = new JsonArray(dirs.Select(d => (JsonNode)Rel(d)).ToArray()) };
+        var n = Path.Combine(tmp, Guid.NewGuid().ToString("N")); using (var f = System.IO.File.Create(n)) { f.Write(Encoding.UTF8.GetBytes(j.ToJsonString())); f.Flush(true); } System.IO.File.Move(n, n + Note); Settle(tmp);
+    }
+    /// true: nothing of it is left. An old file goes only while the new one is there, and only if it is still the same file (size and time)
+    static bool LetGo(string dir, string tmp, string note)
+    {
+        JsonNode j; try { j = JsonNode.Parse(System.IO.File.ReadAllText(note))!; } catch (JsonException) { return true; }
+        string At(JsonNode? n) => Path.Combine(dir, ((string)n!).Replace('/', Path.DirectorySeparatorChar)); var to = At(j["new"]); bool all = true;
+        if (!System.IO.File.Exists(to)) { if ((string?)j["made"] is { } m && System.IO.File.Exists(m = Path.Combine(tmp, m))) System.IO.File.Move(m, to); return true; }
+        foreach (var o in j["old"]!.AsArray()) try { var f = new FileInfo(At(o![0])); if (f.Exists && f.Length == (long)o[1]! && f.LastWriteTimeUtc.Ticks == (long)o[2]!) { f.Delete(); Cut("half"); } } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { all = false; Ui.Log("smaller: stays for now: " + e.Message); }
+        // (folders only when nothing is in them any more)
+        bool Empty(string d) { bool e = true; foreach (var x in Directory.GetDirectories(d)) e &= Empty(x); if (!e || Directory.EnumerateFileSystemEntries(d).Any()) return false; try { Directory.Delete(d); return true; } catch { return false; } }
+        foreach (var d in j["dirs"]!.AsArray()) if (Directory.Exists(At(d))) Empty(At(d));
+        if (all) System.IO.File.Delete(note); return all;
+    }
+    /// every byte of a file (Linux: a folder's names too) is on the disk, not only on its way there
+    static void Settle(string p)
+    {
+        if (System.IO.File.Exists(p)) { using var f = new FileStream(p, FileMode.Open, FileAccess.ReadWrite); f.Flush(true); return; }
+        if (!W && open(p, 0) is >= 0 and var fd) { fsync(fd); close(fd); }
+    }
+    [DllImport("libc")] static extern int open(string path, int flags);
+    [DllImport("libc")] static extern int fsync(int fd);
+    [DllImport("libc")] static extern int close(int fd);
+    /// a second name for a file, in the working folder; false: this disk knows no second names (exFAT)
+    static bool Link(string file, string name) { try { return W ? CreateHardLinkW(name, file, IntPtr.Zero) : link(file, name) == 0; } catch { return false; } }
+    [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern bool CreateHardLinkW(string name, string file, IntPtr a);
+    [DllImport("libc")] static extern int link(string file, string name);
+    /// the files that go at the end, each one free to go: asked before the work starts and again right before the end
+    static List<string> Old(Item it)
+    {
+        var l = it.Sources.SelectMany(s => Directory.Exists(s) ? Directory.EnumerateFiles(s, "*", SearchOption.AllDirectories) : System.IO.File.Exists(s) ? new[] { s } : Array.Empty<string>()).ToList(); if (it.How == How.Wua) l.Add(it.File);
+        try { foreach (var f in l) using (new FileStream(f, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { it.Error = Tr("ملف اللعبة مفتوح في برنامج ثاني أو مقفل ضد التغيير", "The game's file is open in another program, or read-only"); throw; }
+        return l;
+    }
+    static void Room(long need, string dir, Item it)
+    {
+        long free = new DriveInfo(W ? Path.GetPathRoot(Path.GetFullPath(dir))! : dir).AvailableFreeSpace; if (free >= need) return;
+        it.Error = Tr($"تحتاج {Big(need - free)} فاضية زيادة على القرص", $"Needs {Big(need - free)} more free space on the disk"); throw new IOException("no room");
+    }
     static void Say(string step, double part) { bool n = step != Step || Math.Abs(part - Part) >= 0.004; Step = step; Part = part; if (n) Changed?.Invoke(); }
 
     internal static void One(Item it, CancellationToken stop)
     {
         var tmp = Path.Combine(it.Dir, Temp); Clean(it.Dir); var td = Directory.CreateDirectory(tmp); if (W) td.Attributes |= FileAttributes.Hidden;
         // (the new file beside the old one; a .cdi is taken apart first)
-        long need = (it.Est < 0 ? it.Size : it.Est) + (it.Cdi != null ? it.Size : 0) + (100 << 20); long free = new DriveInfo(W ? Path.GetPathRoot(Path.GetFullPath(it.Dir))! : it.Dir).AvailableFreeSpace;
-        if (free < need) { it.Error = Tr($"تحتاج {Big(need - free)} فاضية زيادة على القرص", $"Needs {Big(need - free)} more free space on the disk"); throw new IOException("no room"); }
+        if (!it.Sources.All(x => System.IO.File.Exists(x) || Directory.Exists(x)) || it.Sources.Sum(Length) != it.Size) { it.State = "same"; return; }   // (not the files that were looked at: made smaller elsewhere, or changed, meanwhile)
+        Old(it); Room((it.Est < 0 ? it.Size : it.Est) + (it.Cdi != null ? it.Size : 0) + (100 << 20), it.Dir, it);
         bool same = Path.GetFullPath(it.To) == Path.GetFullPath(it.File), there = !same && System.IO.File.Exists(it.To); var made = there ? it.To : Path.Combine(tmp, "new" + Path.GetExtension(it.To));
         var pack = Tr("نصغّرها", "Making it smaller"); var check = Tr("نقارنها بالأصل", "Comparing it with the original");
         if (!there) Pack(it, tmp, made, p => Say(pack, p * 0.75), stop);   // (there: a copy made before, when something stopped it at the end)
@@ -322,14 +405,15 @@ public static class Shrink
         catch (Exception e) when (there && e is not OperationCanceledException) { it.Error = Tr($"جنبها ملف ثاني بنفس الاسم وهو غيرها: {Path.GetFileName(made)}", $"Another file with the same name is beside it, and it is not this game: {Path.GetFileName(made)}"); throw; }
         stop.ThrowIfCancellationRequested(); Wait(stop);
         // from here to the end: quick, and nothing is lost wherever it is cut
-        if (same) { var old = it.File + ".old"; System.IO.File.Move(it.File, old); try { System.IO.File.Move(made, it.To); } catch { System.IO.File.Move(old, it.File); throw; } System.IO.File.Delete(old); it.State = "done"; return; }
-        if (!there) { System.IO.File.SetLastWriteTimeUtc(made, System.IO.File.GetLastWriteTimeUtc(it.Sources[0])); System.IO.File.Move(made, it.To); }
-        try { foreach (var s in it.Sources) if (System.IO.File.Exists(s)) using (new FileStream(s, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (!there) System.IO.File.Delete(it.To); it.Error = Tr("ملف اللعبة مفتوح في برنامج ثاني أو مقفل ضد التغيير", "The game's file is open in another program, or read-only"); throw; }
-        Moved(it);
-        foreach (var s in it.Sources) if (Directory.Exists(s)) Directory.Delete(s, true); else System.IO.File.Delete(s);
-        if (it.How == How.Wua) { var d = Path.GetDirectoryName(it.Sources[0])!; if (!Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d); System.IO.File.Delete(it.File); }
-        it.State = "done";
+        var old = Old(it); if (!there) { System.IO.File.SetLastWriteTimeUtc(made, System.IO.File.GetLastWriteTimeUtc(it.Sources[0])); Settle(made); }
+        // (the same name: it takes the old one's place in one move. The note is for a disk that lets go of the old one first)
+        if (same) { Owe(it, tmp, made, new(), new()); Cut("owed"); System.IO.File.Move(made, it.To, true); Cut("put"); Settle(Path.GetDirectoryName(it.To)!); it.State = "done"; return; }
+        if (!there) System.IO.File.Move(made, it.To); Cut("put");
+        try { Settle(Path.GetDirectoryName(it.To)!); while (Renamed?.Invoke(it.File, it.To) == false) { Thread.Sleep(200); Wait(stop); } }
+        catch { if (!there) System.IO.File.Delete(it.To); throw; }
+        Moved(it); Cut("named");
+        Owe(it, tmp, null, old, it.How == How.Wua ? it.Sources.Append(Path.GetDirectoryName(it.Sources[0])!).ToList() : new()); Cut("owed");
+        it.State = "done"; if (!Directory.GetFiles(tmp, "*" + Note).Select(n => LetGo(it.Dir, tmp, n)).ToList().All(x => x)) it.Error = Tr("صغرت، وباقي ملفات قديمة ما انحذفت لأنها مفتوحة. نحذفها أول ما تفتح البرنامج مرة ثانية", "It is smaller; some old files are still open and could not be deleted. They go the next time Oasis Play opens");
     }
 
     static void Pack(Item it, string tmp, string to, Action<double> on, CancellationToken stop)
@@ -366,10 +450,17 @@ public static class Shrink
             }
             case How.Xiso:
             {
-                // (-m: the game's program is not touched; -r writes the new one in the folder given)
-                var o = Path.Combine(tmp, "x"); Directory.CreateDirectory(o); long about = it.Est; using var t = new Timer(_ => { try { on(Math.Min(0.97, Directory.EnumerateFiles(o).Sum(Length) / (double)about)); } catch { } }, null, 500, 500);
-                var r = Proc(Tool.Xiso, new[] { "-q", "-m", "-d", o, "-r", it.File }, null, stop); if (!System.IO.File.Exists(it.File)) { var old = it.File + ".old"; if (System.IO.File.Exists(old)) System.IO.File.Move(old, it.File); }
-                if (Directory.EnumerateFiles(o).FirstOrDefault() is { } n) System.IO.File.Move(n, to); Must(r); break;
+                // (-m: the game's program is not touched; -r writes the new one in the folder given, and puts the one it reads aside under another name, whatever
+                // happens after: so it gets a second name of the game's file in here, never the game's own. A plain name: it does not know every letter)
+                var src = Path.GetFullPath(Path.Combine(tmp, "game.iso")); double from = 0;   // (whole paths: on Windows it does not take E:/x)
+                if (!Link(it.File, src))
+                {
+                    Room(it.Size + it.Est + (100 << 20), it.Dir, it); from = 0.4; using var f = System.IO.File.OpenRead(it.File); using var w = System.IO.File.Create(src); var b = new byte[4 << 20]; int n;
+                    while ((n = f.Read(b)) > 0) { stop.ThrowIfCancellationRequested(); w.Write(b, 0, n); on(from * f.Position / it.Size); }
+                }
+                var o = Path.GetFullPath(Path.Combine(tmp, "x")); Directory.CreateDirectory(o); long about = it.Est; using var t = new Timer(_ => { try { on(from + (1 - from) * Math.Min(0.97, Directory.EnumerateFiles(o).Sum(Length) / (double)about)); } catch { } }, null, 500, 500);
+                var r = Proc(Tool.Xiso, new[] { "-q", "-m", "-d", o, "-r", src }, null, stop);
+                if (Directory.EnumerateFiles(o).FirstOrDefault() is { } made) System.IO.File.Move(made, to); Must(r); break;
             }
             case How.Wua or How.Zar: { var l = it.How == How.Wua ? WiiUFiles(it) : XDisc.Files(it.File)!; double all = Math.Max(1, l.Sum(f => f.Size)); ZArchive.Write(to, l, n => on(n / all), stop); break; }
             case How.Z3ds: Z3ds.Write(it.File, to, it.Kind3ds, n => on(n / (double)it.Size), stop); break;
@@ -426,7 +517,7 @@ public static class Shrink
         }
     }
 
-    // ================= what remembers the game by its file: favourites, play time, its settings, the players' lists, its discs' list
+    // ================= what remembers the game by its file: favourites, play time, its settings, where it was left, the players' lists, its discs' list
     static void Moved(Item it)
     {
         string Rel(string f) => Path.GetRelativePath(it.Dir, f).Replace('\\', '/');
@@ -459,7 +550,9 @@ public static class Shrink
         void Write(string f, string text) { var t = f + ".new"; System.IO.File.WriteAllText(t, text); System.IO.File.Move(t, f, true); }
         lock (GameList.Gate)
         {
-            foreach (var f in Directory.EnumerateFiles(Tools, "*.json").Concat(new[] { "metadata-auto.json", "metadata.json" }.Select(n => Path.Combine(Tools, "GameLauncher", n))).Where(f => System.IO.File.Exists(f) && new FileInfo(f).Length < 64 << 20))
+            // (beside Tools: where each game was left, and on Linux every game's own settings, both in this user's folder there)
+            static IEnumerable<string> In(string d) => Directory.Exists(d) ? Directory.EnumerateFiles(d, "*.json") : Array.Empty<string>();
+            foreach (var f in In(Tools).Concat(new[] { "metadata-auto.json", "metadata.json" }.Select(n => Path.Combine(Tools, "GameLauncher", n))).Concat(In(W ? Path.Combine(Tools, "GameLauncher", "runtime") : Paths.Config)).Where(f => System.IO.File.Exists(f) && new FileInfo(f).Length < 64 << 20))
                 try { var was = Encoding.UTF8.GetString(System.IO.File.ReadAllBytes(f)); var j = JsonNode.Parse(was.TrimStart('\uFEFF')); if (Walk(j)) Json(f, was, j!); }
                 catch (JsonException) { } catch (Exception e) { Ui.Log($"smaller: {f}: {e.Message}"); }
             // the lists: the game's own (favourite, times played), and the players' together list, which has whole paths
@@ -470,18 +563,21 @@ public static class Shrink
         {
             var l = System.IO.File.ReadAllLines(m); bool any = false;
             for (int i = 0; i < l.Length; i++) try { var p = l[i].Trim().Replace('\\', '/'); if (p != "" && Path.GetFullPath(Path.Combine(Path.GetDirectoryName(m)!, p)).Equals(Path.GetFullPath(it.File), W ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) { l[i] = p[..^Path.GetExtension(p).Length] + Path.GetExtension(it.To); any = true; } } catch { }
-            if (any) System.IO.File.WriteAllText(m, string.Join("\n", l) + "\n");
+            if (any) Write(m, string.Join("\n", l) + "\n");
         }
     }
 
     public static string Big(long n) => n >= 1L << 30 ? Tr($"{n / (double)(1L << 30):0.0} جيجا", $"{n / (double)(1L << 30):0.0} GB") : Tr($"{Math.Max(1, n >> 20)} ميجا", $"{Math.Max(1, n >> 20)} MB");
 
-    /// test: oasis-play shrink --root <folder> [list | go] [words in the name]
+    /// a test (OASIS_SHRINK_CUT=<place>): this program ends there at once, as in a crash
+    static void Cut(string at) { if (Environment.GetEnvironmentVariable("OASIS_SHRINK_CUT") == at) { Process.GetCurrentProcess().Kill(); Thread.Sleep(-1); } }
+
+    /// test: oasis-play shrink --root <folder> [list | go] [stop=<seconds>] [words in the name]
     public static int Cli(string[] a)
     {
         var sw = Stopwatch.StartNew(); var (l, rest) = Find(); Console.WriteLine($"{l.Count} games, {rest} not, {sw.Elapsed.TotalSeconds:0.0} s, tool: {Tool.Ready}");
         foreach (var i in l) Console.WriteLine($"  {i.Sys,-10} {i.How,-5} {i.Size >> 20,6} MB -> {(i.Est < 0 ? "?" : (i.Est >> 20).ToString()),6} MB  {Path.GetRelativePath(i.Dir, i.File)}");
-        if (!a.Contains("go")) return 0; var w = a.SkipWhile(x => x != "go").Skip(1).ToList(); Start(l.Where(i => (Tool.Ready || !i.NeedsTool) && (w.Count == 0 || w.Any(x => i.File.Contains(x, StringComparison.OrdinalIgnoreCase)))).ToList());
+        if (!a.Contains("go")) return 0; var w = a.SkipWhile(x => x != "go").Skip(1).ToList(); if (w.FirstOrDefault(x => x.StartsWith("stop=")) is { } st) { w.Remove(st); double sec = double.Parse(st[5..], System.Globalization.CultureInfo.InvariantCulture); _ = Task.Run(async () => { while (!Running || Step == "") await Task.Delay(10); await Task.Delay((int)(sec * 1000)); Stop(); }); } Start(l.Where(i => (Tool.Ready || !i.NeedsTool) && (w.Count == 0 || w.Any(x => i.File.Contains(x, StringComparison.OrdinalIgnoreCase)))).ToList());
         while (Running) Thread.Sleep(100); foreach (var i in Jobs) Console.WriteLine($"{i.State,-8} {i.Size >> 20,6} -> {i.After >> 20,6} MB (said {i.Est >> 20})  {i.Name} {i.Error}"); return Jobs.All(j => j.State is "done" or "same") ? 0 : 1;
     }
 }

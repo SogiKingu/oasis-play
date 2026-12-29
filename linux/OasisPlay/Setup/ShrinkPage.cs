@@ -102,9 +102,10 @@ public partial class SettingsView
         {
             if (Shrink.Running) { if (!was) { was = true; All(); Focus(); } else Now(); return; } if (!was) return; was = false; var j = Shrink.Jobs; long won = j.Where(i => i.State == "done").Sum(i => i.Size - i.After); int ok = j.Count(i => i.State == "done"), bad = j.Count(i => i.State == "failed");
             said = ok == 0 ? (bad == 0 ? Tr("توقّف، وما تغيّر شي", "Stopped; nothing changed") : Tr("ما ضبط، وألعابك باقية مثل ما كانت", "It did not work; your games stay as they were")) : Tr($"خلص: وفّرت {Shrink.Big(won)} من {Games(ok)}", $"Done: {Shrink.Big(won)} freed from {Games(ok)}");
-            foreach (var g in j.Where(i => i.State == "failed").GroupBy(i => i.Error).Take(3)) said += $"\n{(g.Count() == 1 ? g.First().Name : Games(g.Count()))}: {g.Key}"; if (ok > 0 && bad > 0) said += "\n" + Tr("اللي ما ضبط باقي مثل ما كان", "What did not work stays as it was"); if (j.Count(i => i.State == "same") is > 0 and var sm) said += "\n" + Tr($"{Games(sm)} ما صغرت، فخليناها مثل ما هي", $"{Games(sm)} did not get smaller and stay as they are");
+            foreach (var g in j.Where(i => i.State == "failed").GroupBy(i => i.Error).Take(3)) said += $"\n{(g.Count() == 1 ? g.First().Name : Games(g.Count()))}: {g.Key}"; foreach (var i in j.Where(i => i.State == "done" && i.Error != "").Take(3)) said += $"\n{i.Name}: {i.Error}"; if (ok > 0 && bad > 0) said += "\n" + Tr("اللي ما ضبط باقي مثل ما كان", "What did not work stays as it was"); if (j.Count(i => i.State == "same") is > 0 and var sm) said += "\n" + Tr($"{Games(sm)} ما صغرت، فخليناها مثل ما هي", $"{Games(sm)} did not get smaller and stay as they are");
             _ = Look();
         });
+        if (!InGames) Shrink.Playing = GameFilesWindow.EmulatorOpen;   // (a program of its own: it cannot ask the games window)
         p.AttachedToVisualTree += (_, _) => { Shrink.Changed = Heard; was = Shrink.Running; if (!looked && !Shrink.Running) _ = Look(); else All(); };
         Top(); return p;
     }

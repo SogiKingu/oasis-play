@@ -21,6 +21,9 @@ public sealed class GameInfo
     static string Opt(string cmd, string name) => Regex.Match(cmd, @"(?i)(?:^|\s)--?" + name + @"\s+(?:""([^""]*)""|(\S+))") is { Success: true } m ? m.Groups[1].Value + m.Groups[2].Value : "";
 
     /// the quick part: emulator, file and picture settings. null: not a game (a title row of the multiplayer list, the speed test's made-up ones)
+    static string KeyOf(string rom) { bool win = OperatingSystem.IsWindows(); var k = Path.GetRelativePath(win ? Paths.Root : Paths.Home, rom); return win && (k == ".." || k.StartsWith("..\\")) ? rom : k; }
+    /// the game was packed smaller under another name (Setup/Shrink.cs)
+    public void Renamed(string now) { Rom = now; Key = KeyOf(now); }
     public static GameInfo? For(LibSystem s, LibGame g)
     {
         try
@@ -40,7 +43,7 @@ public sealed class GameInfo
             // a .game file points at the real game (a PS3 or Wii U game that is a folder): Windows knows the game by that one, Linux by the .game file
             if (win && i.Rom.EndsWith(".game", StringComparison.OrdinalIgnoreCase) && File.Exists(i.Rom)) i.Rom = Full((File.ReadLines(i.Rom).FirstOrDefault() ?? "").Trim());
             // as Launch.ps1 writes it ($gsKey): the part after Oasis Play's folder, a game outside of it by its whole path. Linux: Launcher.cs GameKey
-            i.Key = Path.GetRelativePath(win ? Paths.Root : Paths.Home, i.Rom); if (win && (i.Key == ".." || i.Key.StartsWith("..\\"))) i.Key = i.Rom;
+            i.Key = KeyOf(i.Rom);
             if (i.Emu == "lichii") i.TitleId = Regex.Match(Path.GetFileName(i.Rom), @"\[([0-9A-Fa-f]{16})\]") is { Success: true } tm ? tm.Groups[1].Value.ToUpperInvariant()
                 : i.Rom.EndsWith(".nsp", StringComparison.OrdinalIgnoreCase) || i.Rom.EndsWith(".nsz", StringComparison.OrdinalIgnoreCase) ? Setup.GameScan.NspTitleId(i.Rom) ?? "" : "";
             if (i.Emu == "cemu")   // (a Wii U game in its folder: meta/meta.xml beside code/, as GameScan reads it; its graphic packs are its mods)
