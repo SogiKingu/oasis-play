@@ -1396,7 +1396,7 @@ try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-Accounts
             // a friend's controllers from their own PC (ScreenPlay): they play, and never touch the menu or close the game
             ["friend"] = Pads.FarFrom != null, ["farKnown"] = Pads.FarBase != null, ["farBase"] = new JsonArray((Pads.FarBase ?? Array.Empty<string>()).Select(x => (JsonNode)x).ToArray()), ["far"] = new JsonArray(pads.Where(p => p.Far).Select(p => (JsonNode)new JsonObject { ["guid"] = p.Guid, ["nth"] = pads.Where(x => x.Guid == p.Guid).ToList().IndexOf(p) }).ToArray()),
             ["deadline"] = until?.Ticks ?? 0, ["playerBase"] = Players.Base(Players.Current()) ?? "", ["keepsSpot"] = Emu != Room?.Emu && Emu is "retroarch" or "duckstation" or "pcsx2", ["askClose"] = Emu == Room?.Emu || !(Emu is "retroarch" or "duckstation" or "pcsx2" && Own("resume", true) && !Own("hardcore", false)), ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
-            ["net"] = Emu == Room?.Emu ? Room.Out : "",   // (with a friend, each on their own PC: RoomPlay.cs)
+            ["noDisc"] = Room is PsxRoom { Host: false } ? PsxRoom.NoDisc : "", ["net"] = Emu == Room?.Emu ? Room.Out : "",   // (with a friend, each on their own PC: RoomPlay.cs)
             ["borderless"] = E.Borderless, ["hint"] = hint, ["stateKeys"] = new JsonArray((StateKeys.GetValueOrDefault(Emu) ?? new[] { 0, 0, 0 }).Select(x => (JsonNode)x).ToArray()),
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
             ["touchSelect"] = TouchSel(),   // (the game's Select on the touchpad: the menu is a quick press of Select)

@@ -146,6 +146,7 @@ if ("$($plan.menuOnly)" -in 'home', 'sticks', 'startselect') { [GameLauncher.Pad
 if ($null -ne $plan.touchSelect) { $spec.TriggerSelectTap = [bool]$plan.touchSelect }
 if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats found for this game|ما لقيت أكواد غش لهاللعبة' }
 $spec.MultiDisc = ($Rom -match '\.m3u$' -or ($Emu -ne 'retroarch' -and $Rom -match '\(Disc \d'))   # (RetroArch has a next disc only in a .m3u)
+if ("$($plan.noDisc)" -ne '') { $spec.Disc = ''; $spec.DiscSequence = $null; $spec.Hints['Disc'] = [string]$plan.noDisc }   # PlayStation with a friend: the host changes it for both
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
 if ([long]$plan.deadline -gt 0) { $spec.Deadline = [long]$plan.deadline; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
 if ($null -ne $plan.askClose) { $spec.AskClose = [bool]$plan.askClose }   # (the spot is not kept: "Close Game" asks first)

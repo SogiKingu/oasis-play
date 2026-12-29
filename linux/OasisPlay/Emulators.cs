@@ -154,7 +154,7 @@ public class RetroArch : Emulator
         Launch("flatpak", args.ToArray());
     }
 
-    public override string? NotHere(string id) => Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX, Atari) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX وAtari) وPS1" : null;
+    public override string? NotHere(string id) => id == "Disc" && Room is PsxRoom { Host: false } ? PsxRoom.NoDisc : Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX, Atari) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX وAtari) وPS1" : null;
 
     // paused by us: RetroArch 1.22 (Flathub) crashes when asked GET_STATUS, so its state is not asked, the toggle is counted here
     bool paused;
