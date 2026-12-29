@@ -4,7 +4,10 @@
 //   Running frames again is too heavy for a PlayStation, so both controllers wait the same few frames instead: half the way there and back, at least one.
 //   Measured 2026-12-29 (Crash Team Racing, 60 ms there and back, 2 frames): 59.7 frames a second on both, in step.
 //   In step means the same everything: the core's version, the game (PsxDisc.Print), the system file (one both have, else the core's own free one)
-// and every setting that changes what the console does (PsxRoom.Set). Picture settings stay each player's own.
+// and every setting of the core (PsxRoom.Set, the rest as the core has it): none of the player's own are taken.
+//   The processor draws, not the graphics card. RetroArch keeps the game's state at every frame here, and with the card drawing that hung on AMD's
+// (a ROG Ally X, every time within 20 s, 2026-12-29; an RTX 4060 did not). Drawn by the processor the picture's settings reach into the game: its size,
+// PGXP and dithering each gave another state of the same game with the same presses (Tekken 3, Crash Team Racing), so they are the same on both too.
 //   The host's memory card goes in before the game and comes back after it (PsxSave); the friend's is not touched.
 //   A PC that can't keep up slows both down: each looks at itself first (PsxSpeed), and then it goes over the screen.
 using System.Diagnostics;
@@ -16,11 +19,11 @@ using System.Text.RegularExpressions;
 
 namespace OasisPlay;
 
-/// what RetroArch is started with for it. Pad: "a" the analog controller, "d" the first one without sticks (the game knows no other)
-public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string Pad = "a") : RaRoom(Host, Port, Buffer, Out)
+/// what RetroArch is started with for it. Pad: "a" the analog controller, "d" the first one without sticks (the game knows no other). Size: the picture, 1 or 2 times
+public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string Pad = "a", int Size = 1) : RaRoom(Host, Port, Buffer, Out)
 {
     public const string CoreFile = "mednafen_psx_hw", Folder = "Beetle PSX HW";
-    protected override string More => "psx@" + Pad;
+    protected override string More => $"psx@{Pad}@{Size}";
     protected override string Core => Folder;
     public override string Dir => Path.Combine(RoomPlay.Folder, "psx");
     /// the emulator a game played alone goes with here: whose memory card it is (the launchers say)
@@ -29,8 +32,10 @@ public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string
     /// (the disc is part of what is kept the same: changed on the host's side it changes on the friend's within ten seconds, the other way round it is put back)
     public const string NoDisc = "The one who invited you changes the disc, for both of you|اللي دعاك هو يبدّل القرص، ويتبدّل عندكم الاثنين";
     public static bool Takes(string emu, string core) => emu == "duckstation" || emu == "retroarch" && core == CoreFile;
+    protected override bool Mine => false;
     protected override Dictionary<string, string> Set => new[]
     {
+        ("renderer", "software"), ("internal_resolution", Size == 2 ? "2x" : "1x(native)"), ("dither_mode", "1x(native)"), ("pgxp_mode", "disabled"), ("pgxp_vertex", "disabled"), ("pgxp_texture", "disabled"), ("line_render", "default"),
         ("skip_bios", "disabled"), ("override_bios", "disabled"), ("renderer_software_fb", "enabled"), ("cpu_dynarec", "disabled"), ("cpu_freq_scale", "100%(native)"), ("gte_overclock", "disabled"),
         ("gpu_overclock", "1x(native)"), ("cd_access_method", "sync"), ("cd_fastload", "2x(native)"), ("core_timing_fps", "auto_toggle"),
         ("pal_video_timing_override", "disabled"), ("image_offset_cycles", "0"), ("frame_duping", "disabled"), ("widescreen_hack", "disabled"), ("pgxp_nclip", "disabled"), ("mdec_yuv", "disabled"),
@@ -74,7 +79,7 @@ public sealed class PsxPlay : RoomPlay
     static readonly string[] Kinds = { ".chd", ".cue", ".m3u", ".pbp", ".bin", ".img", ".iso", ".ccd" };
     public static bool Can(string emu, string core, string sys, string file = "") => sys == "psx" && PsxRoom.Takes(emu, core) && (file == "" || Kinds.Contains(Path.GetExtension(file).ToLowerInvariant()));
 
-    string ver = "", print = "", serial = "", pad = "a", bios = ""; bool weak; DsLine? line; volatile bool both, other, up; List<PsxBios.One> sys = new();
+    string ver = "", print = "", serial = "", pad = "a", bios = ""; bool weak; int size = 1; DsLine? line; volatile bool both, other, up; List<PsxBios.One> sys = new();
     public PsxPlay(bool host, string rom) : base("ps1 online", host, rom) { }
     /// (a test with both sides on one PC: the friend's side opens another port)
     internal static int Shift;
@@ -86,13 +91,15 @@ public sealed class PsxPlay : RoomPlay
         (serial, print) = PsxDisc.Of(rom); pad = PsxData.Sticks(serial) ? "a" : "d"; sys = PsxBios.Here(); weak = !PsxSpeed.Of(rom).Result;
         Log($"{(serial == "" ? "no number" : serial)}, {(pad == "a" ? "analog controller" : "no sticks")}, {sys.Count} system files, core {ver}");
     }
-    protected override void About(JsonObject j) { j["core"] = ver; j["game"] = print; j["pad"] = pad; j["weak"] = weak; j["bios"] = new JsonArray(sys.Take(32).Select(b => (JsonNode?)b.Sum).ToArray()); }
+    protected override void About(JsonObject j) { j["core"] = ver; j["game"] = print; j["pad"] = pad; j["weak"] = weak; j["ms"] = PsxSpeed.Ms; j["bios"] = new JsonArray(sys.Take(32).Select(b => (JsonNode?)b.Sum).ToArray()); }
     protected override string Differs(Mate m, JsonNode j)
     {
         (Mine, Theirs) = (ver, (string?)j["core"] ?? ""); if (ver == "" || Theirs != Mine) return "version";
         if ((string?)j["game"] is not { Length: > 0 } g || g != print) return "game";
         bool slow = (bool?)j["weak"] ?? false; if (weak || slow) { Mine = weak ? "weak" : ""; Theirs = slow ? "weak" : ""; return "weak"; }
         if (!host) pad = (string?)j["pad"] == "d" ? "d" : "a";   // (the host's list of games may be newer or older: theirs counts for both)
+        // twice the size costs a quarter more (measured: 1.5 -> 1.9 ms a frame): only when the slower one has the room for it; four times costs up to three times as much
+        size = Math.Max(PsxSpeed.Ms, (double?)j["ms"] ?? 99) <= PsxSpeed.Most / 1.3 ? 2 : 1;
         bios = PsxBios.Pick(sys, (j["bios"] as JsonArray)?.Select(x => (string?)x ?? "") ?? Array.Empty<string>(), serial); return "";
     }
     /// half the way there and back, and a little for a slow moment, in frames
@@ -101,7 +108,7 @@ public sealed class PsxPlay : RoomPlay
     protected override int Farthest => 5000;
     protected override FriendRoom Make()
     {
-        var r = new PsxRoom(host, host ? Door : Door + Shift, Frames(Least), Path.Combine(Folder, "psx.txt"), pad); PsxBios.Put(sys, bios, Path.Combine(r.Dir, "system")); if (host) line = new DsLine(Door, asks: true); return r;
+        var r = new PsxRoom(host, host ? Door : Door + Shift, Frames(Least), Path.Combine(Folder, "psx.txt"), pad, size); PsxBios.Put(sys, bios, Path.Combine(r.Dir, "system")); if (host) line = new DsLine(Door, asks: true); return r;
     }
     protected override void Watch()
     {
@@ -115,7 +122,7 @@ public sealed class PsxPlay : RoomPlay
             if (line is { } l) { if (l.Seconds > 0) cut.Reset(); else if (l.Met) { cut.Start(); if (cut.Elapsed.TotalSeconds > 8) { Log("the two are not in step any more"); Tell("cut", true); Ui_(() => End("quiet")); return; } } }
             // (as in DsPlay: the host's side sees that the two talk, and tells the friend's. The first thing the friend's gets is the memory card and the whole state: more than this)
             if (line is { Seconds: > 2.5, Moved: > 100 << 10 } && told++ % 8 == 0 && (told < 240 || !other)) { Tell("both"); both = true; }
-            if (both && !started) { started = true; if (!host) Tell("here", true); Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open, {Least:0} ms, {Room.Buffer} frames"); Playing(); }
+            if (both && !started) { started = true; if (!host) Tell("here", true); Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open, {Least:0} ms, {Room.Buffer} frames, picture {size}x"); Playing(); }
             if (!started && sw.Elapsed.TotalSeconds > 180) { Log("the game did not start in three minutes"); Ui_(() => End("program")); return; }
         }
     }
@@ -373,6 +380,8 @@ public static unsafe class PsxSpeed
     static string Key => $"{Environment.MachineName}|{Environment.ProcessorCount}|{Version}";
     /// known already (null: not looked at yet)
     public static bool? Known { get { lock (gate) return asked is { IsCompletedSuccessfully: true } t ? t.Result : null; } }
+    /// the time it took for a frame here (99: not known)
+    public static double Ms { get { try { var j = JsonNode.Parse(File.ReadAllText(At)); return (string?)j?["pc"] == Key ? (double?)j["ms"] ?? 99 : 99; } catch { return 99; } } }
     /// never fails: when it can't be asked the PC is taken as good
     public static Task<bool> Of(string rom) { lock (gate) return asked is { IsCompletedSuccessfully: true, Result: false } or null ? asked = Task.Run(() => Ask(rom)) : asked; }
     static bool Ask(string rom)

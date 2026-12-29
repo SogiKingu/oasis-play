@@ -10,6 +10,8 @@ public abstract record RaRoom(bool Host, int Port, int Buffer, string Out) : Fri
     /// the core's folder of settings in RetroArch, and what is set in them for this start
     protected abstract string Core { get; }
     protected abstract Dictionary<string, string> Set { get; }
+    /// the player's own settings of the core under them; else only Set, and all the rest as the core has it
+    protected virtual bool Mine => true;
     /// more lines of RetroArch's own settings, and the files they need
     protected abstract List<string> Own(string rom, string nick);
     protected virtual string Named(string nick) => nick;
@@ -23,7 +25,7 @@ public abstract record RaRoom(bool Host, int Port, int Buffer, string Out) : Fri
     public override List<string> Lines(string rom, string nick)
     {
         var l = Own(rom, nick); Directory.CreateDirectory(Dir);
-        l.InsertRange(0, Options(Core, rom, Set, Path.Combine(Dir, "options.opt")).Concat(new[]
+        l.InsertRange(0, Options(Core, rom, Set, Path.Combine(Dir, "options.opt"), Mine).Concat(new[]
         {
             "config_save_on_exit = \"false\"", "savestate_auto_save = \"false\"", "savestate_auto_load = \"false\"",
             "apply_cheats_after_load = \"false\"", "rewind_enable = \"false\"", "pause_nonactive = \"false\"", $"netplay_nickname = \"{Named(nick).Replace("\"", "").Replace("\\", "")}\"",
@@ -31,11 +33,11 @@ public abstract record RaRoom(bool Host, int Port, int Buffer, string Out) : Fri
         return l;
     }
     /// the player's settings of a core (its folder's name in RetroArch) with these on top, in a file for this start only, and RetroArch's lines for it
-    public static string[] Options(string core, string rom, Dictionary<string, string> set, string file)
+    public static string[] Options(string core, string rom, Dictionary<string, string> set, string file, bool mine = true)
     {
         var own = Path.Combine(Setup.EmuDirs.Ra, "config", core); var opt = new SortedDictionary<string, string>(StringComparer.Ordinal);
         // (as RetroArch chooses: the game's own options, else the core's)
-        foreach (var f in new[] { Path.GetFileNameWithoutExtension(rom), core }.Select(n => Path.Combine(own, n + ".opt")))
+        if (mine) foreach (var f in new[] { Path.GetFileNameWithoutExtension(rom), core }.Select(n => Path.Combine(own, n + ".opt")))
             if (File.Exists(f)) { foreach (Match m in Regex.Matches(File.ReadAllText(f), @"(?m)^\s*(\w+)\s*=\s*""([^""\r\n]*)""")) opt[m.Groups[1].Value] = m.Groups[2].Value; break; }
         foreach (var (k, x) in set) opt[k] = x;
         File.WriteAllText(file, string.Concat(opt.Select(x => $"{x.Key} = \"{x.Value}\"\n")));
