@@ -336,7 +336,7 @@ public partial class MenuWindow : Window
         }
         else if (cheatHint != "") cr.Hint = cheatHint;
         foreach (var r in rows) { var why = notHere(r.Id); if (why != null) { r.On = false; r.Hint = why; } }   // greyed out, the hint says why (like Windows)
-        return new MenuWindow(rows) { Wireless = emu is "lichii" or "retroarch" or "azahar" or "xemu" && core != PsxRoom.CoreFile && notHere("Settings") != null, Game = game, Emu = emu, Core = core, Act = act, slot = slot, CheatList = cheats, CheatVals = cheatVals ?? Array.Empty<int>(), ManualDir = manual, HasStates = notHere("Save") == null };
+        return new MenuWindow(rows) { Wireless = emu is "lichii" or "retroarch" or "azahar" or "xemu" or "vita3k" && !StepRoom.Is(core) && core is not (Ps2Room.CoreFile or "gpsp") && notHere("Settings") != null, Game = game, Emu = emu, Core = core, Act = act, slot = slot, CheatList = cheats, CheatVals = cheatVals ?? Array.Empty<int>(), ManualDir = manual, HasStates = notHere("Save") == null };
     }
     public Action<string>? Act; int slot = 1;
 
@@ -511,7 +511,7 @@ public partial class MenuWindow : Window
     /// spot is not taken up again on Linux; the others keep none
     bool KeepsSpot()
     {
-        if (Emu is not ("retroarch" or "duckstation" or "pcsx2")) return false;   // (the same three as Windows)
+        if (Emu is not ("retroarch" or "duckstation" or "pcsx2") || !HasStates) return false;   // (the same three as Windows; not a game with a friend or joined consoles: no spot is kept there)
         var l = GameSetting.For(Emu, Core); GameSetting.Load(Game, l);
         bool On(string id, bool def) => l.FirstOrDefault(s => s.Id == id)?.Saved is { Length: > 0 } v ? v == "on" : Paths.Play(id, def);
         return On("resume", true) && !On("hardcore", false);

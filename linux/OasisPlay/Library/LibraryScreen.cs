@@ -22,9 +22,11 @@ public sealed partial class LibraryWindow
         /// host: everybody who was invited; Live: the ones who are not out
         public List<Guest> All = new(); public List<Guest> Live => All.FindAll(x => x.St != "out"); public bool Many => All.Count > 1; public bool Asked => All.Exists(x => x.St == "ask");
         string shown = ""; public string Shown { get => All.Count == 0 ? shown : And((Live is { Count: > 0 } l ? l : All).Select(x => x.Shown)); set => shown = value; }
+        /// the friend's name in the service: who invited, or the one who was invited (several: no one name)
+        string name = ""; public string Name { get => All.Count == 1 ? All[0].Name : name; set => name = value; }
         public string ShownEn => All.Count == 0 ? shown : And((Live is { Count: > 0 } l ? l : All).Select(x => x.Shown), true);
         /// "ask" (invited, no answer yet), "kit" (the friend's side: getting the program), then ScreenPlay's steps, "nopad", "game", "over" (Why says it)
-        public bool Host, Started; public bool Room => Way != ""; public string Way = "", Id = "", Name = "", Game = "", St = "ask", Why = ""; public LibSystem? S; public LibGame? G; public FriendWay? Play; public DateTime At = DateTime.Now, Quiet = DateTime.MaxValue, On; public Player? Child; public DateTime? Until;
+        public bool Host, Started; public bool Room => Way != ""; public string Way = "", Id = "", Game = "", St = "ask", Why = ""; public LibSystem? S; public LibGame? G; public FriendWay? Play; public DateTime At = DateTime.Now, Quiet = DateTime.MaxValue, On; public Player? Child; public DateTime? Until;
     }
     /// "A", "A and B", "A, B and C"
     static string And(IEnumerable<string> names, bool? en = null) { var l = names.ToList(); bool e = en ?? Lang.En; return l.Count < 2 ? l.FirstOrDefault() ?? "" : string.Join(e ? ", " : "، ", l.Take(l.Count - 1)) + (e ? " and " : " و ") + l[^1]; }
@@ -34,6 +36,9 @@ public sealed partial class LibraryWindow
 
     /// systems held in the hands: one small screen each, a second player had a second one and a cable
     static readonly HashSet<string> OneScreen = new() { "gb", "gbc", "gba", "nds", "ds", "n3ds", "3ds", "psp", "psvita", "gamegear", "ngp", "ngpc", "wonderswan", "wonderswancolor", "atarilynx", "virtualboy", "pokemini", "bench", "multiplayer" };
+    /// consoles joined by the cable on one screen (LinkPlay.cs): the handhelds' games a friend can join over it. How many it takes; 0: this one can't
+    static bool LinkSys(LibSystem s) => LinkPlay.Sys(Opt(s.Command, "Emu"), Opt(s.Command, "Core"), s.Name);
+    static int Linked(LibSystem s, LibGame g) => LinkSys(g.From ?? s) ? LinkPlay.Most(Opt((g.From ?? s).Command, "Emu"), Opt((g.From ?? s).Command, "Core"), g.File, wait: false) : 0;
     static bool ShareSys(LibSystem s) => !OneScreen.Contains(s.Name) && s.Command != "";
 
     void ScreenInit()
@@ -101,7 +106,7 @@ public sealed partial class LibraryWindow
         {
             string err = ""; int said = 0;
             void Say(int p) { if (p != said) { said = p; Dispatcher.UIThread.Post(() => { if (kitAt >= 0) { kitAt = p; if (FriendsOpen && frPage == "kit") BuildFriends(); } }); } }
-            try { if (way != "") OnlineKit.Get(way, Say); else OnlineKit.Get(Say, join); if (way == "" && !join && !OnlineKit.GetPadDriver()) err = "pad"; }
+            try { if (way != "") OnlineKit.Get(way, Say); else OnlineKit.Get(Say, join); if (way == "" && !join && !OnlineKit.GetPadDriver()) err = "pad"; if (way == "vita3k" && OnlineKit.Lacks(way) != "") err = "door"; }
             catch (Exception e) { Ui.Log("online parts: " + e.Message); err = "net"; }
             Dispatcher.UIThread.Post(() => { kitAt = -1; kitErr = err; if (err == "" && kitThen is { } t) { kitThen = null; t(); } else if (FriendsOpen && frPage == "kit") BuildFriends(); });
         });
@@ -112,23 +117,25 @@ public sealed partial class LibraryWindow
     {
         if (!OnlineKit.CanHost) { frSaid = Lang.Tr("وضع الألعاب في ستيم ما يسمح لأحد يشوف الشاشة. افتح Oasis Play من سطح المكتب وادعه، أو خله هو يدعوك.", "Steam's Game Mode lets nobody see the screen. Open Oasis Play from the desktop and invite them, or let them invite you."); frWarn = true; BuildFriends(); return; }
         if (!OnlineKit.Ready) { KitFirst(false, () => HostScreen(s, g, f), who: f); return; }
+        if (Linked(s, g) > 0 && (g.From ?? s).Name == "gba" && OnlineKit.Lacks("gba") != "") { KitFirst(false, () => HostScreen(s, g, f), "gba", f); return; }
         Ask(new Shared { Host = true, Here = frHere, All = Guests(f), Game = g.Name, S = s, G = g }, g, s);
     }
     static List<Guest> Guests(List<Friend> f) => f.Select(x => new Guest { Name = x.Name, Shown = x.Shown }).ToList();
     /// each on their own PC (RoomPlay.cs). way: RoomPlay.Way; Nintendo 64, 3DS and Dreamcast need their program first, the first time
     async void HostRoom(LibSystem s, LibGame g, List<Friend> f, string way)
     {
-        // (PlayStation: can this PC do it, looked at once, before a friend is called: PsxSpeed. If not it goes over the screen, the same invite)
-        if (way == "psx" && PsxSpeed.Known != true) { frBusy = true; BuildFriends(); bool good = await PsxSpeed.Of(g.File); frBusy = false; if (!FriendsOpen) return; if (!good) { Notify(Lang.Tr("جهازك ما يقدر يشغّل هاللعبة مع جهاز ثاني بسرعتها الكاملة، فتلعبونها على شاشتك.", "Your PC can't run this game together with another PC at full speed, so you play it on your screen."), ms: 9000); HostScreen(s, g, f); return; } BuildFriends(); }
+        if (way == "ps2") { frBusy = true; BuildFriends(); bool good = await Task.Run(() => VulkanGpu.Good); frBusy = false; if (!FriendsOpen) return; if (!good) { Notify(Lang.Tr("كرت الشاشة في جهازك ما يقدر يشغّل هاللعبة مع جهاز ثاني، فتلعبونها على شاشتك.", "Your PC's graphics can't run this game together with another PC, so you play it on your screen."), ms: 9000); HostScreen(s, g, f); return; } BuildFriends(); }
         if (Lacks(g, way) is { } no) { HideFriends(); Notify(no, warn: true); return; }
+        // (PlayStation, Saturn: can this PC do it, looked at once, before a friend is called: PsxSpeed. If not it goes over the screen, the same invite)
+        if (RoomPlay.Same(way) && PsxSpeed.Known(way) != true) { frBusy = true; BuildFriends(); bool good = await StepKindPlay.Quick(way, g.File); frBusy = false; if (!FriendsOpen) return; if (!good) { Notify(Lang.Tr("جهازك ما يقدر يشغّل هاللعبة مع جهاز ثاني بسرعتها الكاملة، فتلعبونها على شاشتك.", "Your PC can't run this game together with another PC at full speed, so you play it on your screen."), ms: 9000); HostScreen(s, g, f); return; } BuildFriends(); }
         if (OnlineKit.Lacks(way) is { Length: > 0 } get) { KitFirst(false, () => HostRoom(s, g, f, way), get, f); return; }
         Ask(new Shared { Host = true, Way = way, Here = frHere, All = Guests(f), Game = g.Name, S = s, G = g }, g, s);
     }
-    /// what the game needs here before a friend is called to it (Switch, Xbox: its system files), in words; null: nothing. Else the question about
+    /// what the game needs here before a friend is called to it (Switch, Xbox, Saturn, PS Vita, PlayStation 2: its system files), in words; null: nothing. Else the question about
     /// them would come after the friend said yes, with them waiting
     static string? Lacks(LibGame g, string way)
     {
-        if (way is not ("lichii" or "xemu")) return null;
+        if (way == "ps2") { if (Ps2Bios.Here().Count > 0) return null; } else if (way is not ("lichii" or "xemu" or "saturn" or "vita3k")) return null;
         try
         {
             var miss = OperatingSystem.IsWindows() ? WinGame.MissingFiles(g.File, Paths.Root) : GameSession.MissingFiles(g.File); if (miss.Count == 0) return null;
@@ -176,7 +183,7 @@ public sealed partial class LibraryWindow
             if (m.Play == null)
             {
                 if (m.Host && !m.Room) Pads.FarWatch(true);
-                var w = m.Play = m.Room ? RoomPlay.Make(m.Way, m.Host, m.G!.File) : new ScreenPlay(m.Host, m.Host && Displays.List(this).Count > 1 ? Displays.Of(this) : null); w.Here = m.Here; if (m.Host) w.Cap = RoomPlay.Beside(m.Way) ? 99 : CapOf(m.G!); m.St = w.Step;
+                var w = m.Play = m.Room ? RoomPlay.Make(m.Way, m.Host, m.G!.File) : new ScreenPlay(m.Host, m.Host && Displays.List(this).Count > 1 ? Displays.Of(this) : null); w.Here = m.Here; if (m.Host) w.Cap = RoomPlay.Beside(m.Way) ? 99 : CapOf((m.S!, m.G!)); m.St = w.Step;
                 w.Changed += () => ScreenStep(m); w.Left += (n, why) => { if (m.All.Find(y => y.Name == n) is { } y) GuestOut(m, y, why); };
             }
             m.Play.Add(new Who(x?.Id ?? m.Id, x?.Name ?? m.Name)); if (m.Host && m.Play is { } w2) w2.Hold = m.Asked;   // (added first: the last yes must not start it without them)
@@ -205,6 +212,7 @@ public sealed partial class LibraryWindow
                     (m.Host ? $"{m.Shown} معك الحين. ادخل أنت أول داخل اللعبة على {n1} أو {n2}، وصاحبك يدخل بعدك." : $"أنت مع {m.Shown} الحين. عطه ثواني يدخل أول، وبعدها اختر داخل اللعبة {n1} أو {n2}.") + (slow ? " بتصير اللعبة أبطأ شوي وقتها، لأن المسافة بينكم بعيدة." : ""), 15000);
             }
             else if (p.Step == "game" && RoomPlay.Beside(m.Way)) OverGame(m.Host ? $"{m.ShownEn} {(m.Live.Count > 1 ? "are" : "is")} with you. In the game choose {n1} or {n2}, and make a room." : $"You are with {m.ShownEn}. In the game choose {n1} or {n2}, and join {m.ShownEn}'s room.", m.Host ? $"{m.Shown} معك الحين. اختر داخل اللعبة {n1} أو {n2} وسوّ غرفة." : $"أنت مع {m.Shown} الحين. اختر داخل اللعبة {n1} أو {n2} وادخل غرفة {m.Shown}.", 15000);
+            else if (p.Step == "game" && m.Way is "gb" or "gg") OverGame($"The cable between you and {m.ShownEn} is in. Both choose the play for two or the trading in the game. Save inside the game before you leave: it stops for both.", $"الكيبل موصل بينك وبين {m.Shown}. اختاروا داخل اللعبة اللعب لاثنين أو التبادل. واحفظوا من داخل اللعبة قبل ما تطلعون، لأنها توقف عند الاثنين.", 15000);
             else if (p.Step == "game") OverGame(m.Host ? $"You are playing with {m.ShownEn}. What you save is kept on your PC. If anyone leaves, the game stops for everyone." : $"You are playing with {m.ShownEn}. What you save is kept on their PC. If anyone leaves, the game stops for everyone.", m.Host ? $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عندك. وإذا طلع أي واحد منكم توقف اللعبة عند الكل." : $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عنده. وإذا طلع أي واحد منكم توقف اللعبة عند الكل.", 9000);
             else if (FriendsOpen && frPage == "screen") BuildFriends();
             return;
@@ -265,23 +273,31 @@ public sealed partial class LibraryWindow
             "busy" => Lang.Tr($"{n} مشغول الحين.", $"{n} is busy now."), "off" => Lang.Tr($"{n} طلع، ما عاد متصل.", $"{n} is not online any more."),
             "late" => Lang.Tr($"{n} ما رد على الدعوة.", $"{n} did not answer the invite."),
             "net" => Lang.Tr("ما قدرت أرسل الدعوة. تأكد من الإنترنت.", "The invite could not be sent. Check the internet."),
+            "silent" => Lang.Tr($"ما فيه رد من جهاز {n}. اطلب منه يدعوك مرة ثانية.", $"{n}'s PC does not answer. Ask them to invite you again."),
             "time" => Lang.Tr("خلص وقت اللعب اليوم.", "Today's play time is over."),
             "bye" or "quiet" when alone => (why == "bye" ? Lang.Tr($"طلع {n}.", $"{n} left.") : Lang.Tr($"انقطع الاتصال مع {n}.", $"The connection to {n} was lost.")) + " " + Lang.Tr("تقدر تكمّل لحالك.", "You can play on."),
             "update" when m.Way == "xemu" => Lang.Tr($"نسخة قرص اللعبة عندك {Vers(p, true)} وعند {n} {Vers(p, false)}، ولازم تكون نفسها عشان تشوفون بعض فيها.", $"Your disc of the game is version {Vers(p, true)} and {n}'s is {Vers(p, false)}; they must be the same to find each other in it."),
             "update" => Lang.Tr($"تحديث اللعبة عندك {Vers(p, true)} وعند {n} {Vers(p, false)}، ولازم يكون نفسه عشان تشوفون بعض فيها.", $"Your game's update is {Vers(p, true)} and {n}'s is {Vers(p, false)}; they must be the same to find each other in it."),
-            "bye" when m.Room && started => Lang.Tr($"انقفلت اللعبة عند {n}.", $"{n}'s game is closed.") + (m.Host ? " " + Lang.Tr("اللي حفظتوه داخل اللعبة موجود عندك.", "What you saved inside the game is on your PC.") : ""),
+            "bye" when m.Room && started => Lang.Tr($"انقفلت اللعبة عند {n}.", $"{n}'s game is closed.") + (RoomPlay.OwnSave(m.Way) ? " " + Lang.Tr("اللي حفظته داخل اللعبة موجود عندك.", "What you saved inside the game is on your PC.") : m.Host ? " " + Lang.Tr("اللي حفظتوه داخل اللعبة موجود عندك.", "What you saved inside the game is on your PC.") : ""),
             "bye" => m.Host ? started ? Lang.Tr($"طلع {n}. تقدر تكمّل لحالك.", $"{n} left. You can play on.") : Lang.Tr($"{n} ألغى.", $"{n} cancelled.") : started ? Lang.Tr($"انقفلت اللعبة عند {n}.", $"{n}'s game is closed.") : Lang.Tr($"{n} ألغى الدعوة.", $"{n} took the invite back."),
             "quiet" => Lang.Tr($"انقطع الاتصال مع {n}.", $"The connection to {n} was lost."),
             "shell" => Lang.Tr($"قفلنا شاشتك عن {n}، لأن نافذة من ويندوز بقيت فوق اللعبة.", $"Your screen was closed to {n}, because a window of Windows stayed over the game."),
             "nopath" => Lang.Tr($"ما قدر جهازك وجهاز {n} يوصلون لبعض. شبكة واحد منكم تمنع الاتصال المباشر، مثل بعض شبكات الجوال. جرّبوا من شبكة ثانية.", $"Your PC and {n}'s couldn't reach each other. One of your networks blocks direct connections, as some mobile ones do. Try another network."),
             "far" => Lang.Tr($"المسافة بين جهازك وجهاز {n} بعيدة على ألعاب DS. هالألعاب تشتغل وأنتم في نفس البيت، أو قريبين جداً من بعض.", $"Your PC and {n}'s are too far from each other for DS games. These work when you are in the same home, or very close to each other."),
             "version" when m.Way == "ds" => (p is RoomPlay { Mine: "old" } ? Lang.Tr("محاكي DS عندك قديم، وما يعرف اللعب مع صاحبك.", "Your DS emulator is too old to play with a friend.") : Lang.Tr($"محاكي DS عند {n} قديم، وما يعرف اللعب مع صاحب.", $"{n}'s DS emulator is too old to play with a friend.")) + " " + Lang.Tr("حدّثوا المحاكيات من الإعدادات وجرّبوا مرة ثانية.", "Update the emulators in Settings and try again."),
-            "version" when m.Way == "psx" && p is RoomPlay { Mine: "" } => Lang.Tr("هذي اللعبة تشتغل مع صاحبك على محاكي RetroArch، وهو مو موجود عندك. أضفه من الإعدادات وجرّب مرة ثانية.", "This game plays with a friend in RetroArch, and it is not on this PC. Add it in Settings and try again."),
-            "version" when m.Way == "psx" && p is RoomPlay { Theirs: "" } => Lang.Tr($"هذي اللعبة تشتغل مع صاحبك على محاكي RetroArch، وهو مو موجود عند {n}. خله يضيفه من الإعدادات وجرّبوا مرة ثانية.", $"This game plays with a friend in RetroArch, and {n} doesn't have it. Let them add it in Settings and try again."),
-            "version" when m.Way is "gopher64" or "azahar" or "psx" or "flycast" => Lang.Tr($"نسخة Oasis Play عندك غير اللي عند {n}. حدّثوا Oasis Play عند الاثنين وجرّبوا مرة ثانية.", $"Your Oasis Play is not the same version as {n}'s. Update it on both PCs and try again."),
+            "version" when RoomPlay.Same(m.Way) && p is RoomPlay { Mine: "" } => Lang.Tr("هذي اللعبة تشتغل مع صاحبك على محاكي RetroArch، وهو مو موجود عندك. أضفه من الإعدادات وجرّب مرة ثانية.", "This game plays with a friend in RetroArch, and it is not on this PC. Add it in Settings and try again."),
+            "version" when RoomPlay.Same(m.Way) && p is RoomPlay { Theirs: "" } => Lang.Tr($"هذي اللعبة تشتغل مع صاحبك على محاكي RetroArch، وهو مو موجود عند {n}. خله يضيفه من الإعدادات وجرّبوا مرة ثانية.", $"This game plays with a friend in RetroArch, and {n} doesn't have it. Let them add it in Settings and try again."),
+            "version" when m.Way == "msx" && p is RoomPlay x && x.Mine == x.Theirs => Lang.Tr($"ملفات MSX اللي مع RetroArch عندك غير اللي عند {n}. حدّثوا المحاكيات من الإعدادات عند الاثنين وجرّبوا مرة ثانية.", $"The MSX files that come with RetroArch are not the same on your PC and {n}'s. Update the emulators in Settings on both and try again."),
+            "version" when m.Way is "gopher64" or "azahar" or "flycast" or "ps2" || RoomPlay.Same(m.Way) => Lang.Tr($"نسخة Oasis Play عندك غير اللي عند {n}. حدّثوا Oasis Play عند الاثنين وجرّبوا مرة ثانية.", $"Your Oasis Play is not the same version as {n}'s. Update it on both PCs and try again."),
             "version" when m.Way == "psp" => (p is RoomPlay { Mine: "old" } ? Lang.Tr("محاكي PSP عندك قديم، وما يعرف اللعب مع صاحبك.", "Your PSP emulator is too old to play with a friend.") : Lang.Tr($"محاكي PSP عند {n} قديم، وما يعرف اللعب مع صاحب.", $"{n}'s PSP emulator is too old to play with a friend.")) + " " + Lang.Tr("حدّثوا المحاكيات من الإعدادات وجرّبوا مرة ثانية.", "Update the emulators in Settings and try again."),
-            "weak" => (p is RoomPlay { Mine: "weak" } ? Lang.Tr("جهازك ما يقدر يشغّل لعبة بلايستيشن 1 مع جهاز ثاني بسرعتها الكاملة.", "Your PC can't run a PlayStation 1 game together with another PC at full speed.") : Lang.Tr($"جهاز {n} ما يقدر يشغّل لعبة بلايستيشن 1 مع جهازك بسرعتها الكاملة.", $"{n}'s PC can't run a PlayStation 1 game together with yours at full speed."))
-                + " " + (p is RoomPlay { Theirs: "weak" } ? m.Host ? Lang.Tr("ادعه مرة ثانية واختر «على شاشتي».", "Invite them again and choose \"On my screen\".") : Lang.Tr("خله يدعوك ويختار «على شاشتي».", "Let them invite you and choose \"On my screen\".") : m.Host ? Lang.Tr("خله هو يدعوك ويختار «على شاشتي».", "Let them invite you and choose \"On my screen\".") : Lang.Tr("ادعه أنت واختر «على شاشتي»، أو خله يدعوك ويختارها.", "They can invite you again and choose \"On my screen\".")),
+            "home" => Lang.Tr($"أنت و{n} مو على نفس الشبكة. ألعاب PS Vita تشتغل مع بعض لما تكونون في نفس البيت وعلى نفس الشبكة.", $"You and {n} are not on the same network. PS Vita games play together when you are in the same home, on the same network."),
+            "bios" when m.Way == "ps2" => (p is RoomPlay { Mine: "none" } ? Lang.Tr("ما عندك ملف نظام PlayStation 2 لمنطقة هاللعبة.", "You have no PlayStation 2 system file of this game's region.") : p is RoomPlay { Theirs: "none" } ? Lang.Tr($"ما عند {n} ملف نظام PlayStation 2 لمنطقة هاللعبة.", $"{n} has no PlayStation 2 system file of this game's region.") : Lang.Tr($"ملف نظام PlayStation 2 عندك غير اللي عند {n}.", $"Your PlayStation 2 system file is not the same as {n}'s."))
+                + " " + Lang.Tr("لازم نفس الملف عند الاثنين. حطوه في مجلد BIOS ثم PS2، أو العبوا على شاشة واحد منكم.", "You both need the same file, in the folder BIOS, then PS2. Or play over one of your screens."),
+            "bios" => p is RoomPlay { Mine: "" } ? Lang.Tr("ملف نظام ساترن (BIOS) ناقص عندك. أضفه من الإعدادات وجرّب مرة ثانية.", "The Saturn system file (BIOS) is missing on this PC. Add it in Settings and try again.") : p is RoomPlay { Theirs: "" } ? Lang.Tr($"ملف نظام ساترن (BIOS) ناقص عند {n}. خله يضيفه من الإعدادات وجرّبوا مرة ثانية.", $"The Saturn system file (BIOS) is missing on {n}'s PC. Let them add it in Settings and try again.")
+                : Lang.Tr($"ملف نظام ساترن (BIOS) عندك غير اللي عند {n}. لازم يكون عندكم نفس الملف، أو العبوا على شاشة واحد منكم.", $"Your Saturn system file (BIOS) is not the same as {n}'s. You both need the same file, or play over one of your screens."),
+            "weak" when m.Way == "ps2" => (p is RoomPlay { Mine: "weak" } ? Lang.Tr("كرت الشاشة في جهازك ما يقدر يشغّل لعبة PlayStation 2 مع جهاز ثاني.", "Your PC's graphics can't run a PlayStation 2 game together with another PC.") : Lang.Tr($"كرت الشاشة عند {n} ما يقدر يشغّل لعبة PlayStation 2 مع جهازك.", $"The graphics of {n}'s PC can't run a PlayStation 2 game together with yours.")) + Weak(m, p),
+            "weak" => (p is RoomPlay { Mine: "weak" } ? Lang.Tr($"جهازك ما يقدر يشغّل لعبة {(m.Way == "saturn" ? "ساترن" : "بلايستيشن 1")} مع جهاز ثاني بسرعتها الكاملة.", $"Your PC can't run a {(m.Way == "saturn" ? "Saturn" : "PlayStation 1")} game together with another PC at full speed.") : Lang.Tr($"جهاز {n} ما يقدر يشغّل لعبة {(m.Way == "saturn" ? "ساترن" : "بلايستيشن 1")} مع جهازك بسرعتها الكاملة.", $"{n}'s PC can't run a {(m.Way == "saturn" ? "Saturn" : "PlayStation 1")} game together with yours at full speed."))
+                + Weak(m, p),
             "version" => Lang.Tr($"نسخة دولفين عندك {Vers(p, true)} وعند {n} {Vers(p, false)}، ولازم تكون نفسها. حدّثوا المحاكيات من الإعدادات، أو ادعه تلعبون على شاشتك.", $"Your Dolphin is {Vers(p, true)} and {n}'s is {Vers(p, false)}; they must be the same. Update the emulators in Settings, or play over the screen instead."),
             "game" when !share => Lang.Tr($"اللعبة عندك غير اللي عند {n}. لازم نفس اللعبة عند الاثنين.", $"Your game is not the same as {n}'s. You both need the same game."),
             "game" => Lang.Tr($"ملف اللعبة عندك غير اللي عند {n}. لازم نفس النسخة ونفس المنطقة، أو العبوا على شاشة واحد منكم.", $"Your copy of the game is not the same as {n}'s. You need the same version and region, or play over one of your screens."),
@@ -290,12 +306,14 @@ public sealed partial class LibraryWindow
             _ => Lang.Tr("برنامج اللعب على الشاشة ما اشتغل. جرّب مرة ثانية، ولو تكررت افتح الإعدادات ثم الأونلاين واضغط «افحص الاتصال».", "The program for playing over the screen did not start. Try again; if it happens again open Settings, then Online, and press \"Check the connection\"."),
         };
         Ui.Log($"library: {(m.Room ? "room" : "screen")} over ({(m.Host ? "host" : "friend")}, {(why == "" ? "closed here" : why)})");
-        bool bad = why is "nopath" or "far" or "program" or "net" or "quiet" or "version" or "game" or "weak"; int ms = why is "nopath" or "far" or "program" or "version" or "game" or "update" or "weak" ? 14000 : 6000;
+        bool bad = why is "nopath" or "far" or "home" or "bios" or "program" or "silent" or "net" or "quiet" or "version" or "game" or "weak"; int ms = why is "nopath" or "far" or "home" or "bios" or "program" or "silent" or "version" or "game" or "update" or "weak" ? 14000 : 6000;
         if (alone) { if (say != "") OverGame(EnOf(why, last?.Shown ?? m.ShownEn, p), say, why == "update" ? 14000 : 8000); return; }
         if (m.Room && started && running != null) { if (say != "") roomSay = (say, bad, ms); RoomClose((p as RoomPlay)?.ClosesItself ?? false); return; }   // (said when the game is gone)
         if (m.Host && running != null) { if (say != "") OverGame(EnOf(why, last?.Shown ?? m.ShownEn), say, 8000); return; }
         if (FriendsOpen && frPage is "screen" or "kit") HideFriends(); if (say != "") Notify(say, warn: bad, ms: ms);
     }
+    /// a PC that can't: how they play it instead
+    static string Weak(Shared m, FriendWay? p) => " " + (p is RoomPlay { Theirs: "weak" } ? m.Host ? Lang.Tr("ادعه مرة ثانية واختر «على شاشتي».", "Invite them again and choose \"On my screen\".") : Lang.Tr("خله يدعوك ويختار «على شاشتي».", "Let them invite you and choose \"On my screen\".") : m.Host ? Lang.Tr("خله هو يدعوك ويختار «على شاشتي».", "Let them invite you and choose \"On my screen\".") : Lang.Tr("ادعه أنت واختر «على شاشتي»، أو خله يدعوك ويختارها.", "They can invite you again and choose \"On my screen\"."));
     static string Vers(FriendWay? p, bool mine) => p is RoomPlay d ? mine ? d.Mine : d.Theirs : "";
     static string EnOf(string why, string n, FriendWay? p = null) => why == "update" ? $"Your game's update is {Vers(p, true)} and {n}'s is {Vers(p, false)}; they must be the same to find each other in it." : why == "quiet" ? $"The connection to {n} was lost. You can play on." : why == "bye" ? $"{n} left. You can play on." : $"The screen for {n} stopped. You can play on.";
     /// «إلغاء» on the card, on either side
@@ -313,7 +331,7 @@ public sealed partial class LibraryWindow
             if (x.St == "ask" && !m.Started && (now - x.At).TotalSeconds > 300) { GuestOut(m, x, "late"); if (scr != m) return; }
             if (x.St == "yes" && !m.Started && m.Play is { } w && w.StepOf(x.Id) == "look" && (now - x.At).TotalSeconds > (m.Way == "dolphin" ? 60 : 240)) { w.Finish(x.Id, "quiet"); if (scr != m) return; }
         }
-        if (!m.Host && m.St is "yes" or "look" && (now - m.At).TotalSeconds > (m.Way == "dolphin" ? 60 : 240)) { ScreenOver(m, "quiet"); return; }   // (the friend's side never came: its first download stopped...)
+        if (!m.Host && m.St is "yes" or "look" && (now - m.At).TotalSeconds > (m.Way == "dolphin" ? 60 : 240)) { ScreenOver(m, "silent"); return; }   // (the friend's side never came: its first download stopped...)
         if (m.Host && !m.Room && !m.Started && m.St is "on" or "nopad")
         {
             // their controller comes with the picture; then the game starts, so it has two from the beginning

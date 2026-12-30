@@ -460,6 +460,7 @@ public static class Program
         if (args.FirstOrDefault() == "skin-check") return Skin.Check(args);   // test: the words read in every theme and colour
         if (args.FirstOrDefault() == "psx-test") return PsxTest.Run(args);   // test: a PlayStation memory card there and back, a disc's number, and the two sides over a real tunnel
         if (args.FirstOrDefault() == "dreamcast-test") return DreamcastTest.Run(args);   // test: the memory cards there and back, and one side of a real game over a real tunnel
+        if (args.FirstOrDefault() == "ps2-test") return Ps2Test.Run(args);   // test: a PlayStation 2 game with a friend, the same, and PS Vita's parts
         if (args.FirstOrDefault() == "psx-speed-run" && args.Length > 2) return PsxSpeed.Child(args);   // (PsxPlay.cs: can this PC play it in step)
         if (args.FirstOrDefault() is "switchroom-test" or "3dsroom-test")   // test: switchroom-test <port> [seconds]: the room alone, for two emulators started by hand (password: oasis)
         {

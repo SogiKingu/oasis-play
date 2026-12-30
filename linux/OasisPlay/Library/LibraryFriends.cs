@@ -59,6 +59,7 @@ public sealed partial class LibraryWindow
     void FriendsInit()
     {
         ScreenInit(); layers.Children.Add(waitLayer); layers.Children.Add(friendsLayer); Players.FriendsSwitched = FriendsSync; v.CanFriend = (s, g) => Real(s, g) != null;
+        LinkPlay.Found += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { realOf = default; if (FriendsOpen && frSure == null && !frBusy && frPage is "list" or "with" or "friend") BuildFriends(); v.InvalidateVisual(); });
         AddHandler(PointerMovedEvent, (_, _) => lastMouse = DateTime.Now, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         foreach (var t in new[] { frName, frPass, frRec }) t.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty && FriendsOpen && frPage == "form") FieldText(); };
         Friends.Changed += () => { FriendsPaint(); if (FriendsOpen && frPage is "list" or "friend" or "with" && frSure == null) { if (Friends.State == "out" && frPage != "with") frPage = "signin"; BuildFriends(); } else if (FriendsOpen && frPage == "me") BuildFriends(); };
@@ -124,22 +125,22 @@ public sealed partial class LibraryWindow
     // ---------------- the games that can be played with a friend
     static string Opt(string cmd, string n) { var m = System.Text.RegularExpressions.Regex.Match(cmd, $@"-{n}\s+""?([^\s""]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase); return m.Success ? m.Groups[1].Value.ToLowerInvariant() : ""; }
     static readonly Dictionary<string, bool> canSys = new();
-    static bool CanSys(LibSystem s) { var k = s.Name + "|" + s.Command; if (canSys.TryGetValue(k, out var c)) return c; var e = Opt(s.Command, "Emu"); return canSys[k] = FriendPlay.Can(e, Opt(s.Command, "Core")) || RoomPlay.Way(e, Opt(s.Command, "Core"), s.Name) != null; }
+    static bool CanSys(LibSystem s) { var k = s.Name + "|" + s.Command; if (canSys.TryGetValue(k, out var c)) return c; var e = Opt(s.Command, "Emu"); return canSys[k] = FriendPlay.Can(e, Opt(s.Command, "Core")) || RoomPlay.Way(e, Opt(s.Command, "Core"), s.Name) != null || LinkSys(s); }
     (LibSystem s, LibGame g, bool can, bool net, string? room) realOf;   // (asked for every frame of a page: the last answer kept)
     /// the game in its own system when it can be played with a friend, else null
     (LibSystem s, LibGame g)? Real(LibSystem s, LibGame g)
     {
         var own = g.From ?? s; if (g.Name.StartsWith("━━") || !CanSys(own) && !ShareSys(own)) return null;
-        // (a game for one player only: nothing to do in it for a friend, but for one that plays between two consoles by their own wireless)
-        if (!Couch(g) && !Wireless(own)) return null;
+        // (a game for one player only: nothing to do in it for a friend, but for one that plays between two consoles by their own wireless or a cable)
+        if (!Couch(g) && !Wireless(own) && !LinkSys(own)) return null;
         if (realOf.g != g) { bool net = false; string? way = null; try { var (e, c) = GameInfo.EmuOf(own, g); way = RoomPlay.Way(e, c, own.Name, g.File) ?? Environment.GetEnvironmentVariable("OASIS_TEST_WAY");   // (the test: pictures of a room page with another console's game)
-            net = way != null || FriendPlay.Can(e, c); } catch { } realOf = (own, g, Couch(g) ? net || ShareSys(own) : RoomPlay.Beside(way), net, way); }
+            net = way != null || FriendPlay.Can(e, c); } catch { } if (LinkSys(own)) net = way != null; realOf = (own, g, LinkSys(own) ? net || Linked(own, g) > 0 : Couch(g) ? net || ShareSys(own) : RoomPlay.Knows(way), net, way); }
         return realOf.can ? (own, g) : null;
     }
     /// games of it can play between two consoles, each with its own
-    static bool Wireless(LibSystem s) => RoomPlay.Beside(RoomPlay.Way(Opt(s.Command, "Emu"), Opt(s.Command, "Core"), s.Name));
-    /// a friend can join this one over the screen (not one for a single player, nor a handheld's)
-    static bool OnScreen(LibSystem s, LibGame g) => Couch(g) && ShareSys(g.From ?? s);
+    static bool Wireless(LibSystem s) => RoomPlay.Knows(RoomPlay.Way(Opt(s.Command, "Emu"), Opt(s.Command, "Core"), s.Name));
+    /// a friend can join this one over the screen (not one for a single player, nor a handheld's, but for one with the cable)
+    static bool OnScreen(LibSystem s, LibGame g) => Couch(g) && ShareSys(g.From ?? s) || Linked(s, g) > 0;
     /// a game for two on one screen: a friend can join over the host's. Not known for how many: it is offered
     static bool Couch(LibGame g) => LibData.Multi(g) || !g.Players.Any(char.IsDigit);
     /// two PCs can run this one in step, each with its own copy (else only over the screen of the one that has it, LibraryScreen.cs)
@@ -161,7 +162,7 @@ public sealed partial class LibraryWindow
     {
         var l = new List<(LibSystem s, LibGame g)>();
         if (v.CurSystem is { } cs && v.CurGame is { } cg && Real(cs, cg) is { } r) l.Add(r);
-        l.AddRange(v.Systems.Where(s => (CanSys(s) || ShareSys(s)) && s.Name is not ("bench" or "multiplayer")).SelectMany(s => s.Games.Where(g => !g.Name.StartsWith("━━") && (g.From == null || g.From == s) && (OnScreen(s, g) || Couch(g) && !Wireless(s) || Wireless(s) && Real(s, g) != null)).Select(g => (s, g)))
+        l.AddRange(v.Systems.Where(s => (CanSys(s) || ShareSys(s)) && s.Name is not ("bench" or "multiplayer")).SelectMany(s => s.Games.Where(g => !g.Name.StartsWith("━━") && (g.From == null || g.From == s) && (OnScreen(s, g) || Couch(g) && !Wireless(s) && !LinkSys(s) || Wireless(s) && Real(s, g) != null)).Select(g => (s, g)))
             .Where(x => l.Count == 0 || x.g != l[0].g).OrderByDescending(x => x.g.LastPlayed).ThenBy(x => x.g.Name, StringComparer.OrdinalIgnoreCase));
         return l;
     }
@@ -606,12 +607,12 @@ public sealed partial class LibraryWindow
         if (page.StartsWith("many"))
         {
             // (several: "many" they are marked, "manywait" they are invited, "manyscreen" the same over the screen)
-            var mg = FriendGames().FirstOrDefault(x => page == "manyscreen" ? !InStep(x) && CapOf(x.g) > 2 : InRoom(x) is "dolphin" or "lichii" || InRoom(x) == "" && InStep(x) && CapOf(x.g) > 2); if (mg.g == null) mg = FriendGames().FirstOrDefault(x => CapOf(x.g) > 2); if (mg.g != null) PickGame(mg); var some = Callable().Take(3).ToList();
+            var mg = FriendGames().FirstOrDefault(x => page == "manyscreen" ? !InStep(x) && CapOf(x) > 2 : InRoom(x) is "dolphin" or "lichii" || InRoom(x) == "" && InStep(x) && CapOf(x) > 2); if (mg.g == null) mg = FriendGames().FirstOrDefault(x => CapOf(x) > 2); if (mg.g != null) PickGame(mg); var some = Callable().Take(3).ToList();
             if (page == "many") { ShowFriends(OnlineLook == "room" ? "with" : ""); if (mg.g != null) PickGame(mg); frMany = true; frPicks.AddRange(some.Take(2).Select(f => f.Name)); BuildFriends(); FriendsPaint(); return; }
-            scr = new Shared { S = mg.s, G = mg.g, Way = page == "manyscreen" || mg.g == null ? "" : InRoom(mg) is { Length: > 0 } iw ? iw : "dolphin", Host = true, Here = PadsHere > 1 ? 2 : 1, Game = mg.g?.Name ?? "Game", St = "yes", All = Guests(some.Take(mg.g == null ? 3 : Math.Max(2, CapOf(mg.g) - (PadsHere > 1 ? 2 : 1))).ToList()), On = DateTime.Now };
+            scr = new Shared { S = mg.s, G = mg.g, Way = page == "manyscreen" || mg.g == null ? "" : InRoom(mg) is { Length: > 0 } iw ? iw : "dolphin", Host = true, Here = PadsHere > 1 ? 2 : 1, Game = mg.g?.Name ?? "Game", St = "yes", All = Guests(some.Take(mg.g == null ? 3 : Math.Max(2, CapOf(mg) - (PadsHere > 1 ? 2 : 1))).ToList()), On = DateTime.Now };
             for (int k = 0; k < scr.All.Count; k++) if (k < 2) { scr.All[k].St = "yes"; scr.All[k].Step = k == 0 ? "open" : "meet"; } page = "screen";
         }
-        if (page.StartsWith("kit")) { kitAt = page == "kitrun" ? 42 : -1; kitErr = page == "kitpad" ? "pad" : ""; kitWay = page switch { "kitn64" => "gopher64", "kit3ds" or "kit3dsrun" => "azahar", "kitdc" => "flycast", _ => "" }; if (page == "kitmany") kitFor = Callable().Take(3).ToList(); if (page == "kit3dsrun") kitAt = 42; page = "kit"; }
+        if (page.StartsWith("kit")) { kitAt = page == "kitrun" ? 42 : -1; kitErr = page == "kitpad" ? "pad" : ""; kitWay = page switch { "kitn64" => "gopher64", "kit3ds" or "kit3dsrun" => "azahar", "kitdc" => "flycast", "kitps2" or "kitps2run" => "ps2", "kitvita" or "kitvitano" => "vita3k", _ => "" }; if (page == "kitmany") kitFor = Callable().Take(3).ToList(); if (page is "kit3dsrun" or "kitps2run") kitAt = 42; if (page == "kitvitano") kitErr = "door"; page = "kit"; }
         if (page == "invitescreen") { var r = FriendGames().FirstOrDefault(x => !InStep(x)); frInvite = new FriendInvite { Id = "X", From = "sami_77", Shown = "Sami_77", Game = r.g?.Name ?? "Game", Sys = r.s?.Name ?? "psx", Screen = true, Until = DateTime.Now.AddMinutes(5) }; Friends.Invites.Add(frInvite); page = "invite"; }
         else if (page == "invite") { var r = FriendGames().FirstOrDefault(x => InStep(x) && CanSys(x.s)); if (r.g != null) { frInvite = new FriendInvite { Id = "X", From = "sami_77", Shown = "Sami_77", Game = r.g.Name, Sys = r.s.Name, Key = KeyOf(r.g), Until = DateTime.Now.AddMinutes(5) }; Friends.Invites.Add(frInvite); } }
         if (page is "signup" or "login") { frKind = page; page = "form"; frName.Text = "Sami_77"; frPass.Text = "12345678"; }

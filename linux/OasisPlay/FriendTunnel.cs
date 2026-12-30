@@ -54,8 +54,10 @@ public sealed class FriendTunnel : IDisposable
     /// web: a web port of this PC's (host: something listens on it; friend: it is opened for theirs), and one UDP port on each side that both
     /// emulators talk to (Peer, made here): what is sent to it on one PC comes out of it on the other
     /// tcp: these ports and nothing else, all of them lines that lose nothing (PSP, PspPlay.cs; DS, DsPlay.cs)
-    public FriendTunnel(bool host, int shift = 0, int udp = 0, int web = 0, int[]? tcp = null)
+    /// packed: of those, the ones whose words are packed on the way (PlayStation 2: 148 MB at every start, 12 packed), with more of them on the way at once
+    public FriendTunnel(bool host, int shift = 0, int udp = 0, int web = 0, int[]? tcp = null, int[]? packed = null)
     {
+        Packed = packed ?? Array.Empty<int>();
         if (tcp != null) { Udp = Array.Empty<int>(); Tcp = tcp; }
         if (udp > 0) { Udp = new[] { udp }; Tcp = Array.Empty<int>(); }
         if (web > 0)
@@ -113,6 +115,21 @@ public sealed class FriendTunnel : IDisposable
                 else if (six && !a.IsIPv6LinkLocal && !a.IsIPv6SiteLocal && !a.IsIPv6Multicast && !IPAddress.IsLoopback(a)) yield return a;
             }
         }
+    }
+    /// this PC's address on the network the friend's PC is on too: one that answered there itself. null: none did (another home, or it is not found yet)
+    public string? Near()
+    {
+        List<IPAddress> l; lock (gate) l = paths.Where(p => (DateTime.UtcNow - p.Value.Heard).TotalSeconds < 5).Select(p => p.Key.Address.IsIPv4MappedToIPv6 ? p.Key.Address.MapToIPv4() : p.Key.Address).Where(a => a.AddressFamily == AddressFamily.InterNetwork).ToList();
+        foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (n.OperationalStatus != OperationalStatus.Up || n.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+            foreach (var u in n.GetIPProperties().UnicastAddresses)
+            {
+                if (u.Address.AddressFamily != AddressFamily.InterNetwork || u.PrefixLength is < 8 or > 30) continue; uint mask = uint.MaxValue << (32 - u.PrefixLength); uint At(IPAddress a) => BinaryPrimitives.ReadUInt32BigEndian(a.GetAddressBytes()) & mask;
+                if (l.Any(a => At(a) == At(u.Address))) return u.Address.ToString();
+            }
+        }
+        return null;
     }
     async Task<IPEndPoint?> Stun(IPEndPoint to)
     {
@@ -213,6 +230,8 @@ public sealed class FriendTunnel : IDisposable
         }
         later.Add((System.Diagnostics.Stopwatch.GetTimestamp() + Lag * System.Diagnostics.Stopwatch.Frequency / 1000, pk, to));
     }
+    /// (a test: this part of the packets does not arrive)
+    internal double Lose;
     void Send(byte[] m, int n, IPEndPoint? to = null)
     {
         to ??= best; if (to == null || seal == null || closed) return;
@@ -222,6 +241,7 @@ public sealed class FriendTunnel : IDisposable
             if (closed) return; BinaryPrimitives.WriteInt64LittleEndian(no[4..], ++sent); no[4..].CopyTo(pk);
             seal.Encrypt(no, m.AsSpan(0, n), pk.Slice(8, n), pk.Slice(8 + n, 16));
         }
+        if (Lose > 0 && Random.Shared.NextDouble() < Lose) return;
         if (Lag > 0) { Later(pk.ToArray(), to); return; }
         try { sock.SendTo(pk, SocketFlags.None, to); Out += pk.Length; } catch (SocketException) { } catch (ObjectDisposedException) { }
     }
@@ -323,9 +343,11 @@ public sealed class FriendTunnel : IDisposable
     }
 
     // ---------------- the web requests (TCP): pieces with a number, sent again until the other side has them. [5][4 which][1 port][4 number][data; none: the end]
-    const int Piece = 1000, Ahead = 64;
+    const int Piece = 1000, Ahead = 64, Far = 512; readonly int[] Packed;
     sealed class Flow
     {
+        /// how many pieces may be on the way: always Ahead, or (packed) more while all goes well and half as many when one was lost
+        public double Room = Ahead; public bool Packed; public long Less;
         public int Id, Next, Want; public byte Port; public TcpClient? Client; public NetworkStream? To; public bool Ended, Done; public DateTime Touched = DateTime.UtcNow;
         public readonly SortedDictionary<int, (byte[] m, long at, int tries)> Out = new(); public readonly SortedDictionary<int, byte[]> Early = new();
         public readonly System.Collections.Concurrent.BlockingCollection<byte[]> Write = new();
@@ -336,12 +358,13 @@ public sealed class FriendTunnel : IDisposable
         while (!closed)
         {
             TcpClient c; try { c = l.AcceptTcpClient(); } catch { return; }
-            c.NoDelay = true; var f = new Flow { Id = Interlocked.Increment(ref flowNo), Port = (byte)port, Client = c, To = c.GetStream() }; lock (flows) flows[f.Id] = f; Run(f);
+            c.NoDelay = true; var f = new Flow { Id = Interlocked.Increment(ref flowNo), Port = (byte)port, Client = c, To = c.GetStream(), Packed = Packed.Contains(Tcp[port]) }; lock (flows) flows[f.Id] = f; Run(f);
         }
     }
     void Run(Flow f)
     {
         void Go(Action a) => new Thread(() => { try { a(); } catch { } }) { IsBackground = true, Name = "friend-web" }.Start();
+        if (f.Packed) { Go(() => PackIn(f)); Go(() => PackOut(f)); return; }
         Go(() =>
         {
             var b = new byte[Piece];
@@ -349,12 +372,49 @@ public sealed class FriendTunnel : IDisposable
         });
         Go(() => { foreach (var d in f.Write.GetConsumingEnumerable()) { if (d.Length == 0) { try { f.Client!.Client.Shutdown(SocketShutdown.Send); } catch { } return; } try { f.To!.Write(d); } catch { } } });
     }
+    // ---- packed: one stream each way for the whole line, and what was read here is all there at once on the other side (a flush after every read)
+    void PackIn(Flow f)
+    {
+        var b = new byte[64 << 10]; using var o = new Pieces(this, f);
+        using (var z = new System.IO.Compression.DeflateStream(o, System.IO.Compression.CompressionLevel.Fastest, true)) while (!closed && !f.Done) { int n; try { n = f.To!.Read(b, 0, b.Length); } catch { n = 0; } if (n <= 0) break; z.Write(b, 0, n); z.Flush(); o.Flush(); }
+        o.Flush(); Put(f, default); lock (f) { f.Ended = true; Finish(f); }
+    }
+    void PackOut(Flow f)
+    {
+        var b = new byte[64 << 10]; using var z = new System.IO.Compression.DeflateStream(new Queue(f.Write), System.IO.Compression.CompressionMode.Decompress); bool gone = false;
+        try { for (int n; (n = z.Read(b, 0, b.Length)) > 0;) f.To!.Write(b, 0, n); } catch (Exception e) { gone = true; if (e is InvalidDataException) Log("packed: " + e.Message); }
+        try { f.Client!.Client.Shutdown(SocketShutdown.Send); } catch { }
+        if (gone) foreach (var _ in f.Write.GetConsumingEnumerable()) { }   // (the program here is gone: what still comes is thrown away)
+    }
+    /// what the packer writes, in pieces for the way
+    sealed class Pieces(FriendTunnel t, Flow f) : Stream
+    {
+        readonly byte[] b = new byte[Piece]; int n;
+        public override void Write(ReadOnlySpan<byte> d) { while (d.Length > 0) { int k = Math.Min(d.Length, Piece - n); d[..k].CopyTo(b.AsSpan(n)); n += k; d = d[k..]; if (n == Piece) Flush(); } }
+        public override void Write(byte[] d, int at, int c) => Write(d.AsSpan(at, c));
+        public override void Flush() { if (n == 0) return; int k = n; n = 0; t.Put(f, b.AsSpan(0, k)); }
+        public override bool CanRead => false; public override bool CanSeek => false; public override bool CanWrite => true; public override long Length => throw new NotSupportedException(); public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] d, int at, int c) => throw new NotSupportedException(); public override long Seek(long o, SeekOrigin w) => throw new NotSupportedException(); public override void SetLength(long v) => throw new NotSupportedException();
+    }
+    /// the pieces that came, for the unpacker; an empty one, or no more: the end
+    sealed class Queue(System.Collections.Concurrent.BlockingCollection<byte[]> q) : Stream
+    {
+        byte[] now = Array.Empty<byte>(); int at; bool end;
+        public override int Read(Span<byte> d)
+        {
+            if (at == now.Length) { if (end || !q.TryTake(out var x, Timeout.Infinite) || x.Length == 0) { end = true; return 0; } now = x; at = 0; }
+            int k = Math.Min(d.Length, now.Length - at); now.AsSpan(at, k).CopyTo(d); at += k; return k;
+        }
+        public override int Read(byte[] d, int o, int c) => Read(d.AsSpan(o, c));
+        public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false; public override long Length => throw new NotSupportedException(); public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { } public override void Write(byte[] d, int o, int c) => throw new NotSupportedException(); public override long Seek(long o, SeekOrigin w) => throw new NotSupportedException(); public override void SetLength(long v) => throw new NotSupportedException();
+    }
     void Put(Flow f, ReadOnlySpan<byte> d)
     {
         var m = new byte[10 + d.Length]; m[0] = 5; BinaryPrimitives.WriteInt32LittleEndian(m.AsSpan(1), f.Id); m[5] = f.Port; d.CopyTo(m.AsSpan(10));
         lock (f)
         {
-            while (f.Out.Count >= Ahead && !closed && !f.Done) Monitor.Wait(f, 200);
+            while (f.Out.Count >= f.Room && !closed && !f.Done) Monitor.Wait(f, 200);
             if (closed || f.Done) return; BinaryPrimitives.WriteInt32LittleEndian(m.AsSpan(6), f.Next); f.Out[f.Next++] = (m, Environment.TickCount64, 1);
         }
         Send(m, m.Length);
@@ -366,7 +426,7 @@ public sealed class FriendTunnel : IDisposable
             if (!flows.TryGetValue(id, out f))
             {
                 if (!host || m[5] >= Tcp.Length || flows.Count > 400) return;   // (only the friend's side opens one)
-                f = flows[id] = new Flow { Id = id, Port = m[5] }; fresh = true;
+                f = flows[id] = new Flow { Id = id, Port = m[5], Packed = Packed.Contains(Tcp[m[5]]) }; fresh = true;
             }
         if (fresh) new Thread(() =>
         {
@@ -377,7 +437,7 @@ public sealed class FriendTunnel : IDisposable
         lock (f)
         {
             f.Touched = DateTime.UtcNow;
-            if (no >= f.Want && no < f.Want + 4 * Ahead && !f.Done && f.Want != int.MaxValue)
+            if (no >= f.Want && no < f.Want + (f.Packed ? 2 * Far : 4 * Ahead) && !f.Done && f.Want != int.MaxValue)
             {
                 f.Early[no] = m.AsSpan(10, len - 10).ToArray();
                 while (f.Early.Remove(f.Want, out var d)) { f.Write.Add(d); if (d.Length == 0) { f.Want = int.MaxValue; f.Early.Clear(); Finish(f); break; } f.Want++; }
@@ -389,7 +449,7 @@ public sealed class FriendTunnel : IDisposable
     void Acked(int id, int want)
     {
         Flow? f; lock (flows) flows.TryGetValue(id, out f); if (f == null) return;
-        lock (f) { foreach (var k in f.Out.Keys.TakeWhile(k => k < want).ToList()) f.Out.Remove(k); f.Touched = DateTime.UtcNow; Monitor.PulseAll(f); Finish(f); }
+        lock (f) { int got = 0; foreach (var k in f.Out.Keys.TakeWhile(k => k < want).ToList()) { f.Out.Remove(k); got++; } if (f.Packed && got > 0) f.Room = Math.Min(Far, f.Room + (f.Less == 0 ? got : (double)got * 4 / f.Room)); f.Touched = DateTime.UtcNow; Monitor.PulseAll(f); Finish(f); }
     }
     /// both ends said the end and everything arrived: closed (kept a while, to answer a piece that comes again)
     static void Finish(Flow f)
@@ -403,7 +463,7 @@ public sealed class FriendTunnel : IDisposable
         long t = Environment.TickCount64; int wait = Math.Clamp(Ping * 2 + 40, 80, 1000); var send = new List<byte[]>();
         foreach (var f in l) lock (f)
             foreach (var (k, o) in f.Out.Take(16).ToList())
-                if (t - o.at > wait * Math.Min(o.tries, 5)) { if (o.tries > 60) { f.Done = true; try { f.Client?.Dispose(); } catch { } break; } f.Out[k] = (o.m, t, o.tries + 1); send.Add(o.m); }
+                if (t - o.at > wait * Math.Min(o.tries, 5)) { if (o.tries > 60) { f.Done = true; try { f.Write.CompleteAdding(); f.Client?.Dispose(); } catch { } break; } f.Out[k] = (o.m, t, o.tries + 1); send.Add(o.m); if (f.Packed && t - f.Less > wait) { f.Less = t; f.Room = Math.Max(Ahead, f.Room / 2); } }
         foreach (var m in send) Send(m, m.Length);
     }
 
@@ -437,6 +497,14 @@ public sealed class FriendTunnel : IDisposable
         using (var x = new UdpClient()) { x.Send(new byte[60], 60, new IPEndPoint(IPAddress.Loopback, ((IPEndPoint)h.sock.LocalEndPoint!).Port)); }
         Ok("a number seen before counts for nothing", h.Fresh(h.seenTop + 5) && !h.Fresh(h.seenTop) && !h.Fresh(h.seenTop - 4000));
         bool gone = false; h.Word += w => gone |= w == "bye"; f.Dispose(); Thread.Sleep(300); Ok("the other side leaving is told", gone); web.Stop();
+        // a line whose words are packed: much that packs well one way (a state) and small words the other, at once, some packets lost
+        {
+            var pd = new TcpListener(IPAddress.Loopback, 0); pd.Start(); int pp = ((IPEndPoint)pd.LocalEndpoint).Port; using var ph = new FriendTunnel(true, tcp: new[] { pp }, packed: new[] { pp }); using var pf = new FriendTunnel(false, 300, tcp: new[] { pp }, packed: new[] { pp }); Task.WaitAll(ph.Look(), pf.Look());
+            var both = new CountdownEvent(2); ph.Open += () => both.Signal(); pf.Open += () => both.Signal(); ph.Meet(pf.PublicKey, pf.Addresses, "p"); pf.Meet(ph.PublicKey, ph.Addresses, "p"); Ok("the two sides met, packed", both.Wait(8000)); if (bad > 0) return bad; ph.Lose = pf.Lose = 0.02;
+            var big = new byte[40 << 20]; var rn = new Random(8); for (int i = 0; i < big.Length; i += 16) if (rn.Next(12) == 0) rn.NextBytes(big.AsSpan(i, 16)); using var c = new TcpClient { NoDelay = true }; c.Connect(IPAddress.Loopback, pp + 300); var cs = c.GetStream(); cs.WriteByte(9); using var hc = pd.AcceptTcpClient(); hc.NoDelay = true; var hs = hc.GetStream(); hs.ReadTimeout = cs.ReadTimeout = 20000; hs.ReadByte();
+            sw.Restart(); new Thread(() => { hs.Write(big); }).Start(); int small = 0; var talk = new Thread(() => { try { var w8 = new byte[8]; for (int i = 0; i < 300; i++) { cs.Write(BitConverter.GetBytes((long)i)); hs.ReadExactly(w8); if (BitConverter.ToInt64(w8) == i) small++; } } catch (IOException) { } }); talk.Start();
+            var came = new byte[big.Length]; bool whole = true; try { cs.ReadExactly(came); } catch (IOException) { whole = false; } double took = sw.Elapsed.TotalSeconds; talk.Join(20000); Ok("a packed line: 40 MB the same", whole && came.AsSpan().SequenceEqual(big), $"{took:0.0} s, {ph.Out >> 20} MB on the way"); Ok("and 300 small words the other way, each at once", small == 300, $"{small}"); pd.Stop();
+        }
         // Nintendo 64 with three: what one friend's emulator says to the other's goes through the host's PC
         {
             using var ha = new FriendTunnel(true, web: 50001); using var hb = new FriendTunnel(true, web: 50001); using var fa = new FriendTunnel(false, 7, web: 50001); using var fb = new FriendTunnel(false, 9, web: 50001); Task.WaitAll(ha.Look(), hb.Look(), fa.Look(), fb.Look());

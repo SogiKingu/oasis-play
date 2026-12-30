@@ -147,8 +147,12 @@ public static class OnlineKit
         {
             if (Has(p)) { say(100); return; }
             at = 0; var d = Of(p); Directory.CreateDirectory(d); var file = Path.Combine(Dir, p.Dir + ".new"); var exe = Path.Combine(d, p.Exe);
-            Net.Download(p.Url, file, (done, _, _) => say(at = (int)Math.Min(100, done * 100 / p.Size)), p.Size, Log); Check(file, p.Sha);
-            if (OperatingSystem.IsWindows()) { System.IO.Compression.ZipFile.ExtractToDirectory(file, d, true); File.Delete(file); }
+            // (a test: the files of a folder instead, checked the same)
+            if (Environment.GetEnvironmentVariable("OASIS_KIT_FROM") is { Length: > 0 } t && Path.Combine(t, p.Url[(p.Url.LastIndexOf('/') + 1)..]) is var own && File.Exists(own)) File.Copy(own, file, true);
+            else Net.Download(p.Url, file, (done, _, _) => say(at = (int)Math.Min(100, done * 100 / p.Size)), p.Size, Log);
+            Check(file, p.Sha);
+            if (p.Url.EndsWith(".7z")) { Unpack(file, d); File.Delete(file); if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(exe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute); }
+            else if (OperatingSystem.IsWindows()) { System.IO.Compression.ZipFile.ExtractToDirectory(file, d, true); File.Delete(file); }
             else
             {
                 File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute); File.Move(file, exe, true);
@@ -156,6 +160,15 @@ public static class OnlineKit
             if (!File.Exists(exe)) throw new Exception(p.Name + " did not unpack"); File.WriteAllText(Path.Combine(d, "version.txt"), p.Sha); Log(p.Name + " is here"); say(100);
         }
         finally { one.Release(); }
+    }
+    static void Unpack(string arc, string to)
+    {
+        var top = Path.GetFullPath(to) + Path.DirectorySeparatorChar; using var a = SharpCompress.Archives.ArchiveFactory.Open(arc); using var rd = a.ExtractAllEntries();   // (in the file's order: a solid .7z any other way starts over for each file)
+        while (rd.MoveToNextEntry())
+        {
+            if (rd.Entry.IsDirectory || rd.Entry.Key == null) continue; var dst = Path.GetFullPath(Path.Combine(to, rd.Entry.Key.Replace('/', Path.DirectorySeparatorChar))); if (!dst.StartsWith(top, StringComparison.Ordinal)) throw new InvalidDataException("a bad name in the archive");
+            Directory.CreateDirectory(Path.GetDirectoryName(dst)!); using var s = rd.OpenEntryStream(); using var f = File.Create(dst); s.CopyTo(f);
+        }
     }
     // ---- the PSP games' own online (PspNet.cs): PPSSPP itself, as its makers released it; when the player sets that up in Settings > Online
     static readonly Part Ppsspp = OperatingSystem.IsWindows()
@@ -170,10 +183,20 @@ public static class OnlineKit
     public const string FlycastVersion = "2.7";
     public static string FlycastDir => Of(Flycast); public static string FlycastExe => Path.Combine(FlycastDir, Flycast.Exe); public static bool HasFlycast => Has(Flycast);
     public static void GetFlycast(Action<int> say) => GetOne(Flycast, say);
+    // ---- PlayStation 2, each on their own PC (Ps2Play.cs): RetroArch's newest and libretro's own core made from PCSX2, unchanged, in one file for each system.
+    // One build for everybody, else the two are not in step; the first time such a game is played. The same RetroArch joins Game Boy Advances ("gba", LinkPlay.cs)
+    static readonly Part Ps2 = OperatingSystem.IsWindows()
+        ? new("PlayStation 2 online", "ps2", Kits + "ps2-win-x64.7z", "a8fe5c468912dcf19120820cc29da8b668ff7a2a7dcbe95d61a1f823ebbdefdb", 63051917, "retroarch.exe")
+        : new("PlayStation 2 online", "ps2", Kits + "ps2-linux-x64.7z", "aba72430c7a1359f52ddb3cc4c5ada7919d7bae7f01201438725496b864d9901", 18519815, "RetroArch.AppImage");
+    const string Kits = "https://github.com/SogiKingu/oasis-play/releases/download/online-kit-1/";
+    public const string Ps2Version = "2026-12-29";
+    public static string Ps2Dir => Of(Ps2); public static string Ps2Exe => Path.Combine(Ps2Dir, Ps2.Exe); public static bool HasPs2 => Has(Ps2);
+    public static string Ps2Core => Path.Combine(Ps2Dir, OperatingSystem.IsWindows() ? "pcsx2_libretro.dll" : "pcsx2_libretro.so");
+    public static void GetPs2(Action<int> say) => GetOne(Ps2, say);
     /// what a way of playing (RoomPlay.Way) needs first and is not here: "" nothing, else what to get
-    public static string Lacks(string way) => way == "gopher64" && !HasN64 || way == "azahar" && !HasAzahar || way == "flycast" && !HasFlycast ? way : "";
-    public static long SizeOf(string way) => way == "azahar" ? Azahar.Size : way == "flycast" ? Flycast.Size : N64.Size;
-    public static void Get(string way, Action<int> say) { if (way == "azahar") GetAzahar(say); else if (way == "flycast") { GetFlycast(say); Quiet(Flycast); } else { GetN64(say); Quiet(N64); } }
+    public static string Lacks(string way) => way == "gopher64" && !HasN64 || way == "azahar" && !HasAzahar || way == "flycast" && !HasFlycast || way is "ps2" or "gba" && !HasPs2 || way == "vita3k" && !VitaDoor.Open ? way : "";
+    public static long SizeOf(string way) => way == "azahar" ? Azahar.Size : way == "flycast" ? Flycast.Size : way is "ps2" or "gba" ? Ps2.Size : way == "vita3k" ? 0 : N64.Size;
+    public static void Get(string way, Action<int> say) { if (way == "vita3k") VitaDoor.Ask(); else if (way == "azahar") GetAzahar(say); else if (way == "flycast") { GetFlycast(say); Quiet(Flycast); } else if (way is "ps2" or "gba") { GetPs2(say); Quiet(Ps2); } else { GetN64(say); Quiet(N64); } }
     /// Windows: gopher64 listens for other PCs' names (mDNS, a part of its network library, and it cannot be turned off) and Flycast at its own port,
     /// so Windows' firewall would ask about them over the first game. They need nothing from outside: a rule that keeps everything out answers that
     /// before, with the administrator's yes. No, or it failed: Windows asks by itself then, and whatever is answered the game goes on
@@ -196,7 +219,7 @@ public static class OnlineKit
     public static void Remove()
     {
         if (!one.Wait(0)) return;
-        try { N64Save.Back(); DcCard.Back(); foreach (var p in Parts.Append(N64).Append(Azahar).Append(Ppsspp).Append(Flycast)) try { if (p == N64 && N64Save.Waiting || p == Flycast && DcCard.Waiting) { Log(p.Name + " stays: a save in it is not back yet"); continue; } if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
+        try { N64Save.Back(); DcCard.Back(); Ps2Card.Back(); foreach (var p in Parts.Append(N64).Append(Azahar).Append(Ppsspp).Append(Flycast).Append(Ps2)) try { if (p == N64 && N64Save.Waiting || p == Flycast && DcCard.Waiting) { Log(p.Name + " stays: a save in it is not back yet"); continue; } if (Directory.Exists(Of(p))) Directory.Delete(Of(p), true); } catch (Exception e) { Log(e.Message); } if (OperatingSystem.IsLinux()) try { File.Delete(KdeFile); } catch { } }
         finally { one.Release(); }
     }
     /// Linux, KDE: the file that lets Sunshine take the screen (ScreenPlay.Sunshine)

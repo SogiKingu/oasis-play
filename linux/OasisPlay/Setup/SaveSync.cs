@@ -164,6 +164,7 @@ public static class SaveSync
                 else if (core == "ppsspp") { Add("RetroArch-saves-PPSSPP-SAVEDATA"); Add("RetroArch-saves-PPSSPP-STATE"); }
                 else Add("RetroArch-saves-" + lib);
                 if (core == "flycast") Add("RetroArch-Dreamcast-VMU");
+                if (core is "mgba" or "gearsystem") Add("RetroArch-saves-Link cable");   // (the other players' with the cable: LinkPlay.cs)
                 break;
             case "duckstation": Add("DuckStation-memcards"); Add("DuckStation-savestates"); break;
             case "pcsx2": Add("PCSX2-memcards"); Add("PCSX2-sstates"); break;

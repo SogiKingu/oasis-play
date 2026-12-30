@@ -21,15 +21,15 @@ public sealed partial class LibraryWindow
     /// the most players of a game as its data says ("1-4"); 0: not known
     static int Upto(LibGame g) => System.Text.RegularExpressions.Regex.Matches(g.Players, @"\d+") is { Count: > 0 } m && int.TryParse(m[^1].Value, out int n) ? n : 0;
     /// all the players a game on one screen takes, four at the most
-    static int CapOf(LibGame g) => Upto(g) is > 1 and var n ? Math.Min(4, n) : 4;
+    static int CapOf((LibSystem s, LibGame g) x) => Linked(x.s, x.g) is > 0 and var c ? c : Upto(x.g) is > 1 and var n ? Math.Min(4, n) : 4;
     /// the same, each on their own PC: what the emulator can do too. A Genesis game is asked in the background the first time (GenesisPads.cs)
     int StepCap((LibSystem s, LibGame g) x)
     {
-        if (InRoom(x) != "") return CapOf(x.g); if (Sega8(x.g)) return 2;
-        if (!Genesis(x)) return Upto(x.g) > 2 ? CapOf(x.g) : 2; if (Upto(x.g) is 1 or 2) return 2;
-        if (GenesisPads.Known(x.g.File) is { } k) return k != "" ? CapOf(x.g) : 2;
+        if (InRoom(x) != "") return CapOf(x); if (Sega8(x.g)) return 2;
+        if (!Genesis(x)) return Upto(x.g) > 2 ? CapOf(x) : 2; if (Upto(x.g) is 1 or 2) return 2;
+        if (GenesisPads.Known(x.g.File) is { } k) return k != "" ? CapOf(x) : 2;
         if (tapAsked.Add(x.g.File)) _ = GenesisPads.Of(x.g.File).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (FriendsOpen && frSure == null && !frBusy && frPage is "list" or "with" or "friend" or "invite") { if (frGame is { } now) Trim(now); BuildFriends(); } }));
-        return CapOf(x.g);
+        return CapOf(x);
     }
     readonly HashSet<string> tapAsked = new();
     static bool Genesis((LibSystem s, LibGame g) x) => Opt((x.g.From ?? x.s).Command, "Core") is "genesis_plus_gx" or "picodrive" && !Sega8(x.g);
@@ -39,15 +39,15 @@ public sealed partial class LibraryWindow
     /// how many friends this game can have at once
     int Most((LibSystem s, LibGame g) x)
     {
-        if (!Over(x)) { string w = InRoom(x); if (RoomPlay.Beside(w) || w is "psx" or "flycast") return RoomPlay.Most(w); }
-        return Math.Clamp((Over(x) ? CapOf(x.g) : StepCap(x)) - frHere, 1, 3);
+        if (!Over(x)) { string w = InRoom(x); if (RoomPlay.Beside(w) || RoomPlay.Same(w) || w is "flycast" or "ps2") return RoomPlay.Most(w); }
+        return Math.Clamp((Over(x) ? CapOf(x) : StepCap(x)) - frHere, 1, 3);
     }
     /// how many can play at this PC: one for each controller, and one place left for a friend. 1: it is not asked
     int HereMost((LibSystem s, LibGame g)? own, bool screen, bool host)
     {
         int pads = Math.Min(3, PadsHere); if (pads < 2) return 1; if (screen && own == null) return pads; if (own is not { } x) return 1;
         string w = screen || !InStep(x) ? "" : InRoom(x); if (w is "lichii" or "xemu") return pads; if (w != "" && !RoomPlay.Several(w) && !(host && OnScreen(x.s, x.g))) return 1;
-        return Math.Clamp((screen || !InStep(x) || w != "" ? CapOf(x.g) : StepCap(x)) - 1, 1, pads);
+        return Math.Clamp((screen || !InStep(x) || w != "" ? CapOf(x) : StepCap(x)) - 1, 1, pads);
     }
     static string HereWord(int n) => n switch { 2 => Lang.Tr("على جهازي: أنا وواحد بجنبي", "On my PC: me and one more"), 3 => Lang.Tr("على جهازي: أنا واثنين بجنبي", "On my PC: me and two more"), _ => Lang.Tr("على جهازي: أنا لحالي", "On my PC: just me") };
     static string MeWord(int n) => n switch { 2 => Lang.Tr("أنت وواحد بجنبك", "You and one more"), 3 => Lang.Tr("أنت واثنين بجنبك", "You and two more"), _ => Lang.Tr("أنت", "You") };

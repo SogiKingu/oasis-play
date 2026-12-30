@@ -15,6 +15,12 @@ public abstract record RaRoom(bool Host, int Port, int Buffer, string Out) : Fri
     /// more lines of RetroArch's own settings, and the files they need
     protected abstract List<string> Own(string rom, string nick);
     protected virtual string Named(string nick) => nick;
+    /// the core's file when it is one of ours (null: the player's own), and the game, as the last of RetroArch's arguments
+    public virtual string? CorePath() => null;
+    public virtual List<string> Content(string rom) => new() { rom };
+    /// it runs in the RetroArch that was fetched for playing together (OnlineKit.Ps2Exe), not in the player's own; then all its arguments (cfg: more lines)
+    public virtual bool Kit => false;
+    public virtual string[] Start(string cfg) => Array.Empty<string>();
     /// before RetroArch's other arguments
     public override List<string> Args(string rom, string nick) => new();
     public override Dictionary<string, string> Env(string rom) => new();

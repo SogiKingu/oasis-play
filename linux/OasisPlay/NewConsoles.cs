@@ -153,7 +153,7 @@ public static class NewConsoles
         t = Set(t, "sys.files", "hdd_path", Str(disk));
         t = Set(t, "display.quality", "surface_scale", res switch { "high" => "4", "desktop" => "3", _ => "2" });
         t = Set(t, "display.window", "fullscreen_on_startup", "true"); t = Set(t, "display.ui", "show_menubar", "false"); t = Set(t, "display.ui", "show_notifications", "false");
-        for (int i = 0; i < 4; i++) t = Set(t, "input.bindings", $"port{i + 1}", Str(i < guids.Count ? guids[i] : ""));   // (each player's controller in their port; the rest by itself)
+        for (int i = 0; i < 4; i++) t = Set(t, "input.bindings", $"port{i + 1}", Str(i < guids.Count ? guids[i] : i == 0 ? "keyboard" : ""));   // (each player's controller in their port; nobody has one: the keyboard, else no key would do anything)
         File.WriteAllText(cfg, t, Utf);
         r.Args.AddRange(XboxArgs(rom));
     }
@@ -208,7 +208,7 @@ public static class NewConsoles
     }
 
     // ---------------- PS Vita
-    static string VitaExe => Win ? Path.Combine(Paths.Root, "Emulators", "Vita3K", "Vita3K.exe") : Paths.Emu("Vita3K.AppImage");
+    internal static string VitaExe => Win ? Path.Combine(Paths.Root, "Emulators", "Vita3K", "Vita3K.exe") : Paths.Emu("Vita3K.AppImage");
     static bool Filled(string dir) { try { return Directory.Exists(dir) && Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Any(); } catch { return false; } }
     static string? Pup(string name) { try { return Directory.Exists(Bios("PS Vita")) ? Directory.EnumerateFiles(Bios("PS Vita"), name, new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive, RecurseSubdirectories = true }).FirstOrDefault() : null; } catch { return null; } }
     static readonly Regex IdRx = new(@"PCS[A-Z]\d{5}");
@@ -254,7 +254,7 @@ public static class NewConsoles
         while (!p.WaitForExit(200)) if (Stop || DateTime.Now > end) { try { p.Kill(true); p.WaitForExit(5000); } catch { } log(Stop ? "Vita3K: stopped by the player" : "Vita3K: took too long, stopped"); return -1; }
         log($"Vita3K {args[0]}: done ({p.ExitCode})"); return p.ExitCode;
     }
-    static string Yml(string t, string key, string val) { var rx = new Regex($@"(?m)^{Regex.Escape(key)}:[^\r\n]*"); return rx.IsMatch(t) ? rx.Replace(t, _ => $"{key}: {val}", 1) : (t == "" || t.EndsWith('\n') ? t : t + "\n") + $"{key}: {val}\n"; }
+    internal static string Yml(string t, string key, string val) { var rx = new Regex($@"(?m)^{Regex.Escape(key)}:[^\r\n]*"); return rx.IsMatch(t) ? rx.Replace(t, _ => $"{key}: {val}", 1) : (t == "" || t.EndsWith('\n') ? t : t + "\n") + $"{key}: {val}\n"; }
     /// this player's user on the console (its own saves): ux0/user/NN, known by oasis.txt in it; main: 00
     static string VitaUser(Player? who)
     {

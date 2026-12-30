@@ -131,7 +131,7 @@ public sealed class WinGame
     readonly string root = Paths.Root, here = Path.Combine(Paths.Root, "Tools", "GameLauncher");
     string Emu, Core, Rom;
     readonly string coreAsked;   // the core as the command gave it (a restart for a new controller starts from it again)
-    string listed = ""; bool resumed; string resumeState = "";   // after "New controller": the same game again (Launch.ps1 -Listed -Resumed -ResumeState)
+    string listed = ""; bool resumed, joinedBefore; string resumeState = "";   // after "New controller": the same game again (Launch.ps1 -Listed -Resumed -ResumeState)
     public DateTime Picked = DateTime.Now;
     /// the emulator started (the games window: the game is on), the game over (back to the games)
     public Action<Process?>? Started; public Action? Ended;
@@ -164,7 +164,7 @@ public sealed class WinGame
         (string Section, string Key, string On, string Off)? Multitap = null, bool Borderless = false);
     static readonly Dictionary<string, EmuDef> Emus = new()
     {
-        ["retroarch"] = new(@"Emulators\RetroArch\retroarch.exe", g => new() { "-L", g.Room is PsxRoom ? PsxCore.Put() : $@"cores\{g.Core}_libretro.dll", "--appendconfig=" + g.raCfg, g.Rom }, "retroarch"),
+        ["retroarch"] = new(@"Emulators\RetroArch\retroarch.exe", g => new List<string> { "-L", (g.Room as RaRoom)?.CorePath() ?? $@"cores\{g.Core}_libretro.dll", "--appendconfig=" + g.raCfg }.Concat((g.Room as RaRoom)?.Content(g.Rom) ?? new() { g.Rom }).ToList(), "retroarch"),
         ["duckstation"] = new(@"Emulators\DuckStation\duckstation-qt-x64-ReleaseLTCG.exe", g => new() { "-batch", "-fullscreen", "--", g.Rom }, "sdlslots", @"Emulators\DuckStation\settings.ini", "duckstation-pad.txt", ("ControllerPorts", "MultitapMode", "Port1Only", "Disabled")),
         ["pcsx2"] = new(@"Emulators\PCSX2\pcsx2-qt.exe", g => new() { "-batch", "-fullscreen", "--", g.FirstDisc }, "sdlslots", @"Emulators\PCSX2\inis\PCSX2.ini", "pcsx2-pad.txt", ("Pad", "MultitapPort1", "true", "false")),
         ["rpcs3"] = new(@"Emulators\RPCS3\rpcs3.exe", g => new() { "--no-gui", g.Rom }, "rpcs3"),
@@ -185,6 +185,8 @@ public sealed class WinGame
         ["gopher64"] = new(@"Tools\online\gopher64\gopher64.exe", g => new() { g.Rom }, Borderless: true),
         // Dreamcast with a friend, the same (DreamcastPlay.cs)
         ["flynet"] = new(@"Tools\online\flycast\flycast.exe", g => new() { g.Rom }),
+        // PlayStation 2 with a friend, and Game Boy Advances joined on this PC (LinkPlay.cs): RetroArch as for the other systems, only the one and the core both PCs have (Ps2Play.cs)
+        [Ps2Room.Exe] = new(@"Tools\online\ps2\retroarch.exe", g => ((RaRoom)g.Room!).Start(g.raCfg).ToList(), "retroarch"),
         // 3DS with a friend, the same (ThreeDsPlay.cs)
         ["pspnet"] = new(@"Tools\online\ppsspp\PPSSPPWindows64.exe", g => new() { "--fullscreen", g.Rom }),
         ["azahar"] = new(@"Tools\online\azahar\azahar-windows-msvc-2127.1.1\azahar.exe", g => new() { "-f", g.Rom }),
@@ -265,7 +267,7 @@ public sealed class WinGame
     /// a game with a friend, picked in the games window (Online.cs): opened for them or joined, with no question before it
     public FriendWant? Friend;
     /// with a friend, each on their own PC (RoomPlay.cs): what the emulator is started with. A game started again is not the friend's any more
-    FriendRoom? Room => resumed ? null : Friend?.Room;
+    FriendRoom? Room => resumed && Friend?.Room is not LinkRoom ? null : Friend?.Room;
     /// who plays in which order (the pads' numbers); empty: ○ / Esc / «رجوع» on it, back to the games and nothing starts
     Task<List<int>> AskPlayers(int max, int count)
     {
@@ -369,9 +371,10 @@ public sealed class WinGame
         if (Emu == "retroarch" && Room is N64Room) { Emu = "gopher64"; Core = ""; Log("with a friend, each on their own PC: gopher64"); }
         if (Emu is "retroarch" or "flycast" && Room is FlycastRoom) { Emu = "flynet"; Core = ""; Log("with a friend, each on their own PC: Flycast"); }
         if (Emu == "retroarch" && Room is AzaharRoom) { Emu = "azahar"; Core = ""; Log("with a friend, each on their own PC: Azahar"); }
-        if (Room is PsxRoom px && PsxRoom.Takes(Emu, Core)) { px.Was = Emu; Emu = "retroarch"; Core = PsxRoom.CoreFile; Log($"with a friend, each on their own PC: RetroArch (alone: {px.Was})"); }
-        if (Friend != null && Emu == "retroarch") Core = FriendPlay.CoreFor(Core, Rom, Path.Combine(root, @"Emulators\RetroArch\cores"));   // (a core both systems can play with)
-        E = Emus[Emu];
+        if (Room is StepRoom px && px.Fits(Emu, Core)) { px.Was = Emu; Emu = "retroarch"; Core = px.CoreFile; Log($"with a friend, each on their own PC: RetroArch (alone: {px.Was})"); }
+        if (Room is Ps2Room && Ps2Room.Takes(Emu)) { Emu = "retroarch"; Core = Ps2Room.CoreFile; Log("with a friend, each on their own PC: RetroArch's PlayStation 2 core"); }
+        if (Friend != null && Emu == "retroarch" && Room is not Ps2Room) Core = FriendPlay.CoreFor(Core, Rom, Path.Combine(root, @"Emulators\RetroArch\cores"));   // (a core both systems can play with)
+        E = Emus[Room is Ps2Room ? Ps2Room.Exe : Emu];
         // the SDL2 order, asked at once (meanwhile the questions): only these emulators use it
         if (Emu is "retroarch" or "flycast" or "melonds" or "cemu" && Pads.List.Count > 0 && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_FAKE_PADS_JSON"))) sdl2 = WinPad.Sdl2Order();
         int maxPlayers = Emu is "ppsspp" or "melonds" or "vita3k" ? 1 : 4;
@@ -422,8 +425,26 @@ public sealed class WinGame
             }
         }
 
+        // ---------- a Game Boy Advance or Game Gear game for the link cable: alone, or a console for each on this screen (LinkPlay.cs). With a friend's controller here nobody is asked
+        if ((!resumed || joinedBefore) && Friend == null && Rom != "" && pads.Count > 1 && await Task.Run(() => LinkPlay.Most(Emu, Core, Rom)) is >= 2 and var consoles)
+        {
+            int c = joinedBefore || pads.Any(p => p.Far) ? 1 : await Ask("link", 0, done => Pickers.PickVersion(LinkPlay.Ways, done, LinkPlay.AskEn, LinkPlay.AskAr));
+            if (c < 0) { Log("link: back"); return false; }
+            if (c == 1)
+            {
+                var w = LinkPlay.Want(Core, consoles, pads.Count); var lr = (LinkRoom)w.Room!; lr.Rom = Rom;
+                Action? note = null; void Tell(string en, string ar) => Dispatcher.UIThread.Post(() => { note?.Invoke(); note = en == "" || DryRun ? null : Pickers.Busy(en, ar, () => NewConsoles.Stop = true); });
+                if (!DryRun && !await Task.Run(() => LinkPlay.Fetch(lr, Tell)))
+                {
+                    if (!NewConsoles.Stop) await Ask("console", 0, done => Pickers.Ask("The program did not download", "ما اكتمل تنزيل البرنامج", "Check the internet and try again. You can play alone meanwhile.", "تأكد من الإنترنت وجرّب مرة ثانية. وتقدر تلعب لحالك الحين.", new[] { ("Back to the games", "ارجع للألعاب", "", "") }, done));
+                    return false;
+                }
+                Friend = w; room = lr; Core = lr.CoreFile; maxPlayers = 4; if (lr.Kit) E = Emus[Ps2Room.Exe]; Log($"consoles joined on this screen, {consoles} at most: {lr.CoreFile}");
+            }
+        }
+
         // ---------- BIOS, firmware or keys the game's system needs and this PC does not have
-        if (!resumed && romListed != "" && Room is not (PsxRoom or FlycastRoom))   // (PlayStation with a friend: the core has a free system file of its own; Dreamcast: Flycast its built-in system)
+        if (!resumed && romListed != "" && Room is not (StepRoom or FlycastRoom or Ps2Room))   // (PlayStation 2: both sides have looked already, Ps2Bios) (in step with a friend's: PlayStation's core has a free system file of its own, the others' were looked at before; Dreamcast: Flycast its built-in system)
             try
             {
                 var miss = await Task.Run(() => MissingFiles(romListed, root));
@@ -473,7 +494,7 @@ public sealed class WinGame
         if (order.Count == 0) { Log("who's playing: back to the games (nothing started)"); return false; }   // (○ / Esc / «رجوع»: no emulator, no watcher, the games again)
         if (farN > 0) { order = order.Where(i => i < pads.Count && !pads[i].Far).Concat(Enumerable.Range(0, pads.Count).Where(i => pads[i].Far)).ToList(); Log($"players: {hereN} here, {farN} of a friend's"); }
         players = order.Where(i => i < pads.Count).Take(maxPlayers).Select(i => pads[i]).ToList();
-        Log("Order: " + string.Join(" > ", players.Select(p => p.Name)));
+        Log("Order: " + string.Join(" > ", players.Select(p => p.Name))); if (room is LinkRoom joined) joined.Consoles = players.Count;
 
         // ---------- the player (Settings > Players): their own saves in each emulator
         Player? who = null; try { who = Players.Current(); } catch (Exception e) { Log("players: " + e.Message); }
@@ -611,7 +632,9 @@ public sealed class WinGame
             case "retroarch":
             {
                 var lines = new List<string>();
-                if (players.Count > 0) for (int i = 0; i < 4; i++) lines.Add($"input_player{i + 1}_joypad_index = \"{(i < players.Count && players[i].Sdl2Index >= 0 ? players[i].Sdl2Index : 15)}\"");   // 15 = none (never -1: RetroArch crashes on it)
+                // (Ps2Play: that RetroArch counts the controllers as this program does, with SDL 3)
+                if (Room is RaRoom { Kit: true }) { for (int i = 0; i < 4; i++) lines.Add($"input_player{i + 1}_joypad_index = \"{(i < players.Count && pads.IndexOf(players[i]) is >= 0 and var at ? at : 15)}\""); }
+                else if (players.Count > 0) for (int i = 0; i < 4; i++) lines.Add($"input_player{i + 1}_joypad_index = \"{(i < players.Count && players[i].Sdl2Index >= 0 ? players[i].Sdl2Index : 15)}\"");   // 15 = none (never -1: RetroArch crashes on it)
                 if (Core == "azahar") lines.Add("video_driver = \"glcore\"");
                 else if (RaVideo.Driver(root) is var vd && vd != "vulkan") lines.Add($"video_driver = \"{vd}\"");   // (no Vulkan on this PC, or it failed here: RaVideo.cs)
                 // in-game menu cheats: the game's cheat list loads by itself, the menu turns cheats on/off over the network command port
@@ -1101,7 +1124,8 @@ public sealed class WinGame
         var extra = new List<string>(); int result = 0; bool spotTried = false; string? playerState = null;
         if (resumeState != "" && File.Exists(resumeState)) extra = Emu == "dolphin" ? new() { "-s", resumeState } : new() { "-statefile", resumeState };
 
-        if (Room == null && PsxRoom.Takes(Emu, Core) && !DryRun) await Task.Run(PsxSave.Back);
+        if (Room == null && !DryRun) await Task.Run(StepRoom.AllBack);
+        if (Room == null && Ps2Room.Takes(Emu) && !DryRun) await Task.Run(Ps2Card.Back);
         if (Room == null && (Emu == "flycast" || Emu == "retroarch" && Core == "flycast") && !DryRun) await Task.Run(DcCard.Back);
         if (Emu == "retroarch" && Core == "mupen64plus_next" && !DryRun) await Task.Run(N64Save.Back);   // (a game with a friend that was cut off: its save)
         // ---------- continue where you left off (RetroArch, DuckStation and PCSX2 keep the spot when the game is closed)
@@ -1114,7 +1138,7 @@ public sealed class WinGame
         {
             if (Emu == "retroarch") { var b = Path.GetFileNameWithoutExtension(Rom); try { canResume = Directory.Exists(raStates) && Directory.EnumerateFiles(raStates, b + ".state.auto", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchType = MatchType.Win32 }).FirstOrDefault(f => !OldSpot.Is(Rom, f, Core)) is { } sf && (spotFile = sf) != ""; } catch { } }
             else if (Emu == "duckstation") canResume = Prop(resumeMap, resumeKey) is { } dp && !OldSpot.Since(Rom, dp.ToString());
-            else if (Emu == "pcsx2") canResume = Prop(resumeMap, pcsx2Key) is { } rp && File.Exists(spotFile = rp.ToString());
+            else if (Emu == "pcsx2") canResume = Prop(resumeMap, pcsx2Key) is { } rp && File.Exists(spotFile = rp.ToString()) && !OldSpot.Is(Rom, spotFile);
         }
         bool resumeNow = false; if (Friend != null) canResume = false;   // (the host's game is the one both play)
         bool PlayOn(string id, bool def) => gsMine.TryGetValue(id, out var gv) && gv != "" ? gv == "on" : Paths.Play(id, def, root);   // this game's own choice, else Settings > Playing
@@ -1131,7 +1155,7 @@ public sealed class WinGame
         // ---------- play online with someone on another PC: RetroArch's netplay, for the systems it plays in step
         var friendLines = new List<string>(); var netArgs = new List<string>();   // (netArgs: kept for a start again after the cheats or settings)
         if (Emu == "retroarch" && Room is { Dir: not "" } own) { friendLines = own.Lines(Rom, Friend!.Me); netArgs.AddRange(own.Args(Rom, Friend.Me)); }   // (each on their own PC, in RetroArch: RaRoom.cs)
-        if (FriendPlay.Can(Emu, Core) && !resumed)
+        if (FriendPlay.Can(Emu, Core) && !resumed && Room == null)
             try
             {
                 FriendLink.Current?.Dispose();
@@ -1217,7 +1241,9 @@ public sealed class WinGame
             catch (Exception e) { Log("save slot: " + e.Message); }
             var room = Emu == Room?.Emu ? Room : null;
             if (room == null && Emu == "lichii" && !DryRun) LichiiRoom.Back();   // (a game with a friend that was cut off: Lichii gets its own back)
-            if (room != null) { room.Wide = gsMine.GetValueOrDefault("wide", ""); if (!DryRun) await Task.Run(() => room.Prepare(Rom, Pads.LeaderPad() is { } mine ? Pads.PathOf(mine) : "", gsMine.GetValueOrDefault("res", ""))); if (room.Dir == "") args0 = room.Args(Rom, Friend!.Me); }
+            if (room == null && Emu == "vita3k" && !DryRun) VitaRoom.Back();
+            if (room is VitaRoom vr) vr.Nick = Friend!.Me;
+            if (room != null) { room.Wide = gsMine.GetValueOrDefault("wide", ""); if (!DryRun) await Task.Run(() => room.Prepare(Rom, Pads.LeaderPad() is { } mine ? Pads.PathOf(mine) : "", gsMine.GetValueOrDefault("res", ""))); if (room.Dir == "" && room is not VitaRoom) args0 = room.Args(Rom, Friend!.Me); }
             if (room is { Stopped: true } && !DryRun) { Log("the friend left before the start"); await Task.Run(() => room.Done(Rom)); break; }
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, Arguments = string.Join(' ', args0.Select(Quote)), UseShellExecute = false };
             if (room != null) { foreach (var (k, x) in room.Env(Rom)) psi.Environment[k] = x; room.Going(); }
@@ -1236,7 +1262,7 @@ public sealed class WinGame
             w = await Watch(proc!, homeMenu, until, manual, dsv, result is not (2 or 3 or 4));
             result = w.Result;
             Log(result switch { 1 => "Closed by the player", 2 => "Restart for cheats (keep spot)", 3 => "Restart for cheats", 4 => "New controller: choose players", 5 => "Play time over", 6 => "Switch player", _ => $"Exited (code {w.ExitCode})" });
-            FailedFast = room is null or PspNetRoom && result == 0 && (w.ExitCode != 0 && (DateTime.Now - ranAt).TotalSeconds < 15 || (DateTime.Now - ranAt).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
+            FailedFast = room is null or PspNetRoom or LinkRoom && result == 0 && (w.ExitCode != 0 && (DateTime.Now - ranAt).TotalSeconds < 15 || (DateTime.Now - ranAt).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
             if (resumeNow && !spotTried && room == null && result == 0 && (DateTime.Now - ranAt).TotalSeconds < 8) FailedFast = true;   // (PCSX2 with a spot it does not open: code 0 after about 3 s)
             // RetroArch gone at once on Vulkan (a PC whose Vulkan does not work): this PC keeps Direct3D 11 from now on, and the game starts
             // again on it right away, once (RaVideo.cs; the settings guard reads the same mark, so update and repair leave it)
@@ -1284,13 +1310,13 @@ public sealed class WinGame
         Script(Path.Combine(root, @"Tools\save-backup.ps1"), "-Since", playStart.ToString("s"));
         LearnId(proc, playStart);
         // a dated copy of the saves this game changed (Settings > Saves > "Restore a save")
-        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu is "gopher64" or "azahar" or "pspnet" or "flynet" ? "retroarch" : Room is PsxRoom pr ? pr.Was : Emu);
+        Script(Path.Combine(root, @"Tools\save-snapshot.ps1"), "-Since", playStart.ToString("s"), "-Game", Rom != "" ? Path.GetFileNameWithoutExtension(gameFile != "" ? gameFile : Rom) : Emu, "-Emu", Emu is "gopher64" or "azahar" or "pspnet" or "flynet" ? "retroarch" : Room is StepRoom pr ? pr.Was : Room is Ps2Room ? "pcsx2" : Emu);
         if (result == 4)
         {
             // the same game again: all the controllers found, "Who's playing?", the emulator set up for them
             await Task.Run(() => { try { proc.WaitForExit(15000); } catch { } Thread.Sleep(500); });
             if (!Pads.Faking && Pads.Ok) { Pads.Shutdown(); Pads.Init(); }
-            var again = new WinGame(Emu, coreAsked, Rom) { listed = gsRom, gameFile = gameFile, resumed = true, resumeState = playerState ?? "", Picked = DateTime.Now, AskPlayersHere = AskPlayersHere };
+            var again = new WinGame(Emu, coreAsked, Rom) { listed = gsRom, gameFile = gameFile, resumed = true, joinedBefore = Room is LinkRoom, resumeState = playerState ?? "", Picked = DateTime.Now, AskPlayersHere = AskPlayersHere };
             Log("new controller: the launcher again for the same game");
             await again.Flow();
         }
@@ -1422,7 +1448,7 @@ public sealed class WinGame
             // a friend's controllers from their own PC (ScreenPlay): they play, and never touch the menu or close the game
             ["friend"] = Pads.FarFrom != null, ["farKnown"] = Pads.FarBase != null, ["farBase"] = new JsonArray((Pads.FarBase ?? Array.Empty<string>()).Select(x => (JsonNode)x).ToArray()), ["far"] = new JsonArray(pads.Where(p => p.Far).Select(p => (JsonNode)new JsonObject { ["guid"] = p.Guid, ["nth"] = pads.Where(x => x.Guid == p.Guid).ToList().IndexOf(p) }).ToArray()),
             ["deadline"] = until?.Ticks ?? 0, ["playerBase"] = Players.Base(Players.Current()) ?? "", ["keepsSpot"] = Emu != Room?.Emu && Emu is "retroarch" or "duckstation" or "pcsx2", ["askClose"] = Emu == Room?.Emu || !(Emu is "retroarch" or "duckstation" or "pcsx2" && Own("resume", true) && !Own("hardcore", false)), ["manual"] = manual, ["noFast"] = dsv?.NoFast ?? false,
-            ["noDisc"] = Room is PsxRoom { Host: false } ? PsxRoom.NoDisc : "", ["net"] = Emu == Room?.Emu ? Room.Out : "",   // (with a friend, each on their own PC: RoomPlay.cs)
+            ["noDisc"] = Room is StepRoom { Host: false } ? StepRoom.NoDisc : Room is Ps2Room ? Ps2Room.NoDisc : "", ["net"] = Emu == Room?.Emu && Room is not LinkRoom ? Room.Out : "", ["link"] = Room is LinkRoom ? LinkPlay.NotNow : "",   // (with a friend, each on their own PC: RoomPlay.cs; consoles joined on this one: LinkPlay.cs)
             ["borderless"] = E.Borderless, ["hint"] = hint, ["stateKeys"] = new JsonArray((StateKeys.GetValueOrDefault(Emu) ?? new[] { 0, 0, 0 }).Select(x => (JsonNode)x).ToArray()),
             ["settings"] = new JsonObject(gsMine.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)kv.Value))),
             ["touchSelect"] = TouchSel(),   // (the game's Select on the touchpad: the menu is a quick press of Select)
