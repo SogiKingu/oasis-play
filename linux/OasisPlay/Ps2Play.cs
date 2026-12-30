@@ -71,14 +71,14 @@ public sealed record Ps2Room(bool Host, int Port, int Buffer, string Out) : RaRo
         return l;
     }
     /// the player's own RetroArch settings (controllers, sound, screen), read from here: a path from its own folder (":\") is said in full, and one inside the flatpak (/app) is left out
-    static string Base()
+    internal static string Base(string? given = null)
     {
-        string own = Setup.EmuDirs.Ra, cfg = Path.Combine(own, "retroarch.cfg"), t = ""; try { if (File.Exists(cfg)) t = File.ReadAllText(cfg); } catch (Exception e) { Log("RetroArch's settings: " + e.Message); }
+        string own = Setup.EmuDirs.Ra, cfg = Path.Combine(own, "retroarch.cfg"), t = given ?? ""; try { if (given == null && File.Exists(cfg)) t = File.ReadAllText(cfg); } catch (Exception e) { Log("RetroArch's settings: " + e.Message); }
         var l = new List<string>(); string pads = "";
         foreach (var x in t.Split('\n').Select(x => x.TrimEnd('\r')))
         {
             var m = Regex.Match(x, @"^(\w+)\s*=\s*""([^""]*)"""); if (!m.Success) continue; string k = m.Groups[1].Value, v = m.Groups[2].Value; if (v.StartsWith(":\\") || v.StartsWith(":/")) v = Path.Combine(own, v[2..]);
-            if (v.StartsWith("/app/")) continue; if (k == "joypad_autoconfig_dir") { pads = v; continue; }
+            if (v.StartsWith("/app/")) continue; if (k == "joypad_autoconfig_dir") { pads = v; continue; } if (k == "input_joypad_driver" && OperatingSystem.IsWindows()) continue;   // (said below: of two lines RetroArch takes the first)
             l.Add($"{k} = \"{v}\"");
         }
         if (t == "") l.AddRange(OperatingSystem.IsWindows() ? new[] { "input_driver = \"dinput\"", "audio_driver = \"xaudio\"" } : new[] { "input_joypad_driver = \"udev\"" });
