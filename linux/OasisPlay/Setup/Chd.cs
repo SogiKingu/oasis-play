@@ -55,6 +55,7 @@ public sealed class Chd : IDisposable
         if (cd && HunkBytes % Frame != 0) throw new NotSupportedException("a CD .chd of an unknown shape");
     }
     public void Dispose() => f.Dispose();
+    public bool IsCd => cd;
 
     /// the first track (or the whole DVD) in order, piece by piece; the pieces are unpacked side by side
     public void FirstTrack(Action<byte[], int> take, CancellationToken stop = default)

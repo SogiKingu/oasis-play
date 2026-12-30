@@ -101,7 +101,7 @@ public sealed partial class LibraryWindow
         {
             string err = ""; int said = 0;
             void Say(int p) { if (p != said) { said = p; Dispatcher.UIThread.Post(() => { if (kitAt >= 0) { kitAt = p; if (FriendsOpen && frPage == "kit") BuildFriends(); } }); } }
-            try { if (way != "") OnlineKit.Get(way, Say); else OnlineKit.Get(Say, join); if (way == "" && !join && !OnlineKit.GetPadDriver()) err = "pad"; }
+            try { if (way != "") OnlineKit.Get(way, Say); else OnlineKit.Get(Say, join); if (way == "" && !join && !OnlineKit.GetPadDriver()) err = "pad"; if (way == "vita3k" && OnlineKit.Lacks(way) != "") err = "door"; }
             catch (Exception e) { Ui.Log("online parts: " + e.Message); err = "net"; }
             Dispatcher.UIThread.Post(() => { kitAt = -1; kitErr = err; if (err == "" && kitThen is { } t) { kitThen = null; t(); } else if (FriendsOpen && frPage == "kit") BuildFriends(); });
         });
@@ -120,15 +120,16 @@ public sealed partial class LibraryWindow
     {
         // (PlayStation: can this PC do it, looked at once, before a friend is called: PsxSpeed. If not it goes over the screen, the same invite)
         if (way == "psx" && PsxSpeed.Known != true) { frBusy = true; BuildFriends(); bool good = await PsxSpeed.Of(g.File); frBusy = false; if (!FriendsOpen) return; if (!good) { Notify(Lang.Tr("جهازك ما يقدر يشغّل هاللعبة مع جهاز ثاني بسرعتها الكاملة، فتلعبونها على شاشتك.", "Your PC can't run this game together with another PC at full speed, so you play it on your screen."), ms: 9000); HostScreen(s, g, f); return; } BuildFriends(); }
+        if (way == "ps2") { frBusy = true; BuildFriends(); bool good = await Task.Run(() => VulkanGpu.Good); frBusy = false; if (!FriendsOpen) return; if (!good) { Notify(Lang.Tr("كرت الشاشة في جهازك ما يقدر يشغّل هاللعبة مع جهاز ثاني، فتلعبونها على شاشتك.", "Your PC's graphics can't run this game together with another PC, so you play it on your screen."), ms: 9000); HostScreen(s, g, f); return; } BuildFriends(); }
         if (Lacks(g, way) is { } no) { HideFriends(); Notify(no, warn: true); return; }
         if (OnlineKit.Lacks(way) is { Length: > 0 } get) { KitFirst(false, () => HostRoom(s, g, f, way), get, f); return; }
         Ask(new Shared { Host = true, Way = way, Here = frHere, All = Guests(f), Game = g.Name, S = s, G = g }, g, s);
     }
-    /// what the game needs here before a friend is called to it (Switch, Xbox: its system files), in words; null: nothing. Else the question about
+    /// what the game needs here before a friend is called to it (Switch, Xbox, PS Vita, PlayStation 2: its system files), in words; null: nothing. Else the question about
     /// them would come after the friend said yes, with them waiting
     static string? Lacks(LibGame g, string way)
     {
-        if (way is not ("lichii" or "xemu")) return null;
+        if (way == "ps2") { if (Ps2Bios.Here().Count > 0) return null; } else if (way is not ("lichii" or "xemu" or "vita3k")) return null;
         try
         {
             var miss = OperatingSystem.IsWindows() ? WinGame.MissingFiles(g.File, Paths.Root) : GameSession.MissingFiles(g.File); if (miss.Count == 0) return null;
@@ -278,10 +279,14 @@ public sealed partial class LibraryWindow
             "version" when m.Way == "ds" => (p is RoomPlay { Mine: "old" } ? Lang.Tr("محاكي DS عندك قديم، وما يعرف اللعب مع صاحبك.", "Your DS emulator is too old to play with a friend.") : Lang.Tr($"محاكي DS عند {n} قديم، وما يعرف اللعب مع صاحب.", $"{n}'s DS emulator is too old to play with a friend.")) + " " + Lang.Tr("حدّثوا المحاكيات من الإعدادات وجرّبوا مرة ثانية.", "Update the emulators in Settings and try again."),
             "version" when m.Way == "psx" && p is RoomPlay { Mine: "" } => Lang.Tr("هذي اللعبة تشتغل مع صاحبك على محاكي RetroArch، وهو مو موجود عندك. أضفه من الإعدادات وجرّب مرة ثانية.", "This game plays with a friend in RetroArch, and it is not on this PC. Add it in Settings and try again."),
             "version" when m.Way == "psx" && p is RoomPlay { Theirs: "" } => Lang.Tr($"هذي اللعبة تشتغل مع صاحبك على محاكي RetroArch، وهو مو موجود عند {n}. خله يضيفه من الإعدادات وجرّبوا مرة ثانية.", $"This game plays with a friend in RetroArch, and {n} doesn't have it. Let them add it in Settings and try again."),
-            "version" when m.Way is "gopher64" or "azahar" or "psx" or "flycast" => Lang.Tr($"نسخة Oasis Play عندك غير اللي عند {n}. حدّثوا Oasis Play عند الاثنين وجرّبوا مرة ثانية.", $"Your Oasis Play is not the same version as {n}'s. Update it on both PCs and try again."),
+            "version" when m.Way is "gopher64" or "azahar" or "psx" or "flycast" or "ps2" => Lang.Tr($"نسخة Oasis Play عندك غير اللي عند {n}. حدّثوا Oasis Play عند الاثنين وجرّبوا مرة ثانية.", $"Your Oasis Play is not the same version as {n}'s. Update it on both PCs and try again."),
             "version" when m.Way == "psp" => (p is RoomPlay { Mine: "old" } ? Lang.Tr("محاكي PSP عندك قديم، وما يعرف اللعب مع صاحبك.", "Your PSP emulator is too old to play with a friend.") : Lang.Tr($"محاكي PSP عند {n} قديم، وما يعرف اللعب مع صاحب.", $"{n}'s PSP emulator is too old to play with a friend.")) + " " + Lang.Tr("حدّثوا المحاكيات من الإعدادات وجرّبوا مرة ثانية.", "Update the emulators in Settings and try again."),
+            "home" => Lang.Tr($"أنت و{n} مو على نفس الشبكة. ألعاب PS Vita تشتغل مع بعض لما تكونون في نفس البيت وعلى نفس الشبكة.", $"You and {n} are not on the same network. PS Vita games play together when you are in the same home, on the same network."),
+            "bios" => (p is RoomPlay { Mine: "none" } ? Lang.Tr("ما عندك ملف نظام PlayStation 2 لمنطقة هاللعبة.", "You have no PlayStation 2 system file of this game's region.") : p is RoomPlay { Theirs: "none" } ? Lang.Tr($"ما عند {n} ملف نظام PlayStation 2 لمنطقة هاللعبة.", $"{n} has no PlayStation 2 system file of this game's region.") : Lang.Tr($"ملف نظام PlayStation 2 عندك غير اللي عند {n}.", $"Your PlayStation 2 system file is not the same as {n}'s."))
+                + " " + Lang.Tr("لازم نفس الملف عند الاثنين. حطوه في مجلد BIOS ثم PS2، أو العبوا على شاشة واحد منكم.", "You both need the same file, in the folder BIOS, then PS2. Or play over one of your screens."),
+            "weak" when m.Way == "ps2" => (p is RoomPlay { Mine: "weak" } ? Lang.Tr("كرت الشاشة في جهازك ما يقدر يشغّل لعبة PlayStation 2 مع جهاز ثاني.", "Your PC's graphics can't run a PlayStation 2 game together with another PC.") : Lang.Tr($"كرت الشاشة عند {n} ما يقدر يشغّل لعبة PlayStation 2 مع جهازك.", $"The graphics of {n}'s PC can't run a PlayStation 2 game together with yours.")) + Weak(m, p),
             "weak" => (p is RoomPlay { Mine: "weak" } ? Lang.Tr("جهازك ما يقدر يشغّل لعبة بلايستيشن 1 مع جهاز ثاني بسرعتها الكاملة.", "Your PC can't run a PlayStation 1 game together with another PC at full speed.") : Lang.Tr($"جهاز {n} ما يقدر يشغّل لعبة بلايستيشن 1 مع جهازك بسرعتها الكاملة.", $"{n}'s PC can't run a PlayStation 1 game together with yours at full speed."))
-                + " " + (p is RoomPlay { Theirs: "weak" } ? m.Host ? Lang.Tr("ادعه مرة ثانية واختر «على شاشتي».", "Invite them again and choose \"On my screen\".") : Lang.Tr("خله يدعوك ويختار «على شاشتي».", "Let them invite you and choose \"On my screen\".") : m.Host ? Lang.Tr("خله هو يدعوك ويختار «على شاشتي».", "Let them invite you and choose \"On my screen\".") : Lang.Tr("ادعه أنت واختر «على شاشتي»، أو خله يدعوك ويختارها.", "They can invite you again and choose \"On my screen\".")),
+                + Weak(m, p),
             "version" => Lang.Tr($"نسخة دولفين عندك {Vers(p, true)} وعند {n} {Vers(p, false)}، ولازم تكون نفسها. حدّثوا المحاكيات من الإعدادات، أو ادعه تلعبون على شاشتك.", $"Your Dolphin is {Vers(p, true)} and {n}'s is {Vers(p, false)}; they must be the same. Update the emulators in Settings, or play over the screen instead."),
             "game" when !share => Lang.Tr($"اللعبة عندك غير اللي عند {n}. لازم نفس اللعبة عند الاثنين.", $"Your game is not the same as {n}'s. You both need the same game."),
             "game" => Lang.Tr($"ملف اللعبة عندك غير اللي عند {n}. لازم نفس النسخة ونفس المنطقة، أو العبوا على شاشة واحد منكم.", $"Your copy of the game is not the same as {n}'s. You need the same version and region, or play over one of your screens."),
@@ -290,12 +295,14 @@ public sealed partial class LibraryWindow
             _ => Lang.Tr("برنامج اللعب على الشاشة ما اشتغل. جرّب مرة ثانية، ولو تكررت افتح الإعدادات ثم الأونلاين واضغط «افحص الاتصال».", "The program for playing over the screen did not start. Try again; if it happens again open Settings, then Online, and press \"Check the connection\"."),
         };
         Ui.Log($"library: {(m.Room ? "room" : "screen")} over ({(m.Host ? "host" : "friend")}, {(why == "" ? "closed here" : why)})");
-        bool bad = why is "nopath" or "far" or "program" or "net" or "quiet" or "version" or "game" or "weak"; int ms = why is "nopath" or "far" or "program" or "version" or "game" or "update" or "weak" ? 14000 : 6000;
+        bool bad = why is "nopath" or "far" or "home" or "bios" or "program" or "net" or "quiet" or "version" or "game" or "weak"; int ms = why is "nopath" or "far" or "home" or "bios" or "program" or "version" or "game" or "update" or "weak" ? 14000 : 6000;
         if (alone) { if (say != "") OverGame(EnOf(why, last?.Shown ?? m.ShownEn, p), say, why == "update" ? 14000 : 8000); return; }
         if (m.Room && started && running != null) { if (say != "") roomSay = (say, bad, ms); RoomClose((p as RoomPlay)?.ClosesItself ?? false); return; }   // (said when the game is gone)
         if (m.Host && running != null) { if (say != "") OverGame(EnOf(why, last?.Shown ?? m.ShownEn), say, 8000); return; }
         if (FriendsOpen && frPage is "screen" or "kit") HideFriends(); if (say != "") Notify(say, warn: bad, ms: ms);
     }
+    /// a PC that can't: how they play it instead
+    static string Weak(Shared m, FriendWay? p) => " " + (p is RoomPlay { Theirs: "weak" } ? m.Host ? Lang.Tr("ادعه مرة ثانية واختر «على شاشتي».", "Invite them again and choose \"On my screen\".") : Lang.Tr("خله يدعوك ويختار «على شاشتي».", "Let them invite you and choose \"On my screen\".") : m.Host ? Lang.Tr("خله هو يدعوك ويختار «على شاشتي».", "Let them invite you and choose \"On my screen\".") : Lang.Tr("ادعه أنت واختر «على شاشتي»، أو خله يدعوك ويختارها.", "They can invite you again and choose \"On my screen\"."));
     static string Vers(FriendWay? p, bool mine) => p is RoomPlay d ? mine ? d.Mine : d.Theirs : "";
     static string EnOf(string why, string n, FriendWay? p = null) => why == "update" ? $"Your game's update is {Vers(p, true)} and {n}'s is {Vers(p, false)}; they must be the same to find each other in it." : why == "quiet" ? $"The connection to {n} was lost. You can play on." : why == "bye" ? $"{n} left. You can play on." : $"The screen for {n} stopped. You can play on.";
     /// «إلغاء» on the card, on either side

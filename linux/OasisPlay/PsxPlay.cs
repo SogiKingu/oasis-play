@@ -167,7 +167,8 @@ public static class PsxDisc
             switch (Path.GetExtension(file).ToLowerInvariant())
             {
                 case ".pbp": { var id = Setup.GameScan.PspId(file) is { Length: 9 } p ? p[..4] + "-" + p[4..] : ""; return (id, $"pbp {id} {new FileInfo(file).Length}"); }
-                case ".chd": { using var c = new Setup.Chd(file); return Look(c.TrackSector); }
+                case ".chd": { using var c = new Setup.Chd(file); return Look(c.IsCd ? c.TrackSector : n => n >= 0 && (n + 1) * 2048 <= c.Size ? c.Sector((int)n) : null); }   // (else a PlayStation 2 game's DVD)
+                case ".cso": { using var c = new CsoFile(file); return Look(c.Sector); }
                 case ".cue": { var m = Regex.Match(File.ReadAllText(file), @"(?im)^\s*FILE\s+(?:""([^""\r\n]+)""|(\S+))\s+BINARY"); if (!m.Success) return ("", ""); return One(Path.Combine(Path.GetDirectoryName(file)!, m.Groups[1].Value + m.Groups[2].Value)); }
                 case ".ccd": return One(Path.ChangeExtension(file, File.Exists(Path.ChangeExtension(file, ".img")) ? ".img" : ".IMG"));
             }
@@ -200,12 +201,35 @@ public static class PsxDisc
             return Whole(at, len);
         }
         using var h = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); h.AppendData(pvd);
-        var cnf = File_("SYSTEM.CNF"); string boot = cnf == null ? "PSX.EXE" : Regex.Match(Encoding.ASCII.GetString(cnf), @"(?im)^\s*BOOT\s*=\s*(?:cdrom:?)?[\\/]*([^;\s]+)") is { Success: true } m ? m.Groups[1].Value : "PSX.EXE";
+        var cnf = File_("SYSTEM.CNF"); string boot = cnf == null ? "PSX.EXE" : Regex.Match(Encoding.ASCII.GetString(cnf), @"(?im)^\s*BOOT2?\s*=\s*(?:cdrom0?:?)?[\\/]*([^;\s]+)") is { Success: true } m ? m.Groups[1].Value : "PSX.EXE";
         if (cnf != null) h.AppendData(cnf); if (File_(boot) is { } exe) h.AppendData(exe);
         // (a translated game can differ in its other files only: a look at some of the disc, the same places every time)
         long all = BitConverter.ToUInt32(pvd, 80); for (int i = 1; i < 64; i++) if (Data(sector(all * i / 64)) is { } b) h.AppendData(b);
         var no = Regex.Match(boot.Split('\\', '/')[^1].ToUpperInvariant(), @"^([A-Z]{4})[_-]?(\d{3})\.?(\d{2})"); return (no.Success ? $"{no.Groups[1].Value}-{no.Groups[2].Value}{no.Groups[3].Value}" : "", Convert.ToHexString(h.GetHashAndReset())[..32]);
     }
+}
+
+/// a packed disc (.cso): blocks, each packed or as it is, their places in a table
+sealed class CsoFile : IDisposable
+{
+    readonly FileStream f; readonly long all; readonly int size, shift; (long no, byte[] b) last = (-1, Array.Empty<byte>());
+    public CsoFile(string file)
+    {
+        f = File.OpenRead(file); var h = new byte[24]; f.ReadExactly(h); all = BitConverter.ToInt64(h, 8); size = BitConverter.ToInt32(h, 16); shift = h[21];
+        if (Encoding.ASCII.GetString(h, 0, 4) != "CISO" || h[20] > 1 || size is < 2048 or > 1 << 20) { f.Dispose(); throw new NotSupportedException("a .cso of another kind"); }
+    }
+    public byte[]? Sector(long n)
+    {
+        long pos = n * 2048; if (n < 0 || pos + 2048 > all) return null; long no = pos / size;
+        if (last.no != no)
+        {
+            var t = new byte[8]; f.Position = 24 + no * 4; f.ReadExactly(t); uint a = BitConverter.ToUInt32(t); var o = new byte[size]; f.Position = (long)(a & 0x7FFFFFFF) << shift;
+            if (a >> 31 == 1) f.ReadAtLeast(o, size, false); else using (var d = new System.IO.Compression.DeflateStream(f, System.IO.Compression.CompressionMode.Decompress, true)) d.ReadAtLeast(o, size, false);
+            last = (no, o);
+        }
+        return last.b.AsSpan((int)(pos % size), 2048).ToArray();
+    }
+    public void Dispose() => f.Dispose();
 }
 
 /// what DuckStation knows of a game by its number, from the lists it comes with: the controllers, and the name of its memory card
@@ -235,7 +259,7 @@ public static class PsxData
             if (l.StartsWith("- name:")) { name = Plain(l[7..]); save = null; } else if (l.StartsWith("  saveName:")) save = Plain(l[11..]); else if (l.StartsWith("    - ") && Plain(l[6..]) == serial) { set = save ?? name; break; }
         return (set, disc);
     }
-    static string? Ini(string file, string section, string key)
+    internal static string? Ini(string file, string section, string key)
     {
         if (!File.Exists(file)) return null; bool on = false;
         foreach (var l in File.ReadLines(file)) { var t = l.Trim(); if (t.StartsWith('[')) on = t.Equals($"[{section}]", StringComparison.OrdinalIgnoreCase); else if (on && t.IndexOf('=') is > 0 and var i && t[..i].Trim().Equals(key, StringComparison.OrdinalIgnoreCase)) return t[(i + 1)..].Trim(); }
@@ -247,7 +271,8 @@ public static class PsxData
     public static string? Card(string rom, string serial, string ds, string? player)
     {
         string all = Path.Combine(ds, "settings.ini"), own = serial == "" ? "" : Path.Combine(ds, "gamesettings", serial + ".ini"); string? Get(string k) => (own == "" ? null : Ini(own, "MemoryCards", k)) ?? Ini(all, "MemoryCards", k);
-        var dir = player != null ? Path.Combine(player, "DuckStation", "memcards") : Path.Combine(ds, Ini(all, "Folders", "MemoryCards") is { Length: > 0 } d ? d : "memcards"); string At(string n) => Path.Combine(dir, Safe(n) + "_1.mcd");
+        var dir = player != null ? Path.Combine(player, "DuckStation", "memcards") : Path.Combine(ds, "memcards");   // (not what settings.ini says: that is of whoever played last, and is set again before every start)
+        string At(string n) => Path.Combine(dir, Safe(n) + "_1.mcd");
         var title = Path.GetFileNameWithoutExtension(rom);
         switch (Get("Card1Type") ?? "PerGameTitle")
         {

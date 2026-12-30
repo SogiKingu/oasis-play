@@ -31,7 +31,7 @@ public abstract class FriendWay : IDisposable
     /// "look" (getting ready), "meet" (looking for the friend's PC), "open" (the way is open), "on" (ScreenPlay: the friend sees the screen; RoomPlay: start
     /// the game), "game" (RoomPlay: both play), "end"
     public string Step => step;
-    /// why it ended: "" (it was closed here), "bye" (the friend left), "nopath", "quiet", "program"; RoomPlay also "version", "game", "far", "update", "weak"
+    /// why it ended: "" (it was closed here), "bye" (the friend left), "nopath", "quiet", "program"; RoomPlay also "version", "game", "far", "update", "weak", "home" (they are not in one home), "bios" (no system file both have)
     public string Why { get; private set; } = "";
     public event Action? Changed;
     /// one of several is out (their username, why), the others go on
@@ -79,7 +79,7 @@ public abstract class FriendWay : IDisposable
         m.Way.Open += () => Ui_(() => Opened(m)); m.Way.Lost += w => Ui_(() => Gone(m, w));
         m.Way.Word += w =>
         {
-            if (w is "bye" or "game" or "far") Ui_(() => Gone(m, w)); else if (w == "wait" && !host) Ui_(() => { if (!Waits && !begun) { Waits = true; Raise(); } }); else if (w == "start" && !host) Ui_(() => { if (Waits) { Waits = false; Raise(); } }); else if (w.StartsWith("go ") && !host) Ui_(() => GoWord(w)); else Said(m, w);
+            if (w is "bye" or "game" or "far" or "home") Ui_(() => Gone(m, w)); else if (w == "wait" && !host) Ui_(() => { if (!Waits && !begun) { Waits = true; Raise(); } }); else if (w == "start" && !host) Ui_(() => { if (Waits) { Waits = false; Raise(); } }); else if (w.StartsWith("go ") && !host) Ui_(() => GoWord(w)); else Said(m, w);
         };
         ready ??= Task.Run(() => { try { Look(); looked = true; } catch (Exception e) { Log(e.ToString()); } });
         if (first && host) _ = Task.Run(async () => { while (!over && !begun) { await Task.Delay(700); if (begun || over) return; var i = In; if (hold || i.Any(x => x.Step != "open")) foreach (var x in i) if (x.Step == "open") x.Way.Tell("wait"); } });
@@ -115,7 +115,7 @@ public abstract class FriendWay : IDisposable
         var m = mates.FirstOrDefault(x => x.Who.Id == id); if (over || m == null || m.Out || m.Met) return; if (!m.Looked) { m.Waiting = body; return; }
         try
         {
-            var j = JsonNode.Parse(body)!; if ((string?)j["no"] is { } no) { Differs(m, j); Gone(m, no is "version" or "game" or "update" or "weak" ? no : "program"); return; }
+            var j = JsonNode.Parse(body)!; if ((string?)j["no"] is { } no) { Differs(m, j); Gone(m, no is "version" or "game" or "update" or "weak" or "bios" ? no : "program"); return; }
             if (Differs(m, j) is { Length: > 0 } bad) { Log("not the same " + bad + " there"); No(m, bad); Gone(m, bad); return; }
             m.Here = Math.Clamp((int?)j["here"] ?? 1, 1, 3); m.Met = true; m.Step = "meet"; MateStep(); m.Way.Meet((string)j["key"]!, j["at"]!.AsArray().Select(a => (string)a!), id); if (host) Send(m);
         }

@@ -95,11 +95,11 @@ public sealed record FlycastRoom(bool Host, int Port, int Buffer, string Out, st
 public sealed class DreamcastPlay : RoomPlay
 {
     public static bool Can(string emu, string core, string sys, string file = "") => sys == "dreamcast" && (emu == "retroarch" && core == "flycast" || emu == "flycast") && (file == "" || file.EndsWith(".chd", StringComparison.OrdinalIgnoreCase)) && RuntimeInformation.ProcessArchitecture == Architecture.X64;
-    readonly TcpListener? desk; readonly int web; string game = "";
+    readonly CardDesk? desk; readonly int web; string game = "";
     public DreamcastPlay(bool host, string rom) : base("dreamcast online", host, rom)
     {
         // the host's cards are handed out at a port of this PC only, which the tunnel opens on the friend's: a line that loses nothing
-        var l = new TcpListener(IPAddress.Loopback, 0); l.Start(); web = ((IPEndPoint)l.LocalEndpoint).Port; if (host) desk = l; else l.Stop();
+        var l = new CardDesk(0, Log); web = l.Port; if (host) desk = l; else l.Dispose();
     }
     // (Flycast gives the friend up after three seconds of silence)
     protected override FriendTunnel Tunnel() => new(host, web: web) { Patience = 4 };
@@ -126,13 +126,8 @@ public sealed class DreamcastPlay : RoomPlay
     protected override void Watch()
     {
         var sw = Stopwatch.StartNew();
-        if (host) { var all = DcCard.Pack(); new Thread(() => HandOut(all)) { IsBackground = true, Name = "dreamcast cards" }.Start(); File.WriteAllText(Room!.Out + ".go", ""); }
-        else
-        {
-            for (int n = 0; !over; n++)
-                try { DcCard.Take(Fetch()); File.WriteAllText(Room!.Out + ".go", ""); Log($"the host's memory cards are here, {sw.Elapsed.TotalSeconds:0.0} s"); break; }
-                catch (Exception e) { if (over) return; if (sw.Elapsed.TotalSeconds > 40) { Log("the host's memory cards did not come: " + e.Message); Tell("bye", true); Ui_(() => End("program")); return; } Thread.Sleep(300); }
-        }
+        if (host) desk!.HandOut(DcCard.Pack()); else if (!CardDesk.Fetch(web, 1 << 20, DcCard.Take, () => over, Log)) { if (over) return; Tell("bye", true); Ui_(() => End("program")); return; }
+        File.WriteAllText(Room!.Out + ".go", "");
         // both Flycasts talk all the time from the moment they have found each other, and hardly at all before
         int good = 0, here = 0, there = 0; var way = mates[0].Way;
         while (!over && !started)
@@ -145,94 +140,24 @@ public sealed class DreamcastPlay : RoomPlay
     }
     /// (closed here: the friend's side is told at once, not after this game's saves are put away)
     bool Closed() { if (!File.Exists(Room!.Out + ".gone")) return false; gone = "here"; Tell("bye", true); return true; }
-    void HandOut(byte[] all)
-    {
-        try { while (!over) { using var c = desk!.AcceptTcpClient(); try { var s = c.GetStream(); s.ReadTimeout = 20000; if (s.ReadByte() < 0) continue; s.Write(all); s.Flush(); s.ReadByte(); } catch (IOException e) { Log("cards: " + e.Message); } } }
-        catch (Exception e) { if (!over) Log("cards: " + e.Message); }
-    }
-    byte[] Fetch()
-    {
-        using var c = new TcpClient(); c.Connect(FriendTunnel.Door, web); var s = c.GetStream(); s.ReadTimeout = 15000; s.WriteByte(1);   // (the tunnel opens the other end with the first word from this side)
-        var h = new byte[4]; s.ReadExactly(h); int n = BinaryPrimitives.ReadInt32BigEndian(h);
-        if (n is < 32 or > 1 << 20) throw new InvalidDataException($"{n} bytes"); var b = new byte[n + 4]; h.CopyTo(b, 0); s.ReadExactly(b, 4, n); s.WriteByte(1); return b;
-    }
-    protected override void Closing() { base.Closing(); try { desk?.Stop(); } catch { } }
+    protected override void Closing() { base.Closing(); desk?.Dispose(); }
 }
 
 /// the host's memory cards: the first player's and the second's, as RetroArch keeps them for every Dreamcast game (vmu_save_A1.bin, vmu_save_B1.bin beside
 /// the system files; Flycast's files are the same). Both sides play on a copy; what is saved comes back into the host's own
 public static class DcCard
 {
-    public const int Size = 0x20000; static readonly string[] Names = { "vmu_save_A1.bin", "vmu_save_B1.bin" };
-    static void Log(string m) => Ui.Log("dreamcast card: " + m);
-    static string Note => Path.Combine(RoomPlay.Folder, "dreamcast-card.json");
+    public const int Size = 0x20000;
+    static readonly string[] Names = { "vmu_save_A1.bin", "vmu_save_B1.bin" };
+    // (made ready for use: its last block begins so. Saved on: the list of files, 13 blocks before the last two, has one)
+    static readonly FriendCards All = new("dreamcast", Names, new[] { Size }, b => b.AsSpan(255 * 512, 16).IndexOfAnyExcept((byte)0x55) < 0, b => { for (int at = 241 * 512; at < 254 * 512; at += 32) if (b[at] != 0) return false; return true; }, () => OldSpot.Saved(OldSpot.Dreamcast));
     static string Home => Path.Combine(Setup.EmuDirs.RaSystem, "dc");
-    static string Hash(string f) => File.Exists(f) ? Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f))) : "";
-    /// a card that was made ready for use: its last block begins so
-    static bool Card(byte[] b) => b.Length == Size && b.AsSpan(255 * 512, 16).IndexOfAnyExcept((byte)0x55) < 0;
-    /// is anything saved on it: the list of files (13 blocks before the last two) has one
-    static bool Empty(byte[] b) { for (int at = 241 * 512; at < 254 * 512; at += 32) if (b[at] != 0) return false; return true; }
-
-    /// before the game: Flycast's folder starts empty on both sides, the host's with copies of the cards
     public static void Give(string rom, bool host) => Give(rom, host, Home, FlycastRoom.Data);
-    public static void Give(string rom, bool host, string home, string data)
-    {
-        Back(); if (File.Exists(Note)) Keep("it could not be put back");   // (never lost: this folder is emptied now)
-        if (Directory.Exists(data)) Directory.Delete(data, true); Directory.CreateDirectory(data); if (!host) return;
-        var l = new JsonArray();
-        foreach (var n in Names)
-        {
-            string own = Path.Combine(home, n), to = Path.Combine(data, n); bool odd = false;
-            if (File.Exists(own)) { var b = File.ReadAllBytes(own); if (Card(b)) File.WriteAllBytes(to, b); else { odd = true; Log($"{n}: {b.Length} bytes, not a memory card, left alone: what is saved now goes to dreamcast-kept"); } }
-            l.Add(new JsonObject { ["own"] = own, ["copy"] = to, ["was"] = Hash(own), ["gave"] = Hash(to), ["keep"] = odd });
-        }
-        File.WriteAllText(Note, new JsonObject { ["key"] = OldSpot.Key(rom), ["cards"] = l }.ToJsonString()); Log("given: " + (string.Join(" ", Names.Where(n => File.Exists(Path.Combine(data, n)))) is { Length: > 0 } g ? g : "none yet"));
-    }
-    /// the cards in one piece for the friend's side: [4 how much follows][32 its SHA-256][packed: for each card a byte, 1 and the card or 0]
+    public static void Give(string rom, bool host, string home, string data) => All.Give(rom, host, Names.Select(n => Path.Combine(home, n)).ToArray(), data);
     public static byte[] Pack() => Pack(FlycastRoom.Data);
-    public static byte[] Pack(string data)
-    {
-        using var m = new MemoryStream(); using (var z = new DeflateStream(m, CompressionLevel.Optimal, true)) foreach (var n in Names) { var f = Path.Combine(data, n); if (!File.Exists(f)) { z.WriteByte(0); continue; } z.WriteByte(1); z.Write(File.ReadAllBytes(f)); }
-        var p = m.ToArray(); var all = new byte[36 + p.Length]; BinaryPrimitives.WriteInt32BigEndian(all, p.Length + 32); SHA256.HashData(p).CopyTo(all, 4); p.CopyTo(all, 36); return all;
-    }
+    public static byte[] Pack(string data) => All.Pack(data);
     public static void Take(byte[] all) => Take(all, FlycastRoom.Data);
-    public static void Take(byte[] all, string data)
-    {
-        if (all.Length < 36 || !SHA256.HashData(all.AsSpan(36)).AsSpan().SequenceEqual(all.AsSpan(4, 32))) throw new InvalidDataException("the memory cards did not come whole");
-        using var z = new DeflateStream(new MemoryStream(all, 36, all.Length - 36), CompressionMode.Decompress);
-        foreach (var n in Names) { int is_ = z.ReadByte(); if (is_ < 0) throw new InvalidDataException("a memory card is missing"); if (is_ == 0) continue; var b = new byte[Size]; z.ReadExactly(b); if (!Card(b)) throw new InvalidDataException("not a memory card"); File.WriteAllBytes(Path.Combine(data, n), b); }
-    }
-    static void Keep(string why)
-    {
-        try
-        {
-            string d = Path.Combine(RoomPlay.Folder, "dreamcast-kept", $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}");
-            foreach (var c in JsonNode.Parse(File.ReadAllText(Note))!["cards"]!.AsArray()) KeepOne((string)c!["copy"]!, (string?)c["gave"] ?? "", d, why);
-        }
-        catch (Exception e) when (e is System.Text.Json.JsonException or NullReferenceException) { Log(e.Message); }
-        File.Delete(Note);
-    }
-    static void KeepOne(string copy, string gave, string dir, string why) { if (!File.Exists(copy) || Hash(copy) == gave) return; Directory.CreateDirectory(dir); File.Copy(copy, Path.Combine(dir, Path.GetFileName(copy)), true); Log($"{why}: {Path.GetFileName(copy)} kept in {dir}"); }
-    /// after the game: a card that was written goes into the host's own place (the one before is kept). Also before every start of a Dreamcast game, for
-    /// one that was cut off (the PC went off): else it would be played on from the older card, and that one lost later
-    public static void Back()
-    {
-        if (!File.Exists(Note)) return;
-        try
-        {
-            var j = JsonNode.Parse(File.ReadAllText(Note))!; bool news = false; string kept = Path.Combine(RoomPlay.Folder, "dreamcast-kept", $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}"); var said = new List<string>();
-            foreach (var c in j["cards"]!.AsArray())
-            {
-                string own = (string)c!["own"]!, copy = (string)c["copy"]!, gave = (string?)c["gave"] ?? "", name = Path.GetFileName(own); if (!File.Exists(copy) || Hash(copy) == gave) continue;
-                var b = File.ReadAllBytes(copy); if (gave == "" && Card(b) && Empty(b)) continue;   // (a new card nothing was saved on)
-                if (!Card(b) || (bool?)c["keep"] == true) { KeepOne(copy, gave, kept, "not a memory card"); continue; }
-                if ((string?)c["was"] != Hash(own)) { if (Hash(own) != Hash(copy)) KeepOne(copy, gave, kept, "saved again since"); continue; }   // (played alone since: that card is the newer one, and stays)
-                if (File.Exists(own)) File.Copy(own, Path.Combine(RoomPlay.Folder, "dreamcast-before-" + name), true);
-                Directory.CreateDirectory(Path.GetDirectoryName(own)!); File.WriteAllBytes(own + ".new", b); File.Move(own + ".new", own, true); news = true; said.Add(name);
-            }
-            if (news && (string?)j["key"] is { } key) { OldSpot.Saved(key); OldSpot.Saved(OldSpot.Dreamcast); } Log("back: " + (news ? string.Join(" ", said) : "nothing new")); File.Delete(Note);
-        }
-        catch (Exception e) { Log(e.Message); }
-    }
-    public static bool Waiting => File.Exists(Note);
+    public static void Take(byte[] all, string data) => All.Take(all, data);
+    public static void Back() => All.Back();
+    public static bool Waiting => All.Waiting;
 }

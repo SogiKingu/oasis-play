@@ -73,7 +73,7 @@ public static class PsxTest
         // ---- its name, by DuckStation's own rule
         string ds = Path.Combine(d, "duck"); Directory.CreateDirectory(Path.Combine(ds, "gamesettings")); void Set(string t) => File.WriteAllText(Path.Combine(ds, "settings.ini"), t); string? Name(string s, string f = "My Game.chd", string? p = null) => PsxData.Card(Path.Combine(d, f), s, ds, p) is { } c ? Path.GetRelativePath(d, c).Replace('\\', '/') : null;
         Set("[Main]\nx = 1\n"); Ok("no number: by the file's name", Name("") == "duck/memcards/My Game_1.mcd", Name("")!); Set("[MemoryCards]\nCard1Type = Shared\n"); Ok("one card for all", Name("SLUS-01041") == "duck/memcards/shared_card_1.mcd");
-        Set("[MemoryCards]\nCard1Type = PerGame\n[Folders]\nMemoryCards = cards\n"); Ok("by number, in a folder of their choice", Name("SLUS-01041") == "duck/cards/SLUS-01041_1.mcd"); Ok("another player's", Name("SLUS-01041", p: Path.Combine(d, "kid")) == "kid/DuckStation/memcards/SLUS-01041_1.mcd");
+        Set("[MemoryCards]\nCard1Type = PerGame\n[Folders]\nMemoryCards = cards\n"); Ok("by number, not where the last player's are", Name("SLUS-01041") == "duck/memcards/SLUS-01041_1.mcd"); Ok("another player's", Name("SLUS-01041", p: Path.Combine(d, "kid")) == "kid/DuckStation/memcards/SLUS-01041_1.mcd");
         File.WriteAllText(Path.Combine(ds, "gamesettings", "SLUS-01041.ini"), "[MemoryCards]\nCard1Type = None\n"); Ok("this game: none", Name("SLUS-01041") == null);
 
         // ---- a made-up disc, as .iso, .bin with .cue, and with one byte changed

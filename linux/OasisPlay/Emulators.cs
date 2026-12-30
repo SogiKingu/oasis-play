@@ -156,7 +156,7 @@ public class RetroArch : Emulator
         Launch("flatpak", args.ToArray());
     }
 
-    public override string? NotHere(string id) => id == "Disc" && Room is PsxRoom { Host: false } ? PsxRoom.NoDisc : Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX, Atari) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX وAtari) وPS1" : null;
+    public override string? NotHere(string id) => id == "Disc" && Room is PsxRoom { Host: false } ? PsxRoom.NoDisc : id == "Disc" && Room is Ps2Room ? Ps2Room.NoDisc : Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX, Atari) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX وAtari) وPS1" : null;
 
     // paused by us: RetroArch 1.22 (Flathub) crashes when asked GET_STATUS, so its state is not asked, the toggle is counted here
     bool paused;
@@ -197,6 +197,17 @@ public class RetroArch : Emulator
         try { using var u = new UdpClient(); var d = Encoding.ASCII.GetBytes(cmd); for (int i = 0; i < times; i++) { u.Send(d, d.Length, "127.0.0.1", 55355); if (times > 1) Thread.Sleep(60); } }
         catch (Exception e) { Ui.Log("ra " + cmd + ": " + e.Message); }
         if (log) Ui.Log("ra " + cmd + (times > 1 ? " x" + times : ""));
+    }
+}
+
+/// a PlayStation 2 game with a friend, each on their own PC (Ps2Play.cs): the RetroArch and the core both PCs have, not the player's
+public class Ps2Net : RetroArch
+{
+    public override void Start(int slot, bool resume = false)
+    {
+        var room = (Ps2Room)Room!; Directory.CreateDirectory(OurDir); var cfg = Path.Combine(OurDir, "retroarch-ps2.cfg");
+        File.WriteAllText(cfg, string.Join("\n", PadSetup.RetroArchLines("").Concat(room.Lines(Rom, Nick)).Concat(NoAudio ? new[] { "audio_enable = \"false\"" } : Array.Empty<string>())) + "\n");
+        room.Going(); Launch(OnlineKit.Ps2Exe, room.Args(Rom, Nick).Concat(room.Start(cfg)).ToArray());
     }
 }
 
@@ -468,7 +479,7 @@ public class Cemu : KeysEmulator
 public class NewConsole : KeysEmulator
 {
     public NewConsoles.Ready? Set; string res = "";
-    /// an Xbox game with a friend, each on their own PC (XboxPlay.cs)
+    /// an Xbox or PS Vita game with a friend, each on their own PC (XboxPlay.cs, VitaPlay.cs)
     public FriendRoom? Room;
     public override string? NotHere(string id) => Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : base.NotHere(id);
     public override void Do(string what) { if (NotHere(what) != null) { Ui.Log($"{Name}: {what}: not with a friend"); return; } base.Do(what); }
@@ -494,7 +505,8 @@ public class NewConsole : KeysEmulator
     {
         if (Set == null || started) { NewConsoles.Done(Set, m => Ui.Log(m)); Ready((_, _) => { }); } started = true;
         foreach (var (k, x) in Set!.Env) Env[k] = x;
-        if (Room is { } r && Set.WhyEn == "") { r.Prepare(Rom, "", res); var a = r.Args(Rom, ""); r.Going(); Launch(Exe, a.ToArray()); return; }
+        if (Room == null && Name == "vita3k") VitaRoom.Back();   // (a game with a friend that was cut off)
+        if (Room is { } r && Set.WhyEn == "") { r.Prepare(Rom, "", res); var a = r is VitaRoom ? Set.Args : r.Args(Rom, ""); r.Going(); Launch(Exe, a.ToArray()); return; }
         Launch(Exe, Set.Args.ToArray());
     }
     public override void Finish() { NewConsoles.Done(Set, m => Ui.Log(m)); Room?.Done(Rom); }
