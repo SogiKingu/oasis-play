@@ -47,7 +47,7 @@ public class GameSession
         }
         catch (Exception x) { Ui.Log("game emulator: " + x.Message); }
         if (emu is "retroarch" or "dolphin" or "lichii" or "xemu" or "duckstation" or "flycast" or "pcsx2" or "vita3k") want = FriendTalk.Want(); var room = want?.Room;   // (room: each on their own PC, RoomPlay.cs)
-        if (room is PsxRoom px && PsxRoom.Takes(emu, core)) { px.Was = emu; emu = "retroarch"; core = PsxRoom.CoreFile; Ui.Log($"with a friend, each on their own PC: RetroArch (alone: {px.Was})"); }
+        if (room is StepRoom px && px.Fits(emu, core)) { px.Was = emu; emu = "retroarch"; core = px.CoreFile; Ui.Log($"with a friend, each on their own PC: RetroArch (alone: {px.Was})"); }
         if (room is Ps2Room && Ps2Room.Takes(emu)) { emu = "retroarch"; core = Ps2Room.CoreFile; Ui.Log("with a friend, each on their own PC: RetroArch's PlayStation 2 core"); }
         if (emu == "retroarch" && want != null && room == null) core = FriendPlay.CoreFor(core, this.rom, Path.Combine(Setup.EmuDirs.Ra, "cores"));   // (a core both systems can play with)
         emuName = emu; this.core = core; this.emu = Emulator.For(emu, core, this.rom);
@@ -177,7 +177,7 @@ public class GameSession
     void Versions()
     {
         // "which version?" when a translated / modded copy sits next to the game, then "who's playing?" with 2 or more pads (like Windows)
-        if (Net is PsxRoom or FlycastRoom or Ps2Room) { Players(); return; }   // (PlayStation 2: both sides have looked already, Ps2Bios; the core has a free system file of its own, Flycast its built-in system: nothing can be missing)
+        if (Net is StepRoom or FlycastRoom or Ps2Room) { Players(); return; }   // (PlayStation 2: both sides have looked already, Ps2Bios; PlayStation's core has a free system file of its own, Flycast its built-in system; the others in step: looked at before the friend was asked in)
         if (Net != null) { Missing(Players); return; }   // (with a friend: the game they were invited to, on both PCs)
         var versions = Pickers.Versions(rom);
         if (versions.Count > 1) Pickers.PickVersion(versions, i =>
@@ -335,7 +335,7 @@ public class GameSession
     void Continue()
     {
         want ??= FriendTalk.Want(); FriendTalk.Listen(() => { if (!emu.Running) return false; Ui.Log("the friend is gone: closing the game"); menu?.Close(); Shut(); return true; }); if (want != null) { resumeNow = false; Online(); return; }   // (the host's game is the one both play)
-        if (PsxRoom.Takes(emuName, core)) PsxSave.Back();
+        StepRoom.AllBack();
         if (Ps2Room.Takes(emuName)) Ps2Card.Back();
         if (emuName == "flycast" || emuName == "retroarch" && core == "flycast") DcCard.Back();
         if (emuName == "retroarch" && core == "mupen64plus_next") N64Save.Back();   // (a game with a friend that was cut off: its save)
@@ -420,8 +420,8 @@ public class GameSession
     bool waited;
     void Going()
     {
-        // (a PlayStation game with a friend: until the host's side is up; Dreamcast: until the host's memory cards are here)
-        if (Net is PsxRoom or FlycastRoom or Ps2Room && !waited) { waited = true; System.Threading.Tasks.Task.Run(Net!.Wait).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(Going)); return; }
+        // (a game in step with a friend's: until the host's side is up; Dreamcast: until the host's memory cards are here)
+        if (Net is StepRoom or FlycastRoom or Ps2Room && !waited) { waited = true; System.Threading.Tasks.Task.Run(Net!.Wait).ContinueWith(_ => Avalonia.Threading.Dispatcher.UIThread.Post(Going)); return; }
         // this game's cheats (Setup/Cheats.cs lists); why there are none, like the Windows menu says
         try { cheats = Setup.Cheats.For(emuName, rom); if (cheats != null) cheatVals = Setup.Cheats.Values(cheats); } catch (Exception x) { Ui.Log("cheats: " + x.Message); }
         Ui.Log($"cheats: {cheats?.items.Count ?? 0} ({cheats?.mode})");
@@ -620,7 +620,7 @@ public class GameSession
         bool wasPaused = emu.Pause();
         Ui.Log("menu opened" + (wasPaused ? " (already paused)" : ""));
         later.Clear();
-        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline, manual); menu.EndsForAll = Net is DolphinRoom or N64Room or PsxRoom or FlycastRoom or Ps2Room;
+        menu = MenuWindow.ForGame(emu.Name, emu.Core, GameKey, Slot, Act, emu.NotHere, cheats, (int[])cheatVals.Clone(), cheatHint, OasisPlay.Players.AccountsOn(), deadline, manual); menu.EndsForAll = Net is DolphinRoom or N64Room or StepRoom or FlycastRoom or Ps2Room;
         menu.Closed += (_, _) =>
         {
             var m = menu!; var c = m.Chosen; menu = null; selPrev = selDirty = true;   // (a Select that closed the menu: its release does not open it again)

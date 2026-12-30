@@ -2,7 +2,7 @@
 //   psx-test                                          (OASIS_TEST_STORE) a memory card there and back, its name, a made-up disc, the system file both have
 //   psx-test disc <file>...                           a disc's number and mark, and how long it took to read
 //   psx-test card <root> <game>...                    the memory card DuckStation has for it there (only its name: nothing is opened)
-//   psx-test side <host|join> <root> <game> <folder> <seconds>   (OASIS_TEST_STORE, one for each side) one side of a real game over a real tunnel: the
+//   psx-test side <host|join> <root> <game> <folder> <seconds> [<way>]   (OASIS_TEST_STORE, one for each side) one side of a real game over a real tunnel: the
 //                                                     two find each other by files in the folder, and what RetroArch is to be started with is written there
 using System.Diagnostics;
 using Avalonia;
@@ -18,18 +18,18 @@ public static class PsxTest
         {
             case "disc": foreach (var f in a.Skip(2)) { var w = Stopwatch.StartNew(); var (s, p) = PsxDisc.Of(f); Console.WriteLine($"{s,-12} {p,-34} {w.ElapsedMilliseconds,5} ms  {Path.GetFileName(f)}"); } return 0;
             case "card": Paths.RootOverride = a[2]; foreach (var f in a.Skip(3)) { var s = PsxDisc.Of(f).serial; var c = PsxData.Card(f, s); Console.WriteLine($"{s,-12} {(PsxData.Sticks(s) ? "sticks" : "no sticks"),-10} {(c == null ? "no card" : Path.GetFileName(c))}{(File.Exists(c) ? "   (there)" : "")}  <- {Path.GetFileName(f)}"); } return 0;
-            case "side" when a.Length > 6: return Side(a[2] == "host", a[3], a[4], a[5], double.Parse(a[6]));
+            case "side" when a.Length > 6: return Side(a[2] == "host", a[3], a[4], a[5], double.Parse(a[6]), a.ElementAtOrDefault(7) ?? "psx");
             default: return Self();
         }
     }
 
-    static int Side(bool host, string root, string rom, string dir, double secs)
+    static int Side(bool host, string root, string rom, string dir, double secs, string way)
     {
         Avalonia.AppBuilder.Configure<App>().UsePlatformDetect().SetupWithoutStarting();   // (the packed catalog)
-        Paths.RootOverride = root; PsxPlay.Shift = 100; string me = host ? "host" : "join", you = host ? "join" : "host"; int no = 0; Directory.CreateDirectory(dir);
+        Paths.RootOverride = root; StepPlay.Shift = 100; string me = host ? "host" : "join", you = host ? "join" : "host"; int no = 0; Directory.CreateDirectory(dir);
         var todo = new System.Collections.Concurrent.BlockingCollection<Action>(); var said = new HashSet<string>();
         FriendWay.ForTest(x => todo.Add(x), (_, _, body) => { var f = Path.Combine(dir, $"{me}-{++no}.json"); File.WriteAllText(f + ".new", body); File.Move(f + ".new", f, true); return Task.FromResult(true); });
-        var w = Stopwatch.StartNew(); var p = new PsxPlay(host, rom); p.Add(new Who("1", you)); FriendRoom? room = null; string step = "";
+        var w = Stopwatch.StartNew(); var p = RoomPlay.Make(way, host, rom); p.Add(new Who("1", you)); FriendRoom? room = null; string step = "";
         while (w.Elapsed.TotalSeconds < secs && p.Step != "end" && !File.Exists(Path.Combine(dir, "closed")))
         {
             if (todo.TryTake(out var act, 50)) act();
@@ -39,7 +39,7 @@ public static class PsxTest
             {
                 // (as the launchers do it: the room as one line, and RetroArch's lines and arguments from it)
                 room = FriendRoom.From(r.Line)!; if (room.Line != r.Line) { Console.WriteLine("BAD   the line: " + r.Line); return 1; }
-                File.WriteAllLines(Path.Combine(dir, me + ".cfg"), room.Lines(rom, "Player " + me), new UTF8Encoding(false)); room.Going(); File.WriteAllLines(Path.Combine(dir, me + ".args"), room.Args(rom, me)); Console.WriteLine($"{w.Elapsed.TotalSeconds:0.0} {me}: {r.Line}");
+                File.WriteAllLines(Path.Combine(dir, me + ".cfg"), room.Lines(rom, "Player " + me), new UTF8Encoding(false)); room.Going(); room.Wait(); File.WriteAllLines(Path.Combine(dir, me + ".content"), (room as StepRoom)?.Content(rom) ?? new() { rom }); File.WriteAllLines(Path.Combine(dir, me + ".args.new"), room.Args(rom, me)); File.Move(Path.Combine(dir, me + ".args.new"), Path.Combine(dir, me + ".args")); Console.WriteLine($"{w.Elapsed.TotalSeconds:0.0} {me}: {r.Line}");
             }
         }
         if (File.Exists(Path.Combine(dir, "wait"))) while (!File.Exists(Path.Combine(dir, "closed"))) Thread.Sleep(100);   // (the emulators are gone: their cards are written)
@@ -69,6 +69,36 @@ public static class PsxTest
         PsxSave.Give(rom, null, dir); File.WriteAllBytes(srm, two); PsxSave.Back(); Ok("the friend's side: theirs is not touched", File.ReadAllBytes(own).SequenceEqual(one));
         File.WriteAllBytes(own, new byte[100]); PsxSave.Give(rom, own, dir); File.WriteAllBytes(srm, two); PsxSave.Back(); Ok("not a card: left alone", new FileInfo(own).Length == 100);
         Ok("and what was saved is kept beside", Directory.GetFiles(kept, "*", SearchOption.AllDirectories).Any(f => File.ReadAllBytes(f).SequenceEqual(two)));
+
+        // ---- the other consoles' saves (StepSave)
+        string sat = Path.Combine(d, "Beetle Saturn"), sdir = Path.Combine(d, "step"), snote = Path.Combine(RoomPlay.Folder, "step-save.json"), nm = Path.GetFileNameWithoutExtension(rom); Directory.CreateDirectory(sat);
+        byte[] Bkr(byte fill) { var b = new byte[0x8000]; for (int i = 0; i < 64; i += 16) Encoding.ASCII.GetBytes("BackUpRam Format").CopyTo(b, i); if (fill > 0) Array.Fill(b, fill, 128, 500); return b; }
+        string so = Path.Combine(sat, nm + ".bkr"), sg = Path.Combine(sdir, nm + ".bkr"); byte[] A1 = Bkr(1), A2 = Bkr(2), A3 = Bkr(3); bool Is(string f, byte[] b) => File.Exists(f) && File.ReadAllBytes(f).SequenceEqual(b);
+        StepSave.Give(rom, sat, sdir); File.WriteAllBytes(sg, Bkr(0)); File.WriteAllText(Path.Combine(sdir, nm + ".smpc"), "clock"); StepSave.Back(); Ok("Saturn: an empty memory is no save", Directory.GetFiles(sat).Length == 0 && !File.Exists(snote));
+        StepSave.Give(rom, sat, sdir); File.WriteAllBytes(sg, A1); StepSave.Back(); Ok("Saturn: the first save comes back", Is(so, A1));
+        File.WriteAllBytes(Path.Combine(sat, nm + ".bcr"), A3); File.WriteAllBytes(Path.Combine(sat, nm + " 2.bkr"), A3); StepSave.Give(rom, sat, sdir); Ok("Saturn: both memories go in, another game's does not", Is(sg, A1) && Is(Path.Combine(sdir, nm + ".bcr"), A3) && Directory.GetFiles(sdir).Length == 2);
+        File.WriteAllBytes(sg, A2); StepSave.Back(); Ok("Saturn: what was saved comes back, the older one is kept", Is(so, A2) && Is(Path.Combine(RoomPlay.Folder, "step-before", nm + ".bkr"), A1) && Is(Path.Combine(sat, nm + ".bcr"), A3));
+        StepSave.Give(rom, sat, sdir); File.WriteAllBytes(sg, A3); File.WriteAllBytes(so, A1); StepSave.Back(); Ok("Saturn: saved alone since: that one stays, the other is kept", Is(so, A1) && Directory.GetFiles(Path.Combine(RoomPlay.Folder, "step-kept"), nm + ".bkr", SearchOption.AllDirectories).Any(f => Is(f, A3)));
+        StepSave.Give(rom, sat, sdir); File.WriteAllBytes(sg, A2); StepSave.Give(rom, null, sdir); Ok("Saturn: cut off, then a game at a friend's: it came back first", Is(so, A2) && Directory.GetFiles(sdir).Length == 0); File.WriteAllBytes(sg, A3); StepSave.Back(); Ok("Saturn: the friend's side: theirs is not touched", Is(so, A2));
+
+        // ---- the Game Boy's two saves (GbCable)
+        string gdir = Path.Combine(d, "gb"), gown = Path.Combine(d, "mGBA"), grom = Path.Combine(d, "Link Game.gb"), gs = Path.Combine(gown, "Link Game.srm"), p1 = Path.Combine(gdir, "saves", "p1.srm"), p2 = Path.Combine(gdir, "saves", ".netplay", "p2.srm"); Directory.CreateDirectory(gown);
+        byte[] Sram(int n, byte fill) { var b = new byte[n]; for (int i = 0; i < n; i++) b[i] = (byte)(i % 7 == 0 ? fill : i); return b; } void GiveGb(bool h) => StepSave.Give(grom, gown, Path.Combine(gdir, "saves"), h ? "p1.srm" : Path.Combine(".netplay", "p2.srm"), h ? "p1.srm" : null);
+        byte[] g1 = Sram(0x2000, 1), g2 = Sram(0x2000, 2), g3 = Sram(0x2000, 3), tail = g1.Concat(new byte[] { 9, 8, 7 }).ToArray(); File.WriteAllBytes(gs, tail); GiveGb(true); Ok("Game Boy, host: the save goes in", Is(p1, tail));
+        File.WriteAllBytes(p1, g1); StepSave.Back(); Ok("Game Boy: written again but the same: nothing changes", Is(gs, tail) && !File.Exists(snote));
+        GiveGb(true); File.WriteAllBytes(p1, g2); File.WriteAllBytes(Path.Combine(gdir, "saves", "p2.srm"), g3); StepSave.Back(); Ok("Game Boy, host: its own console's save comes back, what was behind it stays", Is(gs, g2.Concat(new byte[] { 9, 8, 7 }).ToArray()));
+        GiveGb(false); Ok("Game Boy, friend: nothing of theirs is put there", !File.Exists(p1)); Directory.CreateDirectory(Path.GetDirectoryName(p2)!); File.WriteAllBytes(Path.Combine(gdir, "saves", ".netplay", "p1.srm"), g1); File.WriteAllBytes(p2, g3); StepSave.Back(); Ok("Game Boy, friend: the second console's save comes back", File.ReadAllBytes(gs).AsSpan(0, 0x2000).SequenceEqual(g3));
+        GiveGb(false); StepSave.Back(); Ok("Game Boy: no save left by the game: nothing changes", File.ReadAllBytes(gs).AsSpan(0, 0x2000).SequenceEqual(g3)); File.Delete(gs); GiveGb(true); File.WriteAllBytes(p1, new byte[0x2000]); StepSave.Back(); Ok("Game Boy: an empty memory is no save", !File.Exists(gs));
+        // (the friend's save through the door)
+        File.WriteAllBytes(Path.Combine(d, "x.txt"), g1); var came = ""; string at1 = Path.Combine(d, "gb.txt"); string mine2 = Path.Combine(Setup.EmuDirs.RaSavesOf("mGBA"), $"Door {Environment.ProcessId}.srm"); Directory.CreateDirectory(Path.GetDirectoryName(mine2)!); File.WriteAllBytes(mine2, g2);
+        using (var to = new GbCable.Door(false, 50872, $"Door {Environment.ProcessId}.gb", Path.Combine(d, "gb2.txt"), () => came += "friend ")) { Thread.Sleep(600); using var inn = new GbCable.Door(true, 50872, "", at1, () => came += "host "); for (int i = 0; i < 80 && !File.Exists(at1 + ".theirs"); i++) Thread.Sleep(50); Ok("Game Boy: the friend's save gets to the host, also when the host is later", Is(at1 + ".theirs", g2) && came == "", came); } File.Delete(mine2);
+        var code = new byte[0x8000]; File.WriteAllBytes(Path.Combine(d, "Nobody Knows This.gb"), code); new byte[] { 0x3E, 0x81, 0xE0, 0x02 }.CopyTo(code, 0x4123); File.WriteAllBytes(Path.Combine(d, "Homemade Link.gb"), code);
+        Ok("which games have the cable", GbCable.Has("x/Tetris (World) (Rev 1).gb") && !GbCable.Has(Path.Combine(d, "Nobody Knows This.gb")) && GbCable.Has(Path.Combine(d, "Homemade Link.gb")) && !GbCable.Has("x/Legend of Zelda, The - Link's Awakening DX (USA).gbc"));
+        Ok("Game Boy's way", RoomPlay.Way("retroarch", "mgba", "gb", "x/Tetris (World).gb") == "gb" && RoomPlay.Way("retroarch", "mgba", "gba", "x/Tetris (World).gb") == null && RoomPlay.Way("retroarch", "mgba", "gba") == null && RoomPlay.Way("retroarch", "mgba", "gbc") == "gb");
+
+        // ---- the other consoles (StepKind)
+        foreach (var k in StepKind.All) { try { Ok($"{k.Way}: the core comes out whole", File.Exists(k.File_.Put())); } catch (Exception e) { Ok($"{k.Way}: the core comes out", false, e.Message); } var kr = new KindRoom(true, 5, 3, "x.txt", k); var back = FriendRoom.From(kr.Line); Ok($"{k.Way}: the line there and back", back is KindRoom b && b.Kind == k && b.Buffer == 3 && b.Line == kr.Line, kr.Line); }
+        Ok("the way by the game", RoomPlay.Way("retroarch", "mednafen_saturn", "saturn", "x.chd") == "saturn" && RoomPlay.Way("retroarch", "bluemsx", "msx", "x.dsk") == null && RoomPlay.Way("retroarch", "bluemsx", "msx", "x.ROM") == "msx" && RoomPlay.Way("retroarch", "prosystem", "atari7800", "") == "a78" && RoomPlay.Way("retroarch", "mednafen_psx_hw", "psx", "x.chd") == "psx");
 
         // ---- its name, by DuckStation's own rule
         string ds = Path.Combine(d, "duck"); Directory.CreateDirectory(Path.Combine(ds, "gamesettings")); void Set(string t) => File.WriteAllText(Path.Combine(ds, "settings.ini"), t); string? Name(string s, string f = "My Game.chd", string? p = null) => PsxData.Card(Path.Combine(d, f), s, ds, p) is { } c ? Path.GetRelativePath(d, c).Replace('\\', '/') : null;

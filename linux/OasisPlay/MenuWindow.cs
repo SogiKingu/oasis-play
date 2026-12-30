@@ -336,7 +336,7 @@ public partial class MenuWindow : Window
         }
         else if (cheatHint != "") cr.Hint = cheatHint;
         foreach (var r in rows) { var why = notHere(r.Id); if (why != null) { r.On = false; r.Hint = why; } }   // greyed out, the hint says why (like Windows)
-        return new MenuWindow(rows) { Wireless = emu is "lichii" or "retroarch" or "azahar" or "xemu" or "vita3k" && core is not (PsxRoom.CoreFile or Ps2Room.CoreFile) && notHere("Settings") != null, Game = game, Emu = emu, Core = core, Act = act, slot = slot, CheatList = cheats, CheatVals = cheatVals ?? Array.Empty<int>(), ManualDir = manual, HasStates = notHere("Save") == null };
+        return new MenuWindow(rows) { Wireless = emu is "lichii" or "retroarch" or "azahar" or "xemu" or "vita3k" && !StepRoom.Is(core) && core != Ps2Room.CoreFile && notHere("Settings") != null, Game = game, Emu = emu, Core = core, Act = act, slot = slot, CheatList = cheats, CheatVals = cheatVals ?? Array.Empty<int>(), ManualDir = manual, HasStates = notHere("Save") == null };
     }
     public Action<string>? Act; int slot = 1;
 

@@ -130,14 +130,14 @@ public sealed partial class LibraryWindow
     (LibSystem s, LibGame g)? Real(LibSystem s, LibGame g)
     {
         var own = g.From ?? s; if (g.Name.StartsWith("━━") || !CanSys(own) && !ShareSys(own)) return null;
-        // (a game for one player only: nothing to do in it for a friend, but for one that plays between two consoles by their own wireless)
+        // (a game for one player only: nothing to do in it for a friend, but for one that plays between two consoles by their own wireless or a cable)
         if (!Couch(g) && !Wireless(own)) return null;
         if (realOf.g != g) { bool net = false; string? way = null; try { var (e, c) = GameInfo.EmuOf(own, g); way = RoomPlay.Way(e, c, own.Name, g.File) ?? Environment.GetEnvironmentVariable("OASIS_TEST_WAY");   // (the test: pictures of a room page with another console's game)
-            net = way != null || FriendPlay.Can(e, c); } catch { } realOf = (own, g, Couch(g) ? net || ShareSys(own) : RoomPlay.Beside(way), net, way); }
+            net = way != null || FriendPlay.Can(e, c); } catch { } realOf = (own, g, Couch(g) ? net || ShareSys(own) : RoomPlay.Knows(way), net, way); }
         return realOf.can ? (own, g) : null;
     }
     /// games of it can play between two consoles, each with its own
-    static bool Wireless(LibSystem s) => RoomPlay.Beside(RoomPlay.Way(Opt(s.Command, "Emu"), Opt(s.Command, "Core"), s.Name));
+    static bool Wireless(LibSystem s) => RoomPlay.Knows(RoomPlay.Way(Opt(s.Command, "Emu"), Opt(s.Command, "Core"), s.Name));
     /// a friend can join this one over the screen (not one for a single player, nor a handheld's)
     static bool OnScreen(LibSystem s, LibGame g) => Couch(g) && ShareSys(g.From ?? s);
     /// a game for two on one screen: a friend can join over the host's. Not known for how many: it is offered

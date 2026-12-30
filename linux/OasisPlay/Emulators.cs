@@ -110,10 +110,11 @@ public abstract class Emulator
         }
         return all;
     }
-    protected void Terminate()
+    /// only: just the program of that name (a sandbox around it would take it down before it has saved)
+    protected void Terminate(string only = "")
     {
-        var all = Tree(); closing.AddRange(all); all.Reverse(); foreach (var p in all) kill(p, 15);
-        Ui.Log($"{Name}: asked to close ({all.Count} processes)");
+        var all = Tree(); closing.AddRange(all); all.Reverse(); int n = 0; foreach (var p in all) { if (only != "") try { if (File.ReadAllText($"/proc/{p}/comm").Trim() != only) continue; } catch (IOException) { continue; } kill(p, 15); n++; }
+        Ui.Log($"{Name}: asked to close ({n} processes)");
     }
 }
 
@@ -134,6 +135,22 @@ public class RetroArch : Emulator
     /// a game with a friend, each on their own PC, by the console's own wireless (RaRoom.cs)
     public FriendRoom? Room; public string Nick = "";
     public override void Finish() => Room?.Done(Rom);
+    /// two consoles in one core (GbCable.cs) both read the controllers at the same moment of a frame, and RetroArch 1.22 forgets a network command at every
+    /// reading, so none of them ever counts: its keys, and the system's own "please close", instead
+    bool ByKeys => Room is KindRoom { Kind.Cable: true };
+    public override void Prepare() { if (ByKeys) Keyboard.Open(); }
+    public override void Refocus() { if (ByKeys && Proc != null) { Desktop.Focus(Tree()); Thread.Sleep(300); } }
+    void KeyDo(string what)
+    {
+        switch (what)
+        {
+            case "Close": Terminate("retroarch"); break;
+            case "Shot": Keyboard.Tap("f8"); break;
+            case "Mute": Keyboard.Tap("f9"); break;
+            case "Fps": Keyboard.Tap("f3"); break;
+        }
+        Ui.Log($"{Name}: {what} (keys)");
+    }
     public override void Start(int slot, bool resume = false)   // RetroArch goes back to its spot itself (savestate_auto_load)
     {
         if (Core == "melondsds") Setup.EmuDirs.SyncDsSave(Rom, standalone: false);   // a DS game played in melonDS too: its newest save
@@ -147,16 +164,17 @@ public class RetroArch : Emulator
             "rewind_enable = \"" + (LightCores.Contains(Core) && On("rewind", true) ? "true" : "false") + "\"",
             "pause_nonactive = \"false\"", "video_driver = \"" + (Core == "ppsspp" ? "vulkan" : "glcore") + "\"" /* (PSP with glcore on a Wayland desktop: glewInit fails and RetroArch crashes, Steam Deck 2026-12-22) */, "input_shader_next = \"nul\"" /* (M: our Ctrl+Shift+M menu key, MenuKeyboard.cs) */, "video_shader_enable = \"true\"", "quit_press_twice = \"false\"", "config_save_on_exit = \"false\"",
             "desktop_menu_enable = \"false\"",   // (its Qt window for the desktop is built at every start of the Flathub one, never shown, and at times crashes it there: RetroArch 1.22.2 with Qt 6, seen 2026-12-27)
+            ByKeys ? "input_screenshot = \"f8\"\ninput_audio_mute = \"f9\"\ninput_fps_toggle = \"f3\"\ninput_enable_hotkey = \"nul\"" : "",
             NoAudio ? "audio_enable = \"false\"" : "") + "\n" + string.Join("\n", PadSetup.RetroArchLines(Core)) + "\n" + string.Join("\n", PlayerLines) + "\n", Room?.Lines(Rom, Nick) ?? NetLines));   // + which pad each player is, + this player's saves
         // (PlayStation with a friend: the core keeps a few bytes it never wrote in its state. On Linux they are leftovers of other memory, other ones on each PC,
         // and RetroArch took the two for out of step at every check and sent the whole state again. This has the C library hand out zeros, as Windows does)
-        var args = new List<string> { "run" }; if (Room is PsxRoom) args.Add("--env=MALLOC_PERTURB_=255"); args.Add("org.libretro.RetroArch"); Room?.Going(); args.AddRange(Room?.Args(Rom, Nick) ?? NetArgs);
-        args.AddRange(new[] { "-L", Room is PsxRoom ? PsxCore.Put() : Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg, Rom });
+        var args = new List<string> { "run" }; if (Room is StepRoom) args.Add("--env=MALLOC_PERTURB_=255"); args.Add("org.libretro.RetroArch"); Room?.Going(); args.AddRange(Room?.Args(Rom, Nick) ?? NetArgs);
+        args.AddRange(new[] { "-L", Room is StepRoom sr ? sr.CorePath() : Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg }); args.AddRange((Room as StepRoom)?.Content(Rom) ?? new() { Rom });
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1") args.AddRange(new[] { "--verbose", "--log-file", Path.Combine(Home, "ra.log") });
         Launch("flatpak", args.ToArray());
     }
 
-    public override string? NotHere(string id) => id == "Disc" && Room is PsxRoom { Host: false } ? PsxRoom.NoDisc : id == "Disc" && Room is Ps2Room ? Ps2Room.NoDisc : Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX, Atari) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX وAtari) وPS1" : null;
+    public override string? NotHere(string id) => id == "Disc" && Room is StepRoom { Host: false } ? StepRoom.NoDisc : id == "Disc" && Room is Ps2Room ? Ps2Room.NoDisc : Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX, Atari) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX وAtari) وPS1" : null;
 
     // paused by us: RetroArch 1.22 (Flathub) crashes when asked GET_STATUS, so its state is not asked, the toggle is counted here
     bool paused;
@@ -165,6 +183,7 @@ public class RetroArch : Emulator
     public override void Do(string what)
     {
         if (Room != null && NotHere(what) != null) { Ui.Log($"{Name}: {what}: not with a friend"); return; }
+        if (ByKeys) { KeyDo(what); return; }
         var cmd = what switch { "Save" => "SAVE_STATE", "Load" => "LOAD_STATE", "Fast" => "FAST_FORWARD", "Shot" => "SCREENSHOT", "Fps" => "FPS_TOGGLE", "Mute" => "MUTE", "Restart" => "RESET", "Close" => "QUIT", _ => "" };
         if (cmd != "") Send(cmd);
         if (what == "Disc") foreach (var c in new[] { "DISK_EJECT_TOGGLE", "DISK_NEXT", "DISK_EJECT_TOGGLE" }) { Send(c); Thread.Sleep(400); }   // (eject, the next disc, close the tray)

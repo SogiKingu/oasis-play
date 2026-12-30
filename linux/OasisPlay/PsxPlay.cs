@@ -20,19 +20,18 @@ using System.Text.RegularExpressions;
 namespace OasisPlay;
 
 /// what RetroArch is started with for it. Pad: "a" the analog controller, "d" the first one without sticks (the game knows no other). Size: the picture, 1 or 2 times
-public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string Pad = "a", int Size = 1) : RaRoom(Host, Port, Buffer, Out)
+public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string Pad = "a", int Size = 1) : StepRoom(Host, Port, Buffer, Out)
 {
-    public const string CoreFile = "mednafen_psx_hw", Folder = "Beetle PSX HW";
+    public const string CoreName = "mednafen_psx_hw", Folder = "Beetle PSX HW";
     protected override string More => $"psx@{Pad}@{Size}";
     protected override string Core => Folder;
-    public override string Dir => Path.Combine(RoomPlay.Folder, "psx");
-    /// the emulator a game played alone goes with here: whose memory card it is (the launchers say)
-    public string Was { get; set; } = "duckstation";
-    /// before the start: is it one of ours, and what it opens in
-    /// (the disc is part of what is kept the same: changed on the host's side it changes on the friend's within ten seconds, the other way round it is put back)
-    public const string NoDisc = "The one who invited you changes the disc, for both of you|اللي دعاك هو يبدّل القرص، ويتبدّل عندكم الاثنين";
-    public static bool Takes(string emu, string core) => emu == "duckstation" || emu == "retroarch" && core == CoreFile;
     protected override bool Mine => false;
+    public override string Dir => Path.Combine(RoomPlay.Folder, "psx");
+    public override string Was { get; set; } = "duckstation";
+    public override string CoreFile => CoreName;
+    public override string CorePath() => PsxCore.Put();
+    public override bool Fits(string emu, string core) => Takes(emu, core);
+    public static bool Takes(string emu, string core) => emu == "duckstation" || emu == "retroarch" && core == CoreName;
     protected override Dictionary<string, string> Set => new[]
     {
         ("renderer", "software"), ("internal_resolution", Size == 2 ? "2x" : "1x(native)"), ("dither_mode", "1x(native)"), ("pgxp_mode", "disabled"), ("pgxp_vertex", "disabled"), ("pgxp_texture", "disabled"), ("line_render", "default"),
@@ -42,50 +41,24 @@ public sealed record PsxRoom(bool Host, int Port, int Buffer, string Out, string
         ("enable_multitap_port1", "disabled"), ("enable_multitap_port2", "disabled"), ("enable_memcard1", "disabled"), ("use_mednafen_memcard0_method", "libretro"), ("shared_memory_cards", "disabled"),
         ("memcard_left_index", "0"), ("memcard_right_index", "1"), ("analog_calibration", "disabled"), ("analog_toggle", "enabled-analog"),
     }.ToDictionary(x => "beetle_psx_hw_" + x.Item1, x => x.Item2);
-    public override List<string> Args(string rom, string nick) => Host ? new() { "-H" } : new() { "-C", $"127.0.0.1|{Port}" };
-    static string Slash(string p) => p.Replace('\\', '/');
-    protected override List<string> Own(string rom, string nick)
+    protected override void Give(string rom) => PsxSave.Give(rom, Was, Path.Combine(Dir, "saves"), Host);
+    protected override void Back() => PsxSave.Back();
+    protected override List<string> Extra()
     {
-        PsxSave.Give(rom, Was, Path.Combine(Dir, "saves"), Host); string states = Path.Combine(Dir, "states"); Directory.CreateDirectory(states); Directory.CreateDirectory(Path.Combine(Dir, "system"));
-        var l = new List<string>
-        {
-            FriendPlay.NotPublic[0], "netplay_nat_traversal = \"false\"", "netplay_password = \"\"", "netplay_spectate_password = \"\"", "netplay_start_as_spectator = \"false\"", "netplay_max_connections = \"1\"", "netplay_max_ping = \"0\"",
-            // (every 60 frames cost three frames a second; the core's page says its states can't be trusted between versions, here it is one build: PsxCore)
-            "netplay_check_frames = \"600\"", $"netplay_input_latency_frames_min = \"{Buffer}\"", "netplay_input_latency_frames_range = \"0\"", "core_info_savestate_bypass = \"true\"", "autosave_interval = \"10\"", "run_ahead_enabled = \"false\"", "preemptive_frames_enable = \"false\"",
-            $"system_directory = \"{Slash(Path.Combine(Dir, "system"))}\"", "systemfiles_in_content_dir = \"false\"",
-            $"savefile_directory = \"{Slash(Path.Combine(Dir, "saves"))}\"", $"savestate_directory = \"{Slash(states)}\"", "savefiles_in_content_dir = \"false\"", "savestates_in_content_dir = \"false\"",
-            "sort_savefiles_enable = \"false\"", "sort_savefiles_by_content_enable = \"false\"", "sort_savestates_enable = \"false\"", "sort_savestates_by_content_enable = \"false\"",
-            "savestate_auto_index = \"false\"", "state_slot = \"0\"", "savestate_thumbnail_enable = \"false\"", "notification_show_save_state = \"false\"",   // (PsxPlay.Settle)
-        };
-        string kind = Pad == "d" ? "1" : "517", stick = Pad == "d" ? "1" : "0"; foreach (int p in new[] { 1, 2 }) { l.Add($"input_libretro_device_p{p} = \"{kind}\""); l.Add($"input_player{p}_analog_dpad_mode = \"{stick}\""); }
-        if (Host) l.AddRange(new[] { "netplay_use_mitm_server = \"true\"", "netplay_mitm_server = \"custom\"", $"netplay_custom_mitm_server = \"127.0.0.1|{Port}\"" });
-        return l;
+        string kind = Pad == "d" ? "1" : "517", stick = Pad == "d" ? "1" : "0"; return new[] { 1, 2 }.SelectMany(p => new[] { $"input_libretro_device_p{p} = \"{kind}\"", $"input_player{p}_analog_dpad_mode = \"{stick}\"" })
+            .Concat(new[] { "savestate_auto_index = \"false\"", "state_slot = \"0\"", "savestate_thumbnail_enable = \"false\"", "notification_show_save_state = \"false\"" }).ToList();   // (PsxPlay.Settle)
     }
-    /// the friend's RetroArch gives up when the two are not in step about eleven seconds after its own start, and then plays on alone. So it starts when the host's is up,
-    /// which can take longer (a slower PC, no controller yet). Seen 2026-12-29: Linux as the host, the other side gone 11.6 s after its start
-    public override void Wait()
-    {
-        if (Host) return; var sw = Stopwatch.StartNew(); while (!Stopped && !File.Exists(Out + ".go") && sw.Elapsed.TotalSeconds < 175) Thread.Sleep(100);
-        Log($"the host's side {(File.Exists(Out + ".go") ? "is up" : "never came up")}, {sw.Elapsed.TotalSeconds:0.0} s");
-    }
-    public override void Prepare(string rom, string pad, string res) => Wait();   // (Windows; Linux: Launcher.cs)
-    public override void Done(string rom) { try { File.WriteAllText(Out + ".gone", ""); } catch (Exception e) { Log(e.Message); } PsxSave.Back(); }
 }
 
 /// one PlayStation game with a friend, either side
-public sealed class PsxPlay : RoomPlay
+public sealed class PsxPlay : StepPlay
 {
-    public const int Door = DsLine.Door + 1;
     /// (the core opens these; DuckStation a few more: those go over the screen)
     static readonly string[] Kinds = { ".chd", ".cue", ".m3u", ".pbp", ".bin", ".img", ".iso", ".ccd" };
     public static bool Can(string emu, string core, string sys, string file = "") => sys == "psx" && PsxRoom.Takes(emu, core) && (file == "" || Kinds.Contains(Path.GetExtension(file).ToLowerInvariant()));
 
-    string ver = "", print = "", serial = "", pad = "a", bios = ""; bool weak; int size = 1; DsLine? line; volatile bool both, other, up; List<PsxBios.One> sys = new();
+    string ver = "", print = "", serial = "", pad = "a", bios = ""; bool weak; int size = 1; List<PsxBios.One> sys = new();
     public PsxPlay(bool host, string rom) : base("ps1 online", host, rom) { }
-    /// (a test with both sides on one PC: the friend's side opens another port)
-    internal static int Shift;
-    protected override FriendTunnel Tunnel() => new(host, host ? 0 : Shift, tcp: new[] { Door });
-    protected override void Said(Mate m, string w) { if (w == "both") both = true; else if (w == "here") other = true; else if (w == "up") up = true; else if (w == "cut") Ui_(() => End("quiet")); }
     protected override void Look()
     {
         ver = PsxCore.Here ? PsxCore.Build : ""; if (ver == "") { Log("no RetroArch here"); return; }
@@ -97,40 +70,20 @@ public sealed class PsxPlay : RoomPlay
     {
         (Mine, Theirs) = (ver, (string?)j["core"] ?? ""); if (ver == "" || Theirs != Mine) return "version";
         if ((string?)j["game"] is not { Length: > 0 } g || g != print) return "game";
-        bool slow = (bool?)j["weak"] ?? false; if (weak || slow) { Mine = weak ? "weak" : ""; Theirs = slow ? "weak" : ""; return "weak"; }
+        if (Slow_(weak, j)) return "weak";
         if (!host) pad = (string?)j["pad"] == "d" ? "d" : "a";   // (the host's list of games may be newer or older: theirs counts for both)
         // twice the size costs a quarter more (measured: 1.5 -> 1.9 ms a frame): only when the slower one has the room for it; four times costs up to three times as much
         size = Math.Max(PsxSpeed.Ms, (double?)j["ms"] ?? 99) <= PsxSpeed.Most / 1.3 ? 2 : 1;
         bios = PsxBios.Pick(sys, (j["bios"] as JsonArray)?.Select(x => (string?)x ?? "") ?? Array.Empty<string>(), serial); return "";
     }
-    /// half the way there and back, and a little for a slow moment, in frames
-    static int Frames(double there) => Math.Clamp((int)Math.Ceiling((there / 2 + 4) / 16.7), 1, 8);
-    // (none is too far. This has the host wait a moment for more answers, as the first one alone can be three times too slow)
-    protected override int Farthest => 5000;
     protected override FriendRoom Make()
     {
-        var r = new PsxRoom(host, host ? Door : Door + Shift, Frames(Least), Path.Combine(Folder, "psx.txt"), pad, size); PsxBios.Put(sys, bios, Path.Combine(r.Dir, "system")); if (host) line = new DsLine(Door, asks: true); return r;
-    }
-    protected override void Watch()
-    {
-        var sw = Stopwatch.StartNew(); var cut = new Stopwatch(); int told = 0, ups = 0; bool settled = false;
-        while (!over)
-        {
-            Thread.Sleep(250); if (File.Exists(Room!.Out + ".gone")) { gone = "here"; Tell("bye", true); return; }
-            // the host's game runs: the friend's may start (PsxRoom.Wait)
-            if (line is { Ready: true, Met: false }) { if (!settled) { settled = true; Settle(); } if (ups++ % 4 == 0) Tell("up"); } if (up && !File.Exists(Room.Out + ".go")) File.WriteAllText(Room.Out + ".go", "");
-            // the two RetroArchs talked, and do not any more: each would play on alone, and nobody would know. (A game that was closed says so itself in a moment: ".gone", "bye")
-            if (line is { } l) { if (l.Seconds > 0) cut.Reset(); else if (l.Met) { cut.Start(); if (cut.Elapsed.TotalSeconds > 8) { Log("the two are not in step any more"); Tell("cut", true); Ui_(() => End("quiet")); return; } } }
-            // (as in DsPlay: the host's side sees that the two talk, and tells the friend's. The first thing the friend's gets is the memory card and the whole state: more than this)
-            if (line is { Seconds: > 2.5, Moved: > 100 << 10 } && told++ % 8 == 0 && (told < 240 || !other)) { Tell("both"); both = true; }
-            if (both && !started) { started = true; if (!host) Tell("here", true); Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open, {Least:0} ms, {Room.Buffer} frames, picture {size}x"); Playing(); }
-            if (!started && sw.Elapsed.TotalSeconds > 180) { Log("the game did not start in three minutes"); Ui_(() => End("program")); return; }
-        }
+        var r = new PsxRoom(host, Port, Frames, Path.Combine(Folder, "psx.txt"), pad, size); Log($"picture {size}x"); PsxBios.Put(sys, bios, Path.Combine(r.Dir, "system")); if (host) line = new DsLine(Door, asks: true); return r;
     }
     /// The core never gives some of its values a first one (the pads' "dtr"): what lay in this PC's memory is in its state, and a state taken back makes it 0 or 1. The friend's
     /// side begins with the host's state, so the two differed at every check (600 frames) until the host's took one back too, which only a late press of the friend did: the
     /// whole state sent and both stopped for 0.2-0.5 s, every ten seconds (a laptop and a ROG Ally X, 2026-12-29). So the host's takes one back before the friend's starts
-    void Settle()
+    protected override void Settle()
     {
         var w = Stopwatch.StartNew(); string dir = Path.Combine(Room!.Dir, "states"), name = Path.GetFileNameWithoutExtension(rom) + ".state", f = Path.Combine(dir, name); bool Go() => !over && !File.Exists(Room.Out + ".gone") && w.Elapsed.TotalSeconds < 8;
         try
@@ -141,7 +94,6 @@ public sealed class PsxPlay : RoomPlay
         }
         catch (Exception e) { Log("not settled: " + e.Message); }
     }
-    protected override void Closing() { base.Closing(); if (line is { } l) { line = null; Task.Run(l.Dispose); } }
 }
 
 /// what is on a PlayStation disc, whatever kind of file it is in
@@ -201,6 +153,7 @@ public static class PsxDisc
             return Whole(at, len);
         }
         using var h = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); h.AppendData(pvd);
+        if (Data(sector(0)) is { } first && Encoding.ASCII.GetString(first, 0, 15) == "SEGA SEGASATURN") h.AppendData(first);   // (Saturn: the number and version of the game)
         var cnf = File_("SYSTEM.CNF"); string boot = cnf == null ? "PSX.EXE" : Regex.Match(Encoding.ASCII.GetString(cnf), @"(?im)^\s*BOOT2?\s*=\s*(?:cdrom0?:?)?[\\/]*([^;\s]+)") is { Success: true } m ? m.Groups[1].Value : "PSX.EXE";
         if (cnf != null) h.AppendData(cnf); if (File_(boot) is { } exe) h.AppendData(exe);
         // (a translated game can differ in its other files only: a look at some of the disc, the same places every time)
@@ -380,30 +333,10 @@ public static class PsxSave
 public static class PsxCore
 {
     public const string Build = "0.9.44.1 d6383bf";
-    static readonly object gate = new(); static bool put;
-    static string Name => PsxRoom.CoreFile + (OperatingSystem.IsWindows() ? "_libretro.dll" : "_libretro.so");
-    static string Sum => OperatingSystem.IsWindows() ? "8F65DFEAFC0048A148486E6E6EDDA651CBB63D928134B276316B21CF555AF6CD" : "0C80E1FC48D47453FBEB2C806B616612D4250F714CDA862C5E396FCD9343AB95";
-    static string File_ => Path.Combine(RoomPlay.Folder, "psx-core", Name);
-    /// RetroArch itself is on this PC, and the core is in its place
-    public static bool Here { get { try { return (OperatingSystem.IsWindows() ? File.Exists(Path.Combine(Setup.EmuDirs.Ra, "retroarch.exe")) : Directory.Exists(Setup.EmuDirs.Ra)) && File.Exists(Put()); } catch (Exception e) { Ui.Log("ps1 core: " + e.Message); return false; } } }
-    /// out of this program (once; again if it was changed)
-    public static string Put()
-    {
-        lock (gate)
-        {
-            var f = File_; if (put && File.Exists(f)) return f; Directory.CreateDirectory(Path.GetDirectoryName(f)!);
-            if (!File.Exists(f) || Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f))) != Sum)
-            {
-                Out(Name, f + ".new"); File.Move(f + ".new", f, true);
-            }
-            put = true; return f;
-        }
-    }
-    public static void Out(string name, string to)
-    {
-        using var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("psxcore/" + name) ?? throw new FileNotFoundException(name);
-        using var o = File.Create(to); using var z = new System.IO.Compression.BrotliStream(s, System.IO.Compression.CompressionMode.Decompress); z.CopyTo(o);
-    }
+    static readonly StepCore Core = new(PsxRoom.CoreName, "8F65DFEAFC0048A148486E6E6EDDA651CBB63D928134B276316B21CF555AF6CD", "0C80E1FC48D47453FBEB2C806B616612D4250F714CDA862C5E396FCD9343AB95", "psxcore");
+    public static bool Here => Core.Here;
+    public static string Put() => Core.Put();
+    public static void Out(string name, string to) => StepCore.Out("psxcore/" + name, to);
 }
 
 /// can this PC run a PlayStation game in step with another: the core runs the game itself for a moment in a process of its own (no window, no
@@ -413,37 +346,39 @@ public static unsafe class PsxSpeed
 {
     /// ms for a frame, more than this is too slow (measured: 3 here; the game in step had 56 frames a second on a PC at 7, 52 at 11)
     public const double Most = 7;
-    static string Core => PsxCore.Put();
-    static string At => Path.Combine(RoomPlay.Folder, "psx-speed.json");
-    static readonly object gate = new(); static Task<bool>? asked;
-    static string Version => PsxCore.Build;
-    static string Key => $"{Environment.MachineName}|{Environment.ProcessorCount}|{Version}";
+    static string At(StepKind? k) => Path.Combine(RoomPlay.Folder, (k?.Way ?? "psx") + "-speed.json");
+    static readonly object gate = new(); static readonly Dictionary<string, Task<bool>> asked = new();
+    static string Key(StepKind? k) => $"{Environment.MachineName}|{Environment.ProcessorCount}|{k?.Build ?? PsxCore.Build}";
     /// known already (null: not looked at yet)
-    public static bool? Known { get { lock (gate) return asked is { IsCompletedSuccessfully: true } t ? t.Result : null; } }
+    public static bool? Known(string way) { lock (gate) return asked.TryGetValue(way, out var t) && t.IsCompletedSuccessfully ? t.Result : null; }
     /// the time it took for a frame here (99: not known)
-    public static double Ms { get { try { var j = JsonNode.Parse(File.ReadAllText(At)); return (string?)j?["pc"] == Key ? (double?)j["ms"] ?? 99 : 99; } catch { return 99; } } }
-    /// never fails: when it can't be asked the PC is taken as good
-    public static Task<bool> Of(string rom) { lock (gate) return asked is { IsCompletedSuccessfully: true, Result: false } or null ? asked = Task.Run(() => Ask(rom)) : asked; }
-    static bool Ask(string rom)
+    public static double Ms { get { try { var j = JsonNode.Parse(File.ReadAllText(At(null))); return (string?)j?["pc"] == Key(null) ? (double?)j["ms"] ?? 99 : 99; } catch { return 99; } } }
+    /// never fails: when it can't be asked the PC is taken as good. k: another console than the PlayStation (StepPlay.cs), and a system file for it
+    public static Task<bool> Of(string rom, StepKind? k = null, string? bios = null)
     {
+        lock (gate) { var w = k?.Way ?? "psx"; return asked.TryGetValue(w, out var t) && !(t.IsCompletedSuccessfully && !t.Result) ? t : asked[w] = Task.Run(() => Ask(rom, k, bios)); }
+    }
+    static bool Ask(string rom, StepKind? k, string? bios)
+    {
+        string what = k?.Way ?? "ps1"; double most = k?.Most ?? Most;
         try
         {
             if (Environment.GetEnvironmentVariable("OASIS_PSX_SPEED") is { Length: > 0 } t) return t != "slow";   // (a test)
-            if (File.Exists(At) && (string?)JsonNode.Parse(File.ReadAllText(At))?["pc"] == Key) return true;
-            if (rom.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase)) rom = PsxDisc.Discs(rom)[0]; var w = Stopwatch.StartNew(); var ms = Run(rom); if (ms <= 0) { Ui.Log("ps1 speed: not known"); return true; }
-            Ui.Log($"ps1 speed: {ms:0.0} ms for a frame ({w.ElapsedMilliseconds} ms to look): {(ms <= Most ? "good" : "too slow to play in step")}");
-            if (ms <= Most) File.WriteAllText(At, new JsonObject { ["pc"] = Key, ["ms"] = Math.Round(ms, 2) }.ToJsonString()); return ms <= Most;
+            if (File.Exists(At(k)) && (string?)JsonNode.Parse(File.ReadAllText(At(k)))?["pc"] == Key(k)) return true;
+            if (rom.EndsWith(".m3u", StringComparison.OrdinalIgnoreCase)) rom = PsxDisc.Discs(rom)[0]; var w = Stopwatch.StartNew(); var ms = Run(rom, k, bios); if (ms <= 0) { Ui.Log($"{what} speed: not known"); return true; }
+            Ui.Log($"{what} speed: {ms:0.0} ms for a frame ({w.ElapsedMilliseconds} ms to look): {(ms <= most ? "good" : "too slow to play in step")}");
+            if (ms <= most) File.WriteAllText(At(k), new JsonObject { ["pc"] = Key(k), ["ms"] = Math.Round(ms, 2) }.ToJsonString()); return ms <= most;
         }
-        catch (Exception e) { Ui.Log("ps1 speed: " + e.Message); return true; }
+        catch (Exception e) { Ui.Log($"{what} speed: " + e.Message); return true; }
     }
-    public static double Run(string rom)
+    public static double Run(string rom, StepKind? k = null, string? bios = null)
     {
-        var psi = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, ArgumentList = { "psx-speed-run", Core, rom } }; psi.Environment.Remove("LD_PRELOAD");   // (Steam's overlay)
+        var psi = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, ArgumentList = { "psx-speed-run", k?.File_.Put() ?? PsxCore.Put(), rom, k?.Way ?? "", bios ?? "" } }; psi.Environment.Remove("LD_PRELOAD");   // (Steam's overlay)
         using var p = Process.Start(psi)!; var o = p.StandardOutput.ReadToEndAsync(); _ = p.StandardError.ReadToEndAsync(); if (!p.WaitForExit(25000)) { try { p.Kill(true); } catch { } return 99; }
         return o.Wait(2000) && Regex.Match(o.Result, @"frame ([\d.]+)") is { Success: true } m ? double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
     }
 
-    // ---------------- the process of its own: oasis-play psx-speed-run <core> <disc>
+    // ---------------- the process of its own: oasis-play psx-speed-run <core> <disc> [<StepKind> <its system file>]
     [StructLayout(LayoutKind.Sequential)] struct Var { public byte* Key, Value; }
     [StructLayout(LayoutKind.Sequential)] struct Info { public byte* Path; public void* Data; public nuint Size; public byte* Meta; }
     static readonly Dictionary<string, IntPtr> opts = new(); static byte* here;
@@ -469,8 +404,9 @@ public static unsafe class PsxSpeed
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })] static short Input(uint port, uint dev, uint index, uint id) => port == 0 && (dev & 255) == 1 && frame % 60 < 6 && id == (frame / 60 % 2 == 0 ? 3u : 0u) ? (short)1 : (short)0;
     public static int Child(string[] a)
     {
-        var l = NativeLibrary.Load(a[1]); IntPtr F(string n) => NativeLibrary.GetExport(l, "retro_" + n); byte* S(string s) => (byte*)Marshal.StringToCoTaskMemUTF8(s); var dir = Directory.CreateTempSubdirectory("oasis-psx"); here = S(dir.FullName); PsxBios.Free(dir.FullName);
-        foreach (var (k, v) in new[] { ("renderer", "software"), ("internal_resolution", "1x(native)"), ("cpu_dynarec", "disabled"), ("cd_access_method", "sync"), ("skip_bios", "disabled"), ("override_bios", "disabled") }) opts["beetle_psx_hw_" + k] = (IntPtr)S(v);
+        var l = NativeLibrary.Load(a[1]); IntPtr F(string n) => NativeLibrary.GetExport(l, "retro_" + n); byte* S(string s) => (byte*)Marshal.StringToCoTaskMemUTF8(s); var dir = Directory.CreateTempSubdirectory("oasis-psx"); here = S(dir.FullName); var kind = StepKind.Of(a.ElementAtOrDefault(3)); if (kind == null) PsxBios.Free(dir.FullName); else if (a.ElementAtOrDefault(4) is { Length: > 0 } sy) foreach (var n in StepKindPlay.Names) File.Copy(sy, Path.Combine(dir.FullName, n));
+        foreach (var (k, v) in kind?.Set ?? new()) opts[k] = (IntPtr)S(v);
+        if (kind == null) foreach (var (k, v) in new[] { ("renderer", "software"), ("internal_resolution", "1x(native)"), ("cpu_dynarec", "disabled"), ("cd_access_method", "sync"), ("skip_bios", "disabled"), ("override_bios", "disabled") }) opts["beetle_psx_hw_" + k] = (IntPtr)S(v);
         ((delegate* unmanaged[Cdecl]<void*, void>)F("set_environment"))((delegate* unmanaged[Cdecl]<uint, void*, byte>)&Env); ((delegate* unmanaged[Cdecl]<void*, void>)F("set_video_refresh"))((delegate* unmanaged[Cdecl]<void*, uint, uint, nuint, void>)&Video);
         ((delegate* unmanaged[Cdecl]<void*, void>)F("set_audio_sample"))((delegate* unmanaged[Cdecl]<short, short, void>)&Sound1); ((delegate* unmanaged[Cdecl]<void*, void>)F("set_audio_sample_batch"))((delegate* unmanaged[Cdecl]<short*, nuint, nuint>)&Sound);
         ((delegate* unmanaged[Cdecl]<void*, void>)F("set_input_poll"))((delegate* unmanaged[Cdecl]<void>)&Poll); ((delegate* unmanaged[Cdecl]<void*, void>)F("set_input_state"))((delegate* unmanaged[Cdecl]<uint, uint, uint, uint, short>)&Input);

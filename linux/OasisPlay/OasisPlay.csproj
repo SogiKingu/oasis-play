@@ -63,6 +63,9 @@
     <EmbeddedResource Include="smaller\chdman.br" LogicalName="smaller/chdman" Condition="!$(RuntimeIdentifier.StartsWith('win'))" WithCulture="false" />
     <EmbeddedResource Include="smaller\extract-xiso.br" LogicalName="smaller/extract-xiso" Condition="!$(RuntimeIdentifier.StartsWith('win'))" WithCulture="false" />
     <EmbeddedResource Include="psxcore\mednafen_psx_hw_libretro.so.br" LogicalName="psxcore/mednafen_psx_hw_libretro.so" Condition="!$(RuntimeIdentifier.StartsWith('win'))" WithCulture="false" />
+    <!-- the other consoles in step with a friend's (StepPlay.cs, StepKind): the same, one build of each core -->
+    <EmbeddedResource Include="stepcore\*_libretro.dll.br" LogicalName="stepcore/%(Filename)" Condition="$(RuntimeIdentifier.StartsWith('win'))" WithCulture="false" />
+    <EmbeddedResource Include="stepcore\*_libretro.so.br" LogicalName="stepcore/%(Filename)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" WithCulture="false" />
     <EmbeddedResource Include="netplay\oasisroom.dll" LogicalName="netplay/oasisroom.dll" Condition="$(RuntimeIdentifier.StartsWith('win'))" />
     <EmbeddedResource Include="netplay\liboasisroom.so" LogicalName="netplay/liboasisroom.so" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <!-- player 1's button layout for each emulator: the Windows launcher's templates (one copy) -->
