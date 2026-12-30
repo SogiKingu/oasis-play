@@ -245,10 +245,17 @@ public sealed partial class LibraryWindow
             try
             {
                 if (running != p || p.HasExited) return; Ui.Log("library: the friend's game is still open: closing it");
-                if (talk != null) FriendTalk.Close(talk); else if (OperatingSystem.IsWindows()) Task.Run(() => { try { if (!p.CloseMainWindow() || !p.WaitForExit(4000)) p.Kill(); } catch (Exception e) { Ui.Log("library: close: " + e.Message); } });   // (it saves on its way out)
+                if (talk != null) FriendTalk.Close(talk); else if (OperatingSystem.IsWindows()) Task.Run(() => { try { Shut(p); } catch (Exception e) { Ui.Log("library: close: " + e.Message); } });   // (it saves on its way out)
             }
             catch (Exception e) { Ui.Log("library: close: " + e.Message); }
         }, TimeSpan.FromSeconds(itself ? 6 : 0.1));
+    }
+    /// Windows: asked to close, as its own X does (the same as Close in Pads.cs). One that is on its way out still writes: a cut there broke an Xbox's disk
+    static void Shut(Process p)
+    {
+        bool asked = false; for (int i = 0; i < 16; i++) { p.Refresh(); if (!asked && p.MainWindowHandle != 0) asked = p.CloseMainWindow(); if (p.WaitForExit(250)) return; }
+        p.Refresh(); if (asked && (p.MainWindowHandle == 0 || p.ProcessName == "xemu") && p.WaitForExit(16000)) return;
+        Ui.Log("library: it did not close by itself: stopped"); p.Kill();
     }
     /// it is over, on either side: say why, the screen back. last: the one whose leaving ended it (host)
     void ScreenOver(Shared m, string why, Guest? last = null)

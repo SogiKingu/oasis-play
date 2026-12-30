@@ -206,7 +206,7 @@ foreach ($id in $gsDefs.Keys) {
 if (-not $gsDefs.Count) { $spec.SettingsHint = $(if ($Emu -eq 'cemu') { 'Cemu: each game has its own graphics pack, set in the setup|Cemu: كل لعبة لها حزمة رسوميات خاصة، تنضبط من برنامج التثبيت' } else { 'No picture settings for this system|ما فيه إعدادات صورة لهالجهاز' }) }
 $gsIds = @($gsDefs.Keys)
 if ($plan.net) {
-  if ($Emu -eq 'retroarch' -and $Core -in 'mednafen_psx_hw', 'pcsx2') { [GameLauncher.InGameMenu]::GoesOn = $true }   # PlayStation: one game on both, as Nintendo 64
+  if ($Emu -eq 'retroarch' -and $Core -in 'mednafen_psx_hw', 'pcsx2', 'mednafen_saturn', 'bluemsx', 'prosystem', 'sameboy', 'gearsystem') { [GameLauncher.InGameMenu]::GoesOn = $true }   # one game on both, as Nintendo 64 (PlayStation, and StepPlay.cs)
   elseif ($Emu -in 'lichii', 'retroarch', 'azahar', 'xemu', 'vita3k') { [GameLauncher.InGameMenu]::Wireless = $true }   # Switch, PSP, 3DS, Xbox, PS Vita: not paused either, and the players find each other in the game's own menu
   $spec.Net = [string]$plan.net; $spec.Save = $spec.Load = $spec.SlotNext = $spec.SlotPrev = $spec.FastForward = $spec.Restart = ''; $stateKeys = @(0, 0, 0)
   $spec.SettingsHint = $(if ($Emu -eq 'pspnet') { 'Not while you play online|مو متوفر وأنت تلعب أونلاين' } else { 'Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك' }); foreach ($k in 'Save', 'Load', 'Slot', 'Rewind', 'Fast', 'Restart', 'Cheats') { $spec.Hints[$k] = $spec.SettingsHint }

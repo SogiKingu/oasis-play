@@ -173,7 +173,7 @@ public abstract class StepPlay : RoomPlay
             if (line is { } l) { if (l.Seconds > 0) cut.Reset(); else if (l.Met) { cut.Start(); if (cut.Elapsed.TotalSeconds > 8) { Log("the two are not in step any more"); Tell("cut", true); Ui_(() => End("quiet")); return; } } }
             // (as in DsPlay: the host's side sees that the two talk, and tells the friend's)
             if (line is { Seconds: > 2.5 } on && on.Moved > First && told++ % 8 == 0 && (told < 240 || !other)) { Tell("both"); both = true; }
-            if (both && !started) { started = true; if (!host) Tell("here", true); Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open, {Least:0} ms, {Room.Buffer} frames"); Playing(); }
+            if (both && !started) { started = true; StepSave.InStep(); if (!host) Tell("here", true); Log($"both play, {sw.Elapsed.TotalSeconds:0} s after the way was open, {Least:0} ms, {Room.Buffer} frames"); Playing(); }
             if (!started && sw.Elapsed.TotalSeconds > 180) { Log("the game did not start in three minutes"); Ui_(() => End("program")); return; }
         }
     }
@@ -240,6 +240,11 @@ public static class StepSave
 {
     static void Log(string m) => Ui.Log("step save: " + m);
     static string Note => Path.Combine(RoomPlay.Folder, "step-save.json");
+    /// the two were in step in this game (StepPlay.Watch). The friend's console starts empty and is only then the one with the friend's own save in it:
+    /// a RetroArch that never met the host's plays on alone from nothing, and what it leaves is not to go over the real save
+    static string Met => Path.Combine(RoomPlay.Folder, "step-save.met");
+    public static void InStep() { try { File.WriteAllText(Met, ""); } catch (Exception e) { Log(e.Message); } }
+    static bool Alone(JsonNode j) => ((string?)j["take"])?.StartsWith(".netplay") == true && !File.Exists(Met);
     static string Hash(string f) => File.Exists(f) ? Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f))) : "";
     /// (.smpc: the Saturn's clock and language: another one after every game. States and pictures are not saves of the game)
     static bool Counts(string f) => Path.GetExtension(f).ToLowerInvariant() is not (".smpc" or ".png" or ".auto") && !Path.GetExtension(f).StartsWith(".state", StringComparison.OrdinalIgnoreCase);
@@ -249,7 +254,7 @@ public static class StepSave
     public static void Give(string rom, string? from, string dir, string? take = null, string? put = null)
     {
         Back(); if (File.Exists(Note)) Keep("it could not be put back");   // (never lost: this folder is emptied now)
-        if (Directory.Exists(dir)) Directory.Delete(dir, true); string given = Path.Combine(dir, "given"); Directory.CreateDirectory(given); if (from == null) return;
+        File.Delete(Met); if (Directory.Exists(dir)) Directory.Delete(dir, true); string given = Path.Combine(dir, "given"); Directory.CreateDirectory(given); if (from == null) return;
         var name = Path.GetFileNameWithoutExtension(rom); var was = new JsonObject();
         foreach (var f in take != null ? Of(from, name).Where(f => Path.GetExtension(f) == ".srm") : Of(from, name)) { var n = Path.GetFileName(f); if (take == null || put != null) File.Copy(f, Path.Combine(dir, put ?? n)); File.Copy(f, Path.Combine(given, n)); was[n] = Hash(f); }
         File.WriteAllText(Note, new JsonObject { ["from"] = from, ["dir"] = dir, ["name"] = name, ["take"] = take, ["was"] = was, ["key"] = OldSpot.Key(rom) }.ToJsonString()); Log($"given: {was.Count} files");
@@ -258,7 +263,7 @@ public static class StepSave
     static List<(string f, string n)> News(JsonNode j)
     {
         string dir = (string)j["dir"]!, name = (string)j["name"]!; var all = (string?)j["take"] is { } take ? new[] { (f: Path.Combine(dir, take), n: name + ".srm") }.Where(x => File.Exists(x.f)) : Of(dir, name).Where(Counts).Select(f => (f, n: Path.GetFileName(f)));
-        return all.Where(x => { var g = Path.Combine(dir, "given", x.n); return File.Exists(g) ? !Same(x.f, g) : !Blank(x.f); }).ToList();
+        return all.Where(x => { var g = Path.Combine(dir, "given", x.n); return !Blank(x.f) && (!File.Exists(g) || !Same(x.f, g)); }).ToList();
     }
     /// (another core can have written more after the save itself: it stays)
     static bool Same(string f, string was) { byte[] b = File.ReadAllBytes(was), a = Cut(File.ReadAllBytes(f), b.Length); return b.Length >= a.Length && b.AsSpan(0, a.Length).SequenceEqual(a); }
@@ -282,6 +287,7 @@ public static class StepSave
         try
         {
             var j = JsonNode.Parse(File.ReadAllText(Note))!; string from = (string)j["from"]!, given = Path.Combine((string)j["dir"]!, "given"); var l = News(j);
+            if (Alone(j)) { Keep("the two were never in step"); return; }
             // (played alone since: that save is the newer one, and stays)
             if (l.Any(x => ((string?)j["was"]![x.n] ?? "") != Hash(Path.Combine(from, x.n)))) { Keep("the game was saved again since"); return; }
             Directory.CreateDirectory(from); var before = Path.Combine(RoomPlay.Folder, "step-before");

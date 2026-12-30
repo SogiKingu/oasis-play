@@ -706,8 +706,12 @@ namespace GameLauncher
 
         static void Close(Process proc)
         {
-            try { proc.CloseMainWindow(); } catch { }
+            try { proc.Refresh(); proc.CloseMainWindow(); } catch { }
             if (proc.WaitForExit(4000)) return;
+            // its window is gone: it is on its way out and still writes (xemu: the console's whole disk, and a cut there broke one). One that is stuck keeps its window
+            bool going = false; try { proc.Refresh(); going = proc.MainWindowHandle == IntPtr.Zero || proc.ProcessName == "xemu"; } catch { }
+            if (going && proc.WaitForExit(16000)) return;
+            InGameMenu.Log("it did not close by itself: stopped");
             try
             {
                 var k = Process.Start(new ProcessStartInfo("taskkill", "/T /F /PID " + proc.Id) { CreateNoWindow = true, UseShellExecute = false });

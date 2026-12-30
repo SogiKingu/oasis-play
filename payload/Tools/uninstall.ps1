@@ -150,6 +150,14 @@ function Start-Removal([string]$how, [scriptblock]$say) {
     & $say (L 'قاعدة الجدار الناري (ويندوز بيطلب إذنك)…' 'The firewall rule (Windows asks for permission)…')
     try { Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile', '-Command', "Remove-NetFirewallRule -DisplayName '$fw'" ; Note 'firewall rule removed' } catch { Note "firewall: $_" }
   }
+  # the ones for playing with a friend (PS Vita, and the online programs), of this folder's programs only
+  if (-not $SkipPcWide) {
+    $mine = @(Get-NetFirewallRule -DisplayName 'Oasis Play *' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -ne $fw -and "$(($_ | Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue).Program)".StartsWith($Root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { "'" + $_.Name.Replace("'", "''") + "'" })
+    if ($mine.Count) {
+      & $say (L 'قواعد الجدار الناري للعب مع أصحابك (ويندوز بيطلب إذنك)…' 'The firewall rules for playing with friends (Windows asks for permission)…')
+      try { Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile', '-Command', "Remove-NetFirewallRule -Name $($mine -join ',')"; Note "firewall: $($mine.Count) rules for playing with friends removed" } catch { Note "firewall: $_" }
+    }
+  }
   Remove-Item -Path $key -Recurse -Force -ErrorAction SilentlyContinue; Note 'Installed apps entry removed'
   $kept
 }
