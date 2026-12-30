@@ -20,7 +20,7 @@ function Add-Label($src, $dst, $text) {
   $img = [Drawing.Image]::FromFile($src); $bmp = New-Object Drawing.Bitmap $img; $img.Dispose()
   $g = [Drawing.Graphics]::FromImage($bmp); $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAlias'
   $h = [int]($bmp.Height * 0.10)
-  $pfc = New-Object Drawing.Text.PrivateFontCollection; $pfc.AddFontFile((Join-Path $PSScriptRoot 'fonts\IBMPlexSansArabic-SemiBold.ttf'))
+  $pfc = New-Object Drawing.Text.PrivateFontCollection; $pfc.AddFontFile((Join-Path $PSScriptRoot 'fonts\OasisSans-SemiBold.ttf'))
   $font = New-Object Drawing.Font $pfc.Families[0], ([single]($h * 0.55)), ([Drawing.FontStyle]::Regular), ([Drawing.GraphicsUnit]::Pixel)
   $fmt = $(if ($global:OasisLang -eq 'en') { New-Object Drawing.StringFormat } else { New-Object Drawing.StringFormat ([Drawing.StringFormatFlags]::DirectionRightToLeft) }); $fmt.Alignment = 'Center'; $fmt.LineAlignment = 'Center'
   $box = New-Object Drawing.RectangleF 0, ([single]($bmp.Height - $h)), ([single]$bmp.Width), ([single]$h)

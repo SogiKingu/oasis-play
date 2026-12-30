@@ -450,6 +450,8 @@ public sealed partial class LibraryWindow
         @"GameLauncher\icons\steam\capsule.png", @"GameLauncher\icons\steam\wide.png", @"GameLauncher\icons\steam\hero.png",
         @"GameLauncher\icons\steam\day\capsule.png", @"GameLauncher\icons\steam\day\wide.png", @"GameLauncher\icons\steam\day\hero.png",
         @"GameLauncher\src\StartGames.cs", @"GameLauncher\src\GameLauncher.cs", @"Setup\src\", @"Themes\desert\badges\", @"Themes\desert-light\badges\",
+        // 0.34: our own font, Oasis Sans, in their place
+        @"GameLauncher\fonts\IBMPlexSansArabic-Regular.ttf", @"GameLauncher\fonts\IBMPlexSansArabic-Medium.ttf", @"GameLauncher\fonts\IBMPlexSansArabic-SemiBold.ttf",
     };
     static void DroppedFiles(string root, string gl)
     {

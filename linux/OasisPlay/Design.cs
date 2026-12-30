@@ -4,7 +4,7 @@
 // 1920x1080; every screen multiplies them by the same unit (Ds.Unit): fixed on a PC's desktop (Desk: Mango's sizes), the window's
 // height over 1160 on a ten-foot screen (a TV, Steam's Big Picture; a handheld over 1080).
 // Weights as Mango: SemiBold (600) for titles and chosen things, Medium (500) for labels, Regular for reading text. English is Segoe UI
-// Variable at those weights; Arabic is IBM Plex Sans Arabic, never thicker than Medium (App.cs Ui.PlexFonts).
+// Variable at those weights; Arabic is Vazirmatn (Oasis Sans), never thicker than Medium (App.cs Ui.OwnFonts).
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 

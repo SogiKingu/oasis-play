@@ -20,6 +20,7 @@
 - الألعاب المترجمة، لكل الأجهزة: حط في اسم الملف ‎(T-En)‎ إذا مترجمة للإنجليزي أو ‎(T-Ar)‎ للعربي، والبرنامج يعرفها: يكتب جنبها إنها مترجمة، ويجيب غلاف اللعبة الأصلية ومعلوماتها. والشرح في الإعدادات، صفحة «الألعاب والمكتبة»
 
 **🔧 تحسينات**
+- خط عربي جديد في البرنامج كله، حتى القائمة اللي تفتحها وأنت تلعب: Vazirmatn. والكلام الإنجليزي ما تغيّر
 - صيغ أكثر للألعاب في PS1 و PS2 و GameCube و Wii و NES و Dreamcast و Saturn و Sega CD و Sega 32X و Atari و TurboGrafx-CD، مثل cue في Dreamcast و zso في PS2. واللعبة اللي لها أكثر من ملف تطلع مرة وحدة
 - شكل «رفوف»: ضغطة ماوس وحدة تفتح الجهاز، والعجلة تنزل بالصفحة. ونفسها العجلة في «شبكة»
 - أي لعبة تضيفها وما لها غلاف، البرنامج يدوّر غلافها وصورها وينزلها لحاله. والغلاف اللي شلته أنت ما يرجّعه
@@ -62,6 +63,7 @@ For **Windows** and **Linux**.
 - Translated games, on every system: put (T-En) in the file's name for a game translated to English, or (T-Ar) for Arabic, and the program knows it: it says the game is translated, and gets the original game's cover and information. It is explained in Settings, on the "Games and library" page
 
 **🔧 Improvements**
+- A new Arabic font in the whole program, the menu inside a game too: Vazirmatn. English looks the same as before
 - More kinds of game files on PS1, PS2, GameCube, Wii, NES, Dreamcast, Saturn, Sega CD, Sega 32X, Atari and TurboGrafx-CD, such as cue on Dreamcast and zso on PS2. A game made of several files shows once
 - The "Shelves" view: one mouse click opens a system, and the wheel scrolls the page. The wheel does the same in "Grid"
 - A game you add that has no cover: the program looks for its cover and pictures and downloads them by itself. A cover you took away stays away

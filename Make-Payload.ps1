@@ -50,7 +50,7 @@ Take 'Tools' @('make-shortcuts.ps1', 'setup-save-sync.ps1', 'cloud-sync.ps1', 's
 foreach ($x in 'updater\Update-ESDE.ps1', 'apply-font.ps1', 'season.ps1', 'smart-app-control.ps1', 'fit-screen.ps1', 'get-game-info.ps1', 'icons\oasis-play-admin.ico', 'icons\oasis-play-day.png', 'icons\oasis-play-setup.png',
   'esde-restart.ps1', 'settings-from-games.ps1', 'check-game.ps1',
   'icons\brand-day.png', 'icons\brand-night.png', 'icons\wordmark-en.png', 'icons\wordmark-en-ink.png', 'icons\ramadan-lantern.png', 'icons\splash-bg.jpg', 'icons\oasis-play-admin.png', 'icons\oasis-play-setup.ico',
-  'icons\pads\device.svg', 'fonts\IBMPlexSansArabic-Bold.ttf', 'fonts\IBMPlexSansArabic-Light.ttf', 'icons\steam\capsule.png', 'icons\steam\wide.png', 'icons\steam\hero.png',
+  'icons\pads\device.svg', 'fonts\IBMPlexSansArabic-Bold.ttf', 'fonts\IBMPlexSansArabic-Light.ttf', 'fonts\IBMPlexSansArabic-Regular.ttf', 'fonts\IBMPlexSansArabic-Medium.ttf', 'fonts\IBMPlexSansArabic-SemiBold.ttf', 'icons\steam\capsule.png', 'icons\steam\wide.png', 'icons\steam\hero.png',
   'icons\steam\day\capsule.png', 'icons\steam\day\wide.png', 'icons\steam\day\hero.png') { Remove-Item -LiteralPath (Join-Path $out "$gl\$x") -Force -ErrorAction SilentlyContinue }
 foreach ($n in 'LICENSE', 'THIRD-PARTY-NOTICES.md') { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $n) -Destination (Join-Path $out "Tools\$n") }   # licenses go with every install
 Get-ChildItem (Join-Path $out "$gl\cheats") -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.log' } | Remove-Item

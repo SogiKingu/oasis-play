@@ -170,21 +170,22 @@ public class App : Application
 
 public static class Ui
 {
-    // Oasis Play's fonts, as Mango: English (Latin letters, numbers) in Segoe UI Variable (Windows 11's own), Arabic in IBM Plex Sans
-    // Arabic inside the program. Segoe UI Variable has no Arabic letters: they come from Plex (the fallback set in Program.Main), so an
-    // Arabic line is Plex and its English words Segoe. Without Segoe UI Variable (Windows 10, Linux) everything is Plex, as before.
-    public const string PlexName = "fonts:plex#IBM Plex Sans Arabic";
+    // Oasis Play's fonts, as Mango: English (Latin letters, numbers) in Segoe UI Variable (Windows 11's own), Arabic in Oasis
+    // Sans inside the program: Vazirmatn's Arabic (2026-12-30, IBM Plex Sans Arabic before) with Plex's Latin letters (dev/make-font.py).
+    // Segoe UI Variable has no Arabic letters: they come from Oasis Sans (the fallback set in Program.Main), so an Arabic line is Vazirmatn
+    // and its English words Segoe. Without Segoe UI Variable (Windows 10, Linux) everything is Oasis Sans: the same Arabic, Plex's English.
+    public const string FontName = "Oasis Sans", OwnFont = "fonts:oasis#" + FontName;
     public static readonly bool Segoe = OperatingSystem.IsWindows() && HasSegoeVariable();
-    public static readonly FontFamily Font = Segoe ? new("Segoe UI Variable Display") : new(PlexName);
+    public static readonly FontFamily Font = Segoe ? new("Segoe UI Variable Display") : new(OwnFont);
     static bool HasSegoeVariable()
     {
         try { return File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "SegUIVar.ttf")); } catch { return false; }
     }
-    /// Plex inside the program, never thicker than Medium: Mango's English is 600 / 700, which Plex's Arabic matches at 500 (its
-    /// SemiBold read too heavy beside Segoe); a SemiBold or Bold line is Segoe Semibold / Bold in English and Plex Medium in Arabic
-    public sealed class PlexFonts : Avalonia.Media.Fonts.EmbeddedFontCollection
+    /// Oasis Sans inside the program, never thicker than Medium: Mango's English is 600 / 700, which its Arabic matches at 500 (SemiBold
+    /// reads too heavy beside Segoe); a SemiBold or Bold line is Segoe Semibold / Bold in English and Medium in Arabic
+    public sealed class OwnFonts : Avalonia.Media.Fonts.EmbeddedFontCollection
     {
-        public PlexFonts() : base(new Uri("fonts:plex", UriKind.Absolute), new Uri("avares://oasis-play/Assets/fonts", UriKind.Absolute)) { }
+        public OwnFonts() : base(new Uri("fonts:oasis", UriKind.Absolute), new Uri("avares://oasis-play/Assets/fonts", UriKind.Absolute)) { }
         public override bool TryGetGlyphTypeface(string familyName, FontStyle style, FontWeight weight, FontStretch stretch, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IGlyphTypeface? glyphTypeface)
             => base.TryGetGlyphTypeface(familyName, style, weight > FontWeight.Medium ? FontWeight.Medium : weight, stretch, out glyphTypeface);
     }
@@ -508,8 +509,8 @@ public static class Program
             .With(Graphics(args))
             .With(x11 != null ? new X11PlatformOptions { RenderingMode = x11 } : new X11PlatformOptions())
             // our own font, also on a system with no fonts of its own; Arabic letters always from it (Ui.Font: English in Segoe UI Variable)
-            .With(new FontManagerOptions { DefaultFamilyName = Ui.PlexName, FontFallbacks = new[] { new FontFallback { FontFamily = new FontFamily(Ui.PlexName) } } })
-            .ConfigureFonts(fm => fm.AddFontCollection(new Ui.PlexFonts()))
+            .With(new FontManagerOptions { DefaultFamilyName = Ui.OwnFont, FontFallbacks = new[] { new FontFallback { FontFamily = new FontFamily(Ui.OwnFont) } } })
+            .ConfigureFonts(fm => fm.AddFontCollection(new Ui.OwnFonts()))
             .StartWithClassicDesktopLifetime(args);
         return args.FirstOrDefault() == "updateask" ? code : 0;   // (the update question's answer: 10 = put it in now; the rest end with 0 as before)
     }

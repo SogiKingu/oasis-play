@@ -113,7 +113,7 @@ if ($Window) {
 # of a line under it. The card stands still, so this costs nothing)
 [Windows.Media.RenderOptions]::ProcessRenderMode = 'SoftwareOnly'
 $w = New-Object Windows.Window
-$w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $gl 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'
+$w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $gl 'fonts\').Replace('\', '/'))), './#Oasis Sans'
 $w.FlowDirection = (L 'RightToLeft' 'LeftToRight')
 # medium leaning small (0.78 of the drawn sizes, 0.8 for the pickers), but not on a handheld's own screen, 26 cm wide or less (the menu's SmallScreen): there as drawn
 # (both looks use it: unset, the full-screen card after an update was scaled to nothing and only the background showed)

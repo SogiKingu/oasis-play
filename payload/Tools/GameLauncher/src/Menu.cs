@@ -73,7 +73,7 @@ namespace GameLauncher
         }
     }
 
-    /// <summary>One font for all our screens: IBM Plex Sans Arabic (Arabic + English), from GameLauncher\fonts.</summary>
+    /// <summary>One font for all our screens: Oasis Sans (Vazirmatn's Arabic, IBM Plex's English; dev/make-font.py), from GameLauncher\fonts.</summary>
     public static class UiFont
     {
         public static string FontDir;   // set when the DLL is not in GameLauncher\bin (previews)
@@ -91,7 +91,7 @@ namespace GameLauncher
         }
         public static Font Get(float px, bool bold)
         {
-            if (reg == null) { reg = Load("IBMPlexSansArabic-Regular.ttf", ref pr); semi = Load("IBMPlexSansArabic-SemiBold.ttf", ref ps); }
+            if (reg == null) { reg = Load("OasisSans-Regular.ttf", ref pr); semi = Load("OasisSans-SemiBold.ttf", ref ps); }
             var fam = bold ? (semi ?? reg) : reg;
             if (fam == null) return new Font("Segoe UI", px, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
             var st = fam.IsStyleAvailable(FontStyle.Regular) ? FontStyle.Regular : FontStyle.Bold;

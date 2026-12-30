@@ -173,7 +173,7 @@ if ($null -eq $script:uiK) { $script:uiK = $(if ($env:OASIS_FAKE_SMALL -eq '1' -
 $w = New-Object Windows.Window; $w.Title = (L 'احذف Oasis Play' 'Remove Oasis Play'); $w.Width = 860 * $script:uiK; $w.SizeToContent = 'Height'; $w.ResizeMode = 'NoResize'; $w.WindowStartupLocation = 'CenterScreen'
 $w.Background = (P '1A1D25' 'FFFFFF'); $w.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' })
 $fd = Join-Path $PSScriptRoot 'fonts\'; if (-not (Test-Path $fd)) { $fd = Join-Path $Root 'Tools\GameLauncher\fonts\' }; if (-not (Test-Path $fd)) { $fd = Join-Path $PSScriptRoot 'GameLauncher\fonts\' }
-if (Test-Path $fd) { $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fd.Replace('\', '/'))), './#IBM Plex Sans Arabic' }
+if (Test-Path $fd) { $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fd.Replace('\', '/'))), './#Oasis Sans' }
 $ico = Join-Path $Root 'Tools\GameLauncher\icons\oasis-play.ico'; if (Test-Path $ico) { try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$ico) } catch {} }
 $outer = New-Object Windows.Controls.DockPanel; $outer.LayoutTransform = (New-Object Windows.Media.ScaleTransform $script:uiK, $script:uiK); $w.Content = $outer   # (shown at 0.78: medium leaning small, the games screen's size; as Linux Dlg.K)
 $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '40,34,40,24'

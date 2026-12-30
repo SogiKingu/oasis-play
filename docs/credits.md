@@ -62,7 +62,7 @@ All trademarks belong to their owners. See also [PRIVACY.md](../PRIVACY.md).
 - [rclone](https://rclone.org) · MIT (cloud saves, downloaded)
 - [Avalonia](https://avaloniaui.net) · MIT (Linux app)
 - [.NET](https://dotnet.microsoft.com) · MIT (Linux app)
-- [IBM Plex Sans Arabic](https://github.com/IBM/plex) · SIL OFL 1.1 (font, included)
+- [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (Arabic) and [IBM Plex Sans Arabic](https://github.com/IBM/plex) (English) · SIL OFL 1.1 (joined in our font Oasis Sans, included)
 - [Font Awesome Free](https://fontawesome.com) · icons CC BY 4.0, font SIL OFL 1.1 (included)
 - [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) · CC0 (button pictures, included)
 

@@ -165,7 +165,7 @@ public sealed partial class LibraryView : Control
         bool one = Rtl && lines == 1 && English(s) && s.Any(char.IsAsciiLetter) && !s.Contains(" · ") && !s.Contains(" / "), rtl = lines != 1 ? !English(s) : Rtl && !one;
         int nameEnd = -1;   // where the name ends and what stays after a cut begins
         if (one) { bool star = s.StartsWith("★ "); s = s[(star ? 2 : 0)..].Trim('\u2068', '\u2069'); nameEnd = s.Length; if (star) s += " ★"; } else nameEnd = s.LastIndexOf('\u2069');   // (no isolate marks: next to one the star had no glyph on Linux; the whole line is left to right already)
-        // (drawn without the isolate marks: a run that began with one took no Arabic letters from Plex behind Segoe UI Variable, only
+        // (drawn without the isolate marks: a run that began with one took no Arabic letters from our font behind Segoe UI Variable, only
         // empty boxes; the right-to-left marks between the parts, Join, keep their order)
         FormattedText Make() => new(!Ui.Segoe ? s : s.Replace("⁨", "").Replace("⁩", ""), CultureInfo.CurrentUICulture, rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, face ?? Regular, size, Br(c));
         // one line: its own width (placed by Text()), cut with "..." only when it is longer than the room; a paragraph: wraps in maxW
@@ -337,7 +337,7 @@ public sealed partial class LibraryView : Control
             {
                 if (b.Length > 2 && b[0] == '[' && b[^1] == ']') { parts.Add((null, T(b[1..^1], Math.Max(fs * 0.74, Math.Min(12, fs * 0.9)), Th.Text, face: Medium), true)); continue; }   // (the same rule on Windows and Linux: a little under the words, never above them; at least 12 px when the words have room for it)
                 // the controller's picture in the text colour (a copy made from its pixels: Ds.Tint), never the bare symbol: ✕ □ ☰ have
-                // no letters in Segoe UI Variable or Plex
+                // no letters in Segoe UI Variable or Oasis Sans
                 var bmp = PromptFile.TryGetValue(b, out var n) && n != "" && Prompts.Get(n) is { } pb ? Ds.Tint(pb, Th.Text) ?? pb : null;
                 parts.Add(bmp != null ? (bmp, null, false) : (null, T(b, fs, Th.Text, face: Medium), b.Length is > 0 and <= 3));   // (no picture: its name in a key's outline)
             }

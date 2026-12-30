@@ -211,7 +211,7 @@ function Show-PlayerPicker($pads, $max) {
   $w.WindowStyle = 'None'; $w.WindowState = 'Maximized'; $w.Topmost = $true; $w.ResizeMode = 'NoResize'
   $w.Background = Rgb '#111318'; $w.FlowDirection = 'LeftToRight'; $w.Cursor = [Windows.Input.Cursors]::None
   $w.Add_MouseMove({ $w.Cursor = [Windows.Input.Cursors]::Arrow })
-  $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $here 'fonts\').Replace('\', '/'))), './#IBM Plex Sans Arabic'   # one font everywhere
+  $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + (Join-Path $here 'fonts\').Replace('\', '/'))), './#Oasis Sans'   # one font everywhere
   # the buttons' pictures in the text (icons\prompts, Kenney Input Prompts, CC0)
   function Add-Rich($coll, $text, $size) {
     foreach ($part in [regex]::Split($text, '(✕|○|\[select\]|\[options\])')) {

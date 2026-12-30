@@ -32,7 +32,7 @@ public static class FpsCounter
     static string Dir => Path.Combine(Paths.DataHome, "oasis-play", "fps");
     static string Conf => Path.Combine(Dir, "counter.conf");
     static readonly string[] Libs = { "libMangoHud.so", "libMangoHud_opengl.so", "libMangoHud_shim.so" };
-    const string Font = "IBMPlexSansArabic-SemiBold.ttf";
+    const string Font = "OasisSans-SemiBold.ttf";
 
     static void Unpack()
     {
@@ -44,6 +44,7 @@ public static class FpsCounter
             var tmp = f + ".new"; using (var o = File.Create(tmp)) s.CopyTo(o);
             File.Move(tmp, f, true);
         }
+        try { File.Delete(Path.Combine(Dir, "IBMPlexSansArabic-SemiBold.ttf")); } catch { }   // (the font before 0.34)
         // the layer under our own name and switch: a MangoHud the player has on this PC stays theirs
         File.WriteAllText(Path.Combine(Dir, "oasis_fps.json"), """
             {

@@ -32,8 +32,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Plex Regular and Medium only: a SemiBold line is Medium in Arabic (Mango's thickness; English is Segoe UI Variable, App.cs Ui.Font) -->
-    <AvaloniaResource Include="Assets\fonts\*.ttf" Exclude="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" />
+    <!-- Oasis Sans (dev/make-font.py) Regular and Medium only: a SemiBold line is Medium in Arabic (Mango's thickness; English is Segoe UI Variable, App.cs Ui.Font) -->
+    <AvaloniaResource Include="Assets\fonts\*.ttf" Exclude="Assets\fonts\OasisSans-SemiBold.ttf" />
     <!-- button and controller pictures (Kenney Input Prompts, CC0) inside the program: one file to copy, nothing next to it -->
     <AvaloniaResource Include="Assets\prompts\**\*.png;Assets\pads\*.png" />
     <AvaloniaResource Include="Assets\steam-help\*.png" />
@@ -91,7 +91,7 @@
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\icons\steam\day\*.*" Exclude="..\..\payload\Tools\GameLauncher\icons\steam\day\wide.jpg" LogicalName="icons/steam/day/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <!-- the ES-DE theme's stamp of this version: a PC with another theme gets this version's theme from the release (SelfUpdate.Theme) -->
     <EmbeddedResource Include="..\..\payload\Tools\GameLauncher\esde-theme\oasis-stamp.txt" LogicalName="theme-stamp.txt" />
-    <EmbeddedResource Include="Assets\fonts\IBMPlexSansArabic-SemiBold.ttf" LogicalName="IBMPlexSansArabic-SemiBold.ttf" />
+    <EmbeddedResource Include="Assets\fonts\OasisSans-SemiBold.ttf" LogicalName="OasisSans-SemiBold.ttf" />
     <!-- the game browser's themes that come with Oasis Play (Library/Theme.cs; a player's own go in <root>/Themes) -->
     <EmbeddedResource Include="..\..\payload\Emulators\PCSX2\cheats\*.pnach" LogicalName="ready-codes/pcsx2/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />
     <EmbeddedResource Include="..\..\payload\Emulators\Dolphin\User\GameSettings\*.ini" LogicalName="ready-codes/dolphin/%(Filename)%(Extension)" Condition="!$(RuntimeIdentifier.StartsWith('win'))" />

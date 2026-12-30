@@ -162,8 +162,8 @@ public partial class MenuWindow
     static IBrush Own(string hex) => new SolidColorBrush(Color.Parse(hex));
     static readonly IBrush White = Ui.B("#F4F1EC"), Ink = Ui.B("#1B1208"), Dim = Ui.B("#B9B2A8"), Sand = Own("#FFB062"), Red = Ui.B("#FF8A5C"), Glass = Ui.B("#17FFFFFF"), Glass2 = Ui.B("#0DFFFFFF"),
         SandFill = Own("#2AFFB062"), Panel = Ui.B("#EE15171D"), Line = Ui.B("#1FFFFFFF");
-    // (Plex's own SemiBold for the strong words, as Windows' menu draws them: UiFont in Menu.cs; Ui.Font stops at Medium)
-    static readonly FontFamily Strong = new("avares://oasis-play/Assets/fonts#IBM Plex Sans Arabic");
+    // (the SemiBold for the strong words, as Windows' menu draws them: UiFont in Menu.cs; Ui.Font stops at Medium)
+    static readonly FontFamily Strong = new("avares://oasis-play/Assets/fonts#" + Ui.FontName);
     static TextBlock T(string s, double size, IBrush fg, bool bold = false) => new()
     {
         Text = s, FontSize = size, Foreground = fg, FontFamily = bold ? Strong : Ui.Font, FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis,

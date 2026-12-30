@@ -814,7 +814,7 @@ public static class GameList
     /// a green band at the bottom of the picture with the word in our font (Arabic letters joined by HarfBuzz, like Avalonia draws them)
     static void AddLabel(string file, string text)
     {
-        if (fontBytes == null) { using var ms = new MemoryStream(); Res("IBMPlexSansArabic-SemiBold.ttf").CopyTo(ms); fontBytes = ms.ToArray(); }
+        if (fontBytes == null) { using var ms = new MemoryStream(); Res("OasisSans-SemiBold.ttf").CopyTo(ms); fontBytes = ms.ToArray(); }
         using var bmp = SkiaSharp.SKBitmap.Decode(file) ?? throw new Exception("not a picture");
         using var canvas = new SkiaSharp.SKCanvas(bmp);
         int h = (int)(bmp.Height * 0.10);
