@@ -101,13 +101,15 @@ public sealed record LinkRoom(bool Boy, string Out) : RaRoom(true, 0, 0, Out)
             "aspect_ratio_index = \"22\"", "video_scale_integer = \"false\"", "video_shader_enable = \"false\"", "input_overlay_enable = \"false\"",
             // (the player's own lines for the core alone, "less input delay" for one, would come after these)
             "auto_overrides_enable = \"false\"",
+            // (the copies' names, p1 and p2, are nothing for the player's own lists)
+            "history_list_enable = \"false\"", "content_runtime_log = \"false\"",
         };
         for (int p = 1; p <= Consoles; p++) { l.Add($"input_libretro_device_p{p} = \"1\""); l.Add($"input_player{p}_analog_dpad_mode = \"1\""); }
         if (!Boy) return l;
         Directory.CreateDirectory(Path.Combine(Dir, "cfg")); File.WriteAllText(Path.Combine(Dir, "retroarch.cfg"), Ps2Room.Base(), new UTF8Encoding(false));
         l.AddRange(new[]
         {
-            "content_history_size = \"0\"", "content_runtime_log = \"false\"", "discord_allow = \"false\"", "check_firmware_before_loading = \"false\"", "network_cmd_enable = \"true\"", "network_cmd_port = \"55355\"", "quit_press_twice = \"false\"",
+            "content_history_size = \"0\"", "discord_allow = \"false\"", "check_firmware_before_loading = \"false\"", "network_cmd_enable = \"true\"", "network_cmd_port = \"55355\"", "quit_press_twice = \"false\"",
             $"video_fullscreen = \"{(Environment.GetEnvironmentVariable("OASIS_TEST_WINDOW") == "1" ? "false" : "true")}\"", "auto_remaps_enable = \"false\"", "auto_shaders_enable = \"false\"",
             $"libretro_info_path = \"{Slash(Path.Combine(OnlineKit.Ps2Dir, "info"))}\"", $"rgui_config_directory = \"{Slash(Path.Combine(Dir, "cfg"))}\"",
         });

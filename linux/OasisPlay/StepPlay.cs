@@ -104,6 +104,7 @@ public abstract record StepRoom(bool Host, int Port, int Buffer, string Out) : R
             "sort_savefiles_enable = \"false\"", "sort_savefiles_by_content_enable = \"false\"", "sort_savestates_enable = \"false\"", "sort_savestates_by_content_enable = \"false\"", "autosave_interval = \"10\"",
         };
         if (OwnSystem) { l.Add($"system_directory = \"{Slash(Path.Combine(Dir, "system"))}\""); l.Add("systemfiles_in_content_dir = \"false\""); }
+        if (this is KindRoom { Kind.Cable: not null }) l.AddRange(new[] { "history_list_enable = \"false\"", "content_runtime_log = \"false\"" });   // (the game's name there is p1: nothing for the player's own lists)
         l.AddRange(Extra());
         if (Host) l.AddRange(new[] { "netplay_use_mitm_server = \"true\"", "netplay_mitm_server = \"custom\"", $"netplay_custom_mitm_server = \"127.0.0.1|{Port}\"" });
         return l;
