@@ -26,6 +26,7 @@ public sealed record Ps2Room(bool Host, int Port, int Buffer, string Out) : RaRo
     /// Exe: which of the launcher's emulators it is (RetroArch as all the others, only from another folder)
     public const string Exe = "ps2net", CoreFile = "pcsx2";
     protected override string More => "ps2";
+    public override bool Kit => true;
     protected override string Core => "ParaLLEl PS2";
     /// (one who changed the disc would have another one than the friend)
     public const string NoDisc = "Changing the disc is not possible while you play with a friend|ما تقدر تبدّل القرص وأنت تلعب مع صاحبك";
@@ -46,7 +47,7 @@ public sealed record Ps2Room(bool Host, int Port, int Buffer, string Out) : RaRo
     // (its log is read for one line, "joined as player 2": Ps2Play.Joined)
     public override List<string> Args(string rom, string nick) => (Host ? new List<string> { "-H" } : new() { "-C", $"127.0.0.1|{Port}" }).Concat(new[] { "-v", "--log-file", Told }).ToList();
     /// the start itself, after those: the settings file, the core, more lines (cfg) and the game's list
-    public string[] Start(string cfg) => new[] { "-c", Config, "-L", OnlineKit.Ps2Core, "--appendconfig", cfg, List };
+    public override string[] Start(string cfg) => new[] { "-c", Config, "-L", OnlineKit.Ps2Core, "--appendconfig", cfg, List };
     /// (RetroArch keeps the first of two lines with the same name: each is said once)
     protected override List<string> Own(string rom, string nick)
     {
@@ -85,8 +86,22 @@ public sealed record Ps2Room(bool Host, int Port, int Buffer, string Out) : RaRo
         // (Windows: this RetroArch reads the controllers with SDL 3, as this program does, not with SDL 2 as the player's; the buttons' lists for that came with it.
         // Linux: the player's own list, else the one that came with it)
         if (OperatingSystem.IsWindows() || pads == "" || !Directory.Exists(pads) || !Directory.EnumerateFileSystemEntries(pads).Any()) pads = Path.Combine(OnlineKit.Ps2Dir, "autoconfig"); l.Add($"joypad_autoconfig_dir = \"{Slash(pads)}\"");
-        if (OperatingSystem.IsWindows()) l.Add("input_joypad_driver = \"sdl3\"");
+        if (OperatingSystem.IsWindows()) { l.Add("input_joypad_driver = \"sdl3\""); XboxPads(pads); }
         return string.Join("\n", l) + "\n";
+    }
+    /// this RetroArch has a list of its own for each way of reading controllers, and picks one by the controller's name alone: an Xbox one is "XInput
+    /// Controller" to SDL 3 as well, so it got the list of the other way: no directions at all, and Select, L and R on the wrong buttons. A list in the
+    /// folder goes before those in the program: SDL 3's usual buttons, the same for every controller it knows
+    internal static void XboxPads(string dir)
+    {
+        try
+        {
+            string f = Path.Combine(dir, "sdl3", "XInput Controller.cfg"); var l = new List<string> { "input_driver = \"sdl3\"", "input_device = \"XInput Controller\"", "input_device_display_name = \"Xbox Controller\"" };
+            foreach (var (k, n) in new[] { ("b", 0), ("a", 1), ("y", 2), ("x", 3), ("select", 4), ("menu_toggle", 5), ("start", 6), ("l3", 7), ("r3", 8), ("l", 9), ("r", 10), ("up", 11), ("down", 12), ("left", 13), ("right", 14) }) l.Add($"input_{k}_btn = \"{n}\"");
+            foreach (var (k, a) in new[] { ("l_x_plus", "+0"), ("l_x_minus", "-0"), ("l_y_plus", "+1"), ("l_y_minus", "-1"), ("r_x_plus", "+2"), ("r_x_minus", "-2"), ("r_y_plus", "+3"), ("r_y_minus", "-3"), ("l2", "+4"), ("r2", "+5") }) l.Add($"input_{k}_axis = \"{a}\"");
+            var t = string.Join("\n", l) + "\n"; if (File.Exists(f) && File.ReadAllText(f) == t) return; Directory.CreateDirectory(Path.GetDirectoryName(f)!); File.WriteAllText(f, t, new UTF8Encoding(false));
+        }
+        catch (Exception e) { Log("Xbox controllers' buttons: " + e.Message); }
     }
     /// the friend's side: until the host's cards are here and the host's console is on
     public override void Wait()

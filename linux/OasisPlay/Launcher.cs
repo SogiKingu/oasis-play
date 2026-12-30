@@ -57,7 +57,7 @@ public class GameSession
         else if (room is AzaharRoom) this.emu = new AzaharOwn { Name = room.Emu, Rom = this.rom, Room = room, Nick = want!.Me };
         else if (room is LichiiRoom && this.emu is Lichii l) { l.Room = room; l.Nick = want!.Me; }
         else if (room is XboxRoom or VitaRoom && this.emu is NewConsole x) { x.Room = room; if (room is VitaRoom vr) vr.Nick = want!.Me; }
-        else if (room is Ps2Room && emu == "retroarch") this.emu = new Ps2Net { Name = emu, Core = core, Rom = this.rom, Room = room, Nick = want!.Me };
+        else if (room is Ps2Room && emu == "retroarch") this.emu = new KitRetroArch { Name = emu, Core = core, Rom = this.rom, Room = room, Nick = want!.Me };
         else if (room is RaRoom && this.emu is RetroArch ra) { ra.Room = room; ra.Nick = want!.Me; }
     }
 
@@ -191,8 +191,9 @@ public class GameSession
     /// a PSP game that has online again: the usual way, or online with people (PspNet.cs; the same as on Windows, WinLaunch.cs)
     void AskOnline(Action go)
     {
-        if (want != null || !PspNet.Offers(emuName, core, rom)) { go(); return; }
         void Back() { Pads.Shutdown(); life.Shutdown(); }
+        if (want == null && Pads.List.Count > 1 && LinkPlay.Most(emuName, core, rom) is >= 2 and var most) { AskLink(most, go, Back); return; }
+        if (want != null || !PspNet.Offers(emuName, core, rom)) { go(); return; }
         Pickers.PickVersion(PspNet.Ways, i =>
         {
             if (i < 0) { Ui.Log("psp online: back"); Back(); return; }
@@ -209,6 +210,28 @@ public class GameSession
                 });
             });
         }, PspNet.AskEn, PspNet.AskAr);
+    }
+
+    /// a Game Boy Advance or Game Gear game for the link cable: alone, or a console for each on this screen (LinkPlay.cs; the same as on Windows, WinLaunch.cs)
+    void AskLink(int most, Action go, Action back)
+    {
+        void Joined()
+        {
+            var w = LinkPlay.Want(core, most, Pads.List.Count); var r = (LinkRoom)w.Room!; r.Rom = rom;
+            Action? note = null; void Tell(string en, string ar) => Dispatcher.UIThread.Post(() => { note?.Invoke(); note = en == "" ? null : Pickers.Busy(en, ar, () => NewConsoles.Stop = true); });
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                bool ok = LinkPlay.Fetch(r, Tell);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (ok) { want = w; core = r.CoreFile; var ra = r.Kit ? new KitRetroArch { Name = emuName, Core = core, Rom = rom } : (RetroArch)Emulator.For(emuName, core, rom); ra.Room = r; emu = ra; Ui.Log($"consoles joined on this screen, {most} at most: {core}"); go(); return; }
+                    if (NewConsoles.Stop) { back(); return; }
+                    Pickers.Ask("The program did not download", "ما اكتمل تنزيل البرنامج", "Check the internet and try again. You can play alone meanwhile.", "تأكد من الإنترنت وجرّب مرة ثانية. وتقدر تلعب لحالك الحين.", new[] { ("Back to the games", "ارجع للألعاب", "", "") }, _ => back());
+                });
+            });
+        }
+        if (Pads.List.Any(p => p.Far)) { Joined(); return; }   // (a friend's controller is here, over the screen: that is what they came for)
+        Pickers.PickVersion(LinkPlay.Ways, i => { if (i < 0) { Ui.Log("link: back"); back(); } else if (i == 0) go(); else Joined(); }, LinkPlay.AskEn, LinkPlay.AskAr);
     }
 
     /// BIOS, firmware or keys this game's system needs and this PC does not have (the setup's catalog, as the Check and fix page checks):
@@ -279,7 +302,7 @@ public class GameSession
     bool tvAsked;   // (a handheld on a TV: «وصّل يد التحكم» once)
     void Players()
     {
-        int max = (emuName == "retroarch" && core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") || emuName is "ppsspp" or "melonds" or "vita3k" ? 1 : 4;   // handhelds: one player
+        int max = (emuName == "retroarch" && Net is not LinkRoom && core is "ppsspp" or "melondsds" or "azahar" or "mgba" or "gearsystem") || emuName is "ppsspp" or "melonds" or "vita3k" ? 1 : 4;   // handhelds: one player
         // a handheld on a TV: its own buttons are mostly not the ones played with there. Only them: wait for a controller.
         // 2 or more controllers: «مين يلعب؟» even for a one-player game, so the one in the player's hands is player 1 (like Windows)
         bool tv = Handheld.OnTv();
@@ -334,6 +357,7 @@ public class GameSession
     FriendWant? want;   // (a game with a friend, picked in the games window: Online.cs)
     void Continue()
     {
+        if (Net is LinkRoom joined) joined.Consoles = Math.Min(joined.Here, Pads.Order?.Length ?? 2);
         want ??= FriendTalk.Want(); FriendTalk.Listen(() => { if (!emu.Running) return false; Ui.Log("the friend is gone: closing the game"); menu?.Close(); Shut(); return true; }); if (want != null) { resumeNow = false; Online(); return; }   // (the host's game is the one both play)
         StepRoom.AllBack();
         if (Ps2Room.Takes(emuName)) Ps2Card.Back();
@@ -366,7 +390,7 @@ public class GameSession
     void Online()
     {
         RetroArch.NetArgs = new(); RetroArch.NetLines = new(); FriendLink.Current?.Dispose();
-        bool net = FriendPlay.Can(emuName, core);
+        bool net = FriendPlay.Can(emuName, core) && Net == null;
         var friends = net ? OasisPlay.Players.Load().list.Where(p => p.where == "online" && p.host != "").ToList() : new();
         var me = OasisPlay.Players.Current(); var nick = (OasisPlay.Players.Active() ?? me).name;   // (the one who is playing, also with shared saves)
         // a friend outside the home: picked in the games window («العب مع صاحبك» on the game's page, or the friends list), nothing to ask here

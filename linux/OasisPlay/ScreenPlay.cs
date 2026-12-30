@@ -184,7 +184,7 @@ public static class OnlineKit
     public static string FlycastDir => Of(Flycast); public static string FlycastExe => Path.Combine(FlycastDir, Flycast.Exe); public static bool HasFlycast => Has(Flycast);
     public static void GetFlycast(Action<int> say) => GetOne(Flycast, say);
     // ---- PlayStation 2, each on their own PC (Ps2Play.cs): RetroArch's newest and libretro's own core made from PCSX2, unchanged, in one file for each system.
-    // One build for everybody, else the two are not in step; the first time such a game is played
+    // One build for everybody, else the two are not in step; the first time such a game is played. The same RetroArch joins Game Boy Advances ("gba", LinkPlay.cs)
     static readonly Part Ps2 = OperatingSystem.IsWindows()
         ? new("PlayStation 2 online", "ps2", Kits + "ps2-win-x64.7z", "a8fe5c468912dcf19120820cc29da8b668ff7a2a7dcbe95d61a1f823ebbdefdb", 63051917, "retroarch.exe")
         : new("PlayStation 2 online", "ps2", Kits + "ps2-linux-x64.7z", "aba72430c7a1359f52ddb3cc4c5ada7919d7bae7f01201438725496b864d9901", 18519815, "RetroArch.AppImage");
@@ -194,9 +194,9 @@ public static class OnlineKit
     public static string Ps2Core => Path.Combine(Ps2Dir, OperatingSystem.IsWindows() ? "pcsx2_libretro.dll" : "pcsx2_libretro.so");
     public static void GetPs2(Action<int> say) => GetOne(Ps2, say);
     /// what a way of playing (RoomPlay.Way) needs first and is not here: "" nothing, else what to get
-    public static string Lacks(string way) => way == "gopher64" && !HasN64 || way == "azahar" && !HasAzahar || way == "flycast" && !HasFlycast || way == "ps2" && !HasPs2 || way == "vita3k" && !VitaDoor.Open ? way : "";
-    public static long SizeOf(string way) => way == "azahar" ? Azahar.Size : way == "flycast" ? Flycast.Size : way == "ps2" ? Ps2.Size : way == "vita3k" ? 0 : N64.Size;
-    public static void Get(string way, Action<int> say) { if (way == "vita3k") VitaDoor.Ask(); else if (way == "azahar") GetAzahar(say); else if (way == "flycast") { GetFlycast(say); Quiet(Flycast); } else if (way == "ps2") { GetPs2(say); Quiet(Ps2); } else { GetN64(say); Quiet(N64); } }
+    public static string Lacks(string way) => way == "gopher64" && !HasN64 || way == "azahar" && !HasAzahar || way == "flycast" && !HasFlycast || way is "ps2" or "gba" && !HasPs2 || way == "vita3k" && !VitaDoor.Open ? way : "";
+    public static long SizeOf(string way) => way == "azahar" ? Azahar.Size : way == "flycast" ? Flycast.Size : way is "ps2" or "gba" ? Ps2.Size : way == "vita3k" ? 0 : N64.Size;
+    public static void Get(string way, Action<int> say) { if (way == "vita3k") VitaDoor.Ask(); else if (way == "azahar") GetAzahar(say); else if (way == "flycast") { GetFlycast(say); Quiet(Flycast); } else if (way is "ps2" or "gba") { GetPs2(say); Quiet(Ps2); } else { GetN64(say); Quiet(N64); } }
     /// Windows: gopher64 listens for other PCs' names (mDNS, a part of its network library, and it cannot be turned off) and Flycast at its own port,
     /// so Windows' firewall would ask about them over the first game. They need nothing from outside: a rule that keeps everything out answers that
     /// before, with the administrator's yes. No, or it failed: Windows asks by itself then, and whatever is answered the game goes on

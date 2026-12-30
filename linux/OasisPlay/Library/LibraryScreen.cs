@@ -34,6 +34,9 @@ public sealed partial class LibraryWindow
 
     /// systems held in the hands: one small screen each, a second player had a second one and a cable
     static readonly HashSet<string> OneScreen = new() { "gb", "gbc", "gba", "nds", "ds", "n3ds", "3ds", "psp", "psvita", "gamegear", "ngp", "ngpc", "wonderswan", "wonderswancolor", "atarilynx", "virtualboy", "pokemini", "bench", "multiplayer" };
+    /// consoles joined by the cable on one screen (LinkPlay.cs): the handhelds' games a friend can join over it. How many it takes; 0: this one can't
+    static bool LinkSys(LibSystem s) => LinkPlay.Sys(Opt(s.Command, "Emu"), Opt(s.Command, "Core"), s.Name);
+    static int Linked(LibSystem s, LibGame g) => LinkSys(g.From ?? s) ? LinkPlay.Most(Opt((g.From ?? s).Command, "Emu"), Opt((g.From ?? s).Command, "Core"), g.File) : 0;
     static bool ShareSys(LibSystem s) => !OneScreen.Contains(s.Name) && s.Command != "";
 
     void ScreenInit()
@@ -112,6 +115,7 @@ public sealed partial class LibraryWindow
     {
         if (!OnlineKit.CanHost) { frSaid = Lang.Tr("وضع الألعاب في ستيم ما يسمح لأحد يشوف الشاشة. افتح Oasis Play من سطح المكتب وادعه، أو خله هو يدعوك.", "Steam's Game Mode lets nobody see the screen. Open Oasis Play from the desktop and invite them, or let them invite you."); frWarn = true; BuildFriends(); return; }
         if (!OnlineKit.Ready) { KitFirst(false, () => HostScreen(s, g, f), who: f); return; }
+        if (Linked(s, g) > 0 && (g.From ?? s).Name == "gba" && OnlineKit.Lacks("gba") != "") { KitFirst(false, () => HostScreen(s, g, f), "gba", f); return; }
         Ask(new Shared { Host = true, Here = frHere, All = Guests(f), Game = g.Name, S = s, G = g }, g, s);
     }
     static List<Guest> Guests(List<Friend> f) => f.Select(x => new Guest { Name = x.Name, Shown = x.Shown }).ToList();
@@ -177,7 +181,7 @@ public sealed partial class LibraryWindow
             if (m.Play == null)
             {
                 if (m.Host && !m.Room) Pads.FarWatch(true);
-                var w = m.Play = m.Room ? RoomPlay.Make(m.Way, m.Host, m.G!.File) : new ScreenPlay(m.Host, m.Host && Displays.List(this).Count > 1 ? Displays.Of(this) : null); w.Here = m.Here; if (m.Host) w.Cap = RoomPlay.Beside(m.Way) ? 99 : CapOf(m.G!); m.St = w.Step;
+                var w = m.Play = m.Room ? RoomPlay.Make(m.Way, m.Host, m.G!.File) : new ScreenPlay(m.Host, m.Host && Displays.List(this).Count > 1 ? Displays.Of(this) : null); w.Here = m.Here; if (m.Host) w.Cap = RoomPlay.Beside(m.Way) ? 99 : CapOf((m.S!, m.G!)); m.St = w.Step;
                 w.Changed += () => ScreenStep(m); w.Left += (n, why) => { if (m.All.Find(y => y.Name == n) is { } y) GuestOut(m, y, why); };
             }
             m.Play.Add(new Who(x?.Id ?? m.Id, x?.Name ?? m.Name)); if (m.Host && m.Play is { } w2) w2.Hold = m.Asked;   // (added first: the last yes must not start it without them)
@@ -206,7 +210,7 @@ public sealed partial class LibraryWindow
                     (m.Host ? $"{m.Shown} معك الحين. ادخل أنت أول داخل اللعبة على {n1} أو {n2}، وصاحبك يدخل بعدك." : $"أنت مع {m.Shown} الحين. عطه ثواني يدخل أول، وبعدها اختر داخل اللعبة {n1} أو {n2}.") + (slow ? " بتصير اللعبة أبطأ شوي وقتها، لأن المسافة بينكم بعيدة." : ""), 15000);
             }
             else if (p.Step == "game" && RoomPlay.Beside(m.Way)) OverGame(m.Host ? $"{m.ShownEn} {(m.Live.Count > 1 ? "are" : "is")} with you. In the game choose {n1} or {n2}, and make a room." : $"You are with {m.ShownEn}. In the game choose {n1} or {n2}, and join {m.ShownEn}'s room.", m.Host ? $"{m.Shown} معك الحين. اختر داخل اللعبة {n1} أو {n2} وسوّ غرفة." : $"أنت مع {m.Shown} الحين. اختر داخل اللعبة {n1} أو {n2} وادخل غرفة {m.Shown}.", 15000);
-            else if (p.Step == "game" && m.Way == "gb") OverGame($"The cable between you and {m.ShownEn} is in. Both choose the play for two or the trading in the game. Save inside the game before you leave: it stops for both.", $"الكيبل موصل بينك وبين {m.Shown}. اختاروا داخل اللعبة اللعب لاثنين أو التبادل. واحفظوا من داخل اللعبة قبل ما تطلعون، لأنها توقف عند الاثنين.", 15000);
+            else if (p.Step == "game" && m.Way is "gb" or "gg") OverGame($"The cable between you and {m.ShownEn} is in. Both choose the play for two or the trading in the game. Save inside the game before you leave: it stops for both.", $"الكيبل موصل بينك وبين {m.Shown}. اختاروا داخل اللعبة اللعب لاثنين أو التبادل. واحفظوا من داخل اللعبة قبل ما تطلعون، لأنها توقف عند الاثنين.", 15000);
             else if (p.Step == "game") OverGame(m.Host ? $"You are playing with {m.ShownEn}. What you save is kept on your PC. If anyone leaves, the game stops for everyone." : $"You are playing with {m.ShownEn}. What you save is kept on their PC. If anyone leaves, the game stops for everyone.", m.Host ? $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عندك. وإذا طلع أي واحد منكم توقف اللعبة عند الكل." : $"أنت تلعب مع {m.Shown}. اللي تحفظونه ينحفظ عنده. وإذا طلع أي واحد منكم توقف اللعبة عند الكل.", 9000);
             else if (FriendsOpen && frPage == "screen") BuildFriends();
             return;

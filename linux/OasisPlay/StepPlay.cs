@@ -20,7 +20,7 @@ public sealed record StepKind(string Way, string Core, string Folder, string Bui
     public string[] Systems { get; init; } = Array.Empty<string>();
     string By => Alone == "" ? Core : Alone;
     /// two consoles with a cable between them, both in each PC's core (GbCable.cs)
-    public bool Cable => Way == "gb";
+    public GbCable? Cable => Way == "gb" ? GbCable.Boy : Way == "gg" ? GbCable.Gear : null;
     static readonly string Off = "disabled";
     public static readonly StepKind[] All =
     {
@@ -36,10 +36,13 @@ public sealed record StepKind(string Way, string Core, string Folder, string Bui
         // (its states have a few unused bytes that never look the same: a state goes over at each look, 4 KB, not to be seen)
         new("gb", "sameboy", "SameBoy", "be2c352", "4041CC477D901FB387727824D83F25BDFDD4AA52F1336B2144F439B8D410611D", "2DE48824E35A276695CD5D7C7293926E4E0920A09C3F4C0BD6C53EBA350799FC",
             new[] { ".gb", ".gbc" }, 0, 600, new() { ["sameboy_link"] = "enabled", ["sameboy_model_1"] = "Auto", ["sameboy_model_2"] = "Auto", ["sameboy_rtc"] = "accurate", ["sameboy_screen_layout"] = "top-down" }) { Alone = "mgba", Systems = new[] { "gb", "gbc" } },
+        // (its states are the same on both, looked at every second: nothing goes over after the start, and that is 5 KB)
+        new("gg", "gearsystem", "Gearsystem", "5df4bb3", "7F6570CA486A21F519F8384E9FC3878CDD27601AD051DF596C49A80711524806", "3B1EE1D467B40A24743A70C9901F2E846D33D91BC3F709DF7EBE46DC2459FFB8",
+            new[] { ".gg" }, 0, 600, GbCable.GearSet) { Systems = new[] { "gamegear" } },
     };
     public static StepKind? Of(string? way) => All.FirstOrDefault(k => k.Way == way);
     /// the console's games are played alone with this
-    public static StepKind? With(string emu, string core, string sys, string file) => emu != "retroarch" ? null : All.FirstOrDefault(k => k.By == core && (k.Systems.Length == 0 || k.Systems.Contains(sys)) && (file == "" || k.Files.Contains(Path.GetExtension(file).ToLowerInvariant()) && (!k.Cable || GbCable.Has(file))));
+    public static StepKind? With(string emu, string core, string sys, string file) => emu != "retroarch" ? null : All.FirstOrDefault(k => k.By == core && (k.Systems.Length == 0 || k.Systems.Contains(sys)) && (file == "" || k.Files.Contains(Path.GetExtension(file).ToLowerInvariant()) && (k.Cable?.Has(file) ?? true)));
     public bool Plays(string emu, string core) => emu == "retroarch" && core == By;
     public StepCore File_ => new(Core, Win, Linux);
     /// a system file has to be there, the same on both
@@ -75,15 +78,13 @@ public abstract record StepRoom(bool Host, int Port, int Buffer, string Out) : R
 {
     /// the core by the name RetroArch knows, and the file of ours; the emulator a game played alone goes with here: whose save it is (the launchers say)
     public abstract string CoreFile { get; }
-    public abstract string CorePath();
+    public abstract override string CorePath();
     public virtual string Was { get; set; } = "retroarch";
     public abstract bool Fits(string emu, string core);
     public static bool Is(string core) => core == PsxRoom.CoreName || StepKind.All.Any(k => k.Core == core);
     /// (the disc is part of what is kept the same: changed on the host's side it changes on the friend's within ten seconds, the other way round it is put back)
     public const string NoDisc = "The one who invited you changes the disc, for both of you|اللي دعاك هو يبدّل القرص، ويتبدّل عندكم الاثنين";
     protected virtual int Check => 600;
-    /// the game, as the last of RetroArch's arguments
-    public virtual List<string> Content(string rom) => new() { rom };
     protected abstract void Give(string rom);
     protected abstract void Back();
     /// the system files are the ones of this start (else: the player's own folder)
@@ -117,7 +118,7 @@ public abstract record StepRoom(bool Host, int Port, int Buffer, string Out) : R
     public override void Prepare(string rom, string pad, string res) => Wait();   // (Windows; Linux: Launcher.cs)
     public override void Done(string rom) { try { File.WriteAllText(Out + ".gone", ""); } catch (Exception e) { Log(e.Message); } Back(); }
     /// before a game played alone: one that was cut off (the PC went off) is put back first, else it would be played on from the older save, and that one lost later
-    public static void AllBack() { PsxSave.Back(); StepSave.Back(); }
+    public static void AllBack() { PsxSave.Back(); StepSave.Back(); LinkSave.Back(); }
 }
 
 /// one of StepKind.All
@@ -129,14 +130,14 @@ public sealed record KindRoom(bool Host, int Port, int Buffer, string Out, StepK
     public override string CorePath() => Kind.File_.Put();
     public override bool Fits(string emu, string core) => Kind.Plays(emu, core);
     public override string Dir => Path.Combine(RoomPlay.Folder, Kind.Way);
-    protected override Dictionary<string, string> Set => !Kind.Cable ? Kind.Set : new(Kind.Set) { ["sameboy_audio_output"] = Host ? "Game Boy #1" : "Game Boy #2" };
+    protected override Dictionary<string, string> Set => Kind.Cable is { } c ? new(Kind.Set.Concat(c.Mine(Host))) : Kind.Set;
     protected override int Check => Kind.Check;
     protected override bool OwnSystem => Kind.Way != "msx";   // (blueMSX: its machines are in the player's folder, the same ones on both: StepKindPlay)
-    protected override List<string> Extra() => new[] { 1, 2 }.SelectMany(p => new[] { $"input_libretro_device_p{p} = \"1\"", $"input_player{p}_analog_dpad_mode = \"1\"" }).Concat(Kind.Cable ? GbCable.Picture(Dir) : Array.Empty<string>()).ToList();
-    protected override void Give(string rom) { if (Kind.Cable) { GbCable.Give(rom, Dir, Host); GbCable.Theirs(Dir, Out); } else StepSave.Give(rom, Host ? Setup.EmuDirs.RaSavesOf(Kind.Folder) : null, Path.Combine(Dir, "saves")); }
-    public override List<string> Args(string rom, string nick) => Kind.Cable ? base.Args(rom, nick).Concat(GbCable.Args(Dir, Host)).ToList() : base.Args(rom, nick);
-    public override List<string> Content(string rom) => Kind.Cable ? GbCable.Games(rom, Dir) : base.Content(rom);
-    public override void Wait() { base.Wait(); if (Kind.Cable && Host) GbCable.Wait(this); }
+    protected override List<string> Extra() => new[] { 1, 2 }.SelectMany(p => new[] { $"input_libretro_device_p{p} = \"1\"", $"input_player{p}_analog_dpad_mode = \"1\"" }).Concat(Kind.Cable?.Picture(Dir) ?? Array.Empty<string>()).ToList();
+    protected override void Give(string rom) { if (Kind.Cable is { } c) { c.Give(rom, Dir, Host); c.Theirs(Dir, Out); } else StepSave.Give(rom, Host ? Setup.EmuDirs.RaSavesOf(Kind.Folder) : null, Path.Combine(Dir, "saves")); }
+    public override List<string> Args(string rom, string nick) => Kind.Cable is { } c ? base.Args(rom, nick).Concat(c.Args(Dir, Host)).ToList() : base.Args(rom, nick);
+    public override List<string> Content(string rom) => Kind.Cable != null ? GbCable.Games(rom, Dir) : base.Content(rom);
+    public override void Wait() { base.Wait(); if (Host) Kind.Cable?.Wait(this); }
     protected override void Back() => StepSave.Back();
 }
 
@@ -190,7 +191,7 @@ public sealed class StepKindPlay : StepPlay
     /// can this PC play it in step at full speed? (before a friend is called)
     public static Task<bool> Quick(string way, string rom) => StepKind.Of(way) is { } k ? Task.Run(() => Fast(rom, k, k.Bios ? Files().FirstOrDefault().file : null)) : PsxSpeed.Of(rom);
     GbCable.Door? door;
-    protected override int[] Doors => kind.Cable ? new[] { Door, GbCable.Port } : base.Doors;
+    protected override int[] Doors => kind.Cable != null ? new[] { Door, GbCable.Port } : base.Doors;
     protected override void Closing() { base.Closing(); if (door is { } d) { door = null; d.Dispose(); } }
     protected override void Look()
     {
@@ -212,7 +213,7 @@ public sealed class StepKindPlay : StepPlay
     {
         var r = new KindRoom(host, Port, Frames, Path.Combine(Folder, "step.txt"), kind); var d = Path.Combine(r.Dir, "system"); if (Directory.Exists(d)) Directory.Delete(d, true); Directory.CreateDirectory(d);
         if (bios != "") foreach (var n in Names) File.Copy(sys.First(x => x.sum == bios).file, Path.Combine(d, n));
-        if (host) line = new DsLine(Door, asks: true); if (kind.Cable) door = new(host, host ? GbCable.Port : GbCable.Port + Shift, rom, r.Out, () => Ui_(() => { if (!over) End("program"); })); return r;
+        if (host) line = new DsLine(Door, asks: true); if (kind.Cable is { } c) door = new(host, host ? GbCable.Port : GbCable.Port + Shift, c.SaveOf(rom), r.Out, () => Ui_(() => { if (!over) End("program"); })); return r;
     }
     /// Saturn: the core opens one by the game's region, and any of them runs every game
     internal static readonly string[] Names = { "sega_101.bin", "mpr-17933.bin" };
@@ -259,9 +260,11 @@ public static class StepSave
         return all.Where(x => { var g = Path.Combine(dir, "given", x.n); return File.Exists(g) ? !Same(x.f, g) : !Blank(x.f); }).ToList();
     }
     /// (another core can have written more after the save itself: it stays)
-    static bool Same(string f, string was) { byte[] a = File.ReadAllBytes(f), b = File.ReadAllBytes(was); return b.Length >= a.Length && b.AsSpan(0, a.Length).SequenceEqual(a); }
+    static bool Same(string f, string was) { byte[] b = File.ReadAllBytes(was), a = Cut(File.ReadAllBytes(f), b.Length); return b.Length >= a.Length && b.AsSpan(0, a.Length).SequenceEqual(a); }
+    /// a core that always writes the largest size there is (gpSP: 128 KB): what is empty after the save's own length is not part of it
+    static byte[] Cut(byte[] a, int len) => a.Length > len && len > 0 && a.AsSpan(len).IndexOfAnyExcept(a[len]) < 0 && a[len] is 0 or 0xFF ? a[..len] : a;
     /// a console makes an empty one at its first start
-    static bool Blank(string f) { var b = File.ReadAllBytes(f); if (b.All(x => x == b[0])) return true; int head = 0; while (head + 16 <= b.Length && System.Text.Encoding.ASCII.GetString(b, head, 16) == "BackUpRam Format") head += 16; return head > 0 && b.AsSpan(head).IndexOfAnyExcept((byte)0) < 0; }
+    internal static bool Blank(string f) { var b = File.ReadAllBytes(f); if (b.All(x => x == b[0])) return true; int head = 0; while (head + 16 <= b.Length && System.Text.Encoding.ASCII.GetString(b, head, 16) == "BackUpRam Format") head += 16; return head > 0 && b.AsSpan(head).IndexOfAnyExcept((byte)0) < 0; }
     static void Keep(string why)
     {
         try
@@ -283,7 +286,7 @@ public static class StepSave
             Directory.CreateDirectory(from); var before = Path.Combine(RoomPlay.Folder, "step-before");
             foreach (var x in l)
             {
-                var to = Path.Combine(from, x.n); var b = File.ReadAllBytes(x.f); var g = Path.Combine(given, x.n); if (File.Exists(g) && File.ReadAllBytes(g) is var o && o.Length > b.Length) b = b.Concat(o.Skip(b.Length)).ToArray();
+                var to = Path.Combine(from, x.n); var b = File.ReadAllBytes(x.f); var g = Path.Combine(given, x.n); if (File.Exists(g) && File.ReadAllBytes(g) is var o) { b = Cut(b, o.Length); if (o.Length > b.Length) b = b.Concat(o.Skip(b.Length)).ToArray(); }
                 if (File.Exists(to)) { Directory.CreateDirectory(before); File.Copy(to, Path.Combine(before, x.n), true); } File.WriteAllBytes(to + ".new", b); File.Move(to + ".new", to, true);
             }
             if (l.Count > 0 && (string?)j["key"] is { } key) OldSpot.Saved(key); Log("back: " + (l.Count > 0 ? string.Join(", ", l.Select(x => x.n)) : "nothing new")); File.Delete(Note);

@@ -162,7 +162,7 @@ try {
 
 # cheats of this game (lists made by cheats\Build-CheatMenus.ps1)
 $cheatMenu = $null
-try { if (-not $plan.net) { $cheatMenu = Get-CheatMenu $Emu $Rom } } catch { Log "cheat list: $_" }
+try { if (-not $plan.net -and -not $plan.link) { $cheatMenu = Get-CheatMenu $Emu $Rom } } catch { Log "cheat list: $_" }
 if ($cheatMenu) {
   $vals = Get-CheatValues $cheatMenu; $i = 0
   foreach ($it in $cheatMenu.items) {
@@ -181,12 +181,12 @@ if ($cheatMenu) {
 $gsMine = @{}; foreach ($p in @($plan.settings.PSObject.Properties)) { $gsMine[$p.Name] = [string]$p.Value }
 $raCoreDir = @{ mesen = 'Mesen'; snes9x = 'Snes9x'; genesis_plus_gx = 'Genesis Plus GX'; picodrive = 'PicoDrive'; bluemsx = 'blueMSX'; mupen64plus_next = 'Mupen64Plus-Next'; mednafen_saturn = 'Beetle Saturn'; flycast = 'Flycast'; stella = 'Stella'; prosystem = 'ProSystem'; mednafen_pce_fast = 'Beetle PCE Fast'; fbneo = 'FinalBurn Neo' }
 $gsDefs = [ordered]@{}   # id -> @(En, Ar, @(values), @(En names), @(Ar names))
-if ($plan.settingDefs -and -not $plan.net) {   # the games window's list (GameSetting.For): the same rows as the game's page
+if ($plan.settingDefs -and -not $plan.net -and -not $plan.link) {   # the games window's list (GameSetting.For): the same rows as the game's page
   foreach ($d in @($plan.settingDefs)) { $gsDefs[[string]$d.id] = @([string]$d.en, [string]$d.ar, @($d.values), @($d.optEn | Select-Object -Skip 1), @($d.optAr | Select-Object -Skip 1), [string]$d.basic) }
 }
 $resDef = @('Resolution', 'الدقة', @('handheld', 'desktop', 'high'), @('1080p', '1440p', '4K'), @('1080p', '1440p', '4K'))
 $wideDef = @('Widescreen 16:9', 'شاشة عريضة 16:9', @('on', 'off'), @('On', 'Off'), @('تشغيل', 'إطفاء'))
-if (-not $plan.settingDefs -and -not $plan.net) { switch ($Emu) {
+if (-not $plan.settingDefs -and -not $plan.net -and -not $plan.link) { switch ($Emu) {
   { $_ -in 'duckstation', 'pcsx2', 'dolphin' } { $gsDefs['res'] = $resDef; $gsDefs['wide'] = $wideDef }
   # the old TV look (PS1: DuckStation's CRT shader; PS2: PCSX2's TV shaders), like the RetroArch systems below
   'duckstation' { $gsDefs['shader'] = @('Screen look', 'شكل الشاشة', @('off', 'crt'), @('Off', 'CRT'), @('بدون', 'شاشة CRT')) }
@@ -210,6 +210,10 @@ if ($plan.net) {
   elseif ($Emu -in 'lichii', 'retroarch', 'azahar', 'xemu', 'vita3k') { [GameLauncher.InGameMenu]::Wireless = $true }   # Switch, PSP, 3DS, Xbox, PS Vita: not paused either, and the players find each other in the game's own menu
   $spec.Net = [string]$plan.net; $spec.Save = $spec.Load = $spec.SlotNext = $spec.SlotPrev = $spec.FastForward = $spec.Restart = ''; $stateKeys = @(0, 0, 0)
   $spec.SettingsHint = $(if ($Emu -eq 'pspnet') { 'Not while you play online|مو متوفر وأنت تلعب أونلاين' } else { 'Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك' }); foreach ($k in 'Save', 'Load', 'Slot', 'Rewind', 'Fast', 'Restart', 'Cheats') { $spec.Hints[$k] = $spec.SettingsHint }
+}
+if ("$($plan.link)" -ne '') {   # consoles joined by the cable on this screen (LinkPlay.cs): paused as any game, but no spots of one console in it
+  $spec.Save = $spec.Load = $spec.SlotNext = $spec.SlotPrev = $spec.FastForward = $spec.Restart = ''; $stateKeys = @(0, 0, 0)
+  $spec.SettingsHint = [string]$plan.link; foreach ($k in 'Save', 'Load', 'Slot', 'Rewind', 'Fast', 'Restart', 'Cheats') { $spec.Hints[$k] = $spec.SettingsHint }
 }
 if ($plan.noFast) { $spec.FastForward = ''; $spec.Hints['Fast'] = 'Not for this version: it must run at normal speed|مو لهالنسخة: لازم تشتغل بالسرعة العادية' }
 

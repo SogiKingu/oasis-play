@@ -137,7 +137,7 @@ public class RetroArch : Emulator
     public override void Finish() => Room?.Done(Rom);
     /// two consoles in one core (GbCable.cs) both read the controllers at the same moment of a frame, and RetroArch 1.22 forgets a network command at every
     /// reading, so none of them ever counts: its keys, and the system's own "please close", instead
-    bool ByKeys => Room is KindRoom { Kind.Cable: true };
+    bool ByKeys => Room is KindRoom { Kind.Way: "gb" };
     public override void Prepare() { if (ByKeys) Keyboard.Open(); }
     public override void Refocus() { if (ByKeys && Proc != null) { Desktop.Focus(Tree()); Thread.Sleep(300); } }
     void KeyDo(string what)
@@ -169,16 +169,16 @@ public class RetroArch : Emulator
         // (PlayStation with a friend: the core keeps a few bytes it never wrote in its state. On Linux they are leftovers of other memory, other ones on each PC,
         // and RetroArch took the two for out of step at every check and sent the whole state again. This has the C library hand out zeros, as Windows does)
         var args = new List<string> { "run" }; if (Room is StepRoom) args.Add("--env=MALLOC_PERTURB_=255"); args.Add("org.libretro.RetroArch"); Room?.Going(); args.AddRange(Room?.Args(Rom, Nick) ?? NetArgs);
-        args.AddRange(new[] { "-L", Room is StepRoom sr ? sr.CorePath() : Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg }); args.AddRange((Room as StepRoom)?.Content(Rom) ?? new() { Rom });
+        args.AddRange(new[] { "-L", (Room as RaRoom)?.CorePath() ?? Path.Combine(RaDir, "cores", Core + "_libretro.so"), "--appendconfig", cfg }); args.AddRange((Room as RaRoom)?.Content(Rom) ?? new() { Rom });
         if (Environment.GetEnvironmentVariable("OASIS_TEST") == "1") args.AddRange(new[] { "--verbose", "--log-file", Path.Combine(Home, "ra.log") });
         Launch("flatpak", args.ToArray());
     }
 
-    public override string? NotHere(string id) => id == "Disc" && Room is StepRoom { Host: false } ? StepRoom.NoDisc : id == "Disc" && Room is Ps2Room ? Ps2Room.NoDisc : Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX, Atari) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX وAtari) وPS1" : null;
+    public override string? NotHere(string id) => id == "Disc" && Room is StepRoom { Host: false } ? StepRoom.NoDisc : id == "Disc" && Room is Ps2Room ? Ps2Room.NoDisc : Room != null && id is "Save" or "Load" or "Slot" or "Rewind" or "Fast" or "Restart" or "Cheats" or "Settings" ? Room is LinkRoom ? LinkPlay.NotNow : "Not while you play with a friend|مو متوفر وأنت تلعب مع صاحبك" : id == "Rewind" && !LightCores.Contains(Core) ? "Rewind is only on the 2D classics (NES, SNES, Game Boy, Sega 8 and 16-bit, MSX, Atari) and PS1|الترجيع بس في الأجهزة الكلاسيكية 2D (NES وSNES وجيم بوي وأجهزة سيجا القديمة وMSX وAtari) وPS1" : null;
 
     // paused by us: RetroArch 1.22 (Flathub) crashes when asked GET_STATUS, so its state is not asked, the toggle is counted here
     bool paused;
-    public override bool Pause() { if (Room == null && !paused)   /* (with a friend: never, the two would lose each other) */ { Send("PAUSE_TOGGLE"); paused = true; } return false; }
+    public override bool Pause() { if (Room is null or LinkRoom && !paused)   /* (with a friend: never, the two would lose each other) */ { Send("PAUSE_TOGGLE"); paused = true; } return false; }
     public override void Resume() { if (paused) { Send("PAUSE_TOGGLE"); paused = false; } }
     public override void Do(string what)
     {
@@ -219,13 +219,13 @@ public class RetroArch : Emulator
     }
 }
 
-/// a PlayStation 2 game with a friend, each on their own PC (Ps2Play.cs): the RetroArch and the core both PCs have, not the player's
-public class Ps2Net : RetroArch
+/// a PlayStation 2 game with a friend, each on their own PC (Ps2Play.cs), and Game Boy Advances joined on this one (LinkPlay.cs): the RetroArch fetched for that, not the player's
+public class KitRetroArch : RetroArch
 {
     public override void Start(int slot, bool resume = false)
     {
-        var room = (Ps2Room)Room!; Directory.CreateDirectory(OurDir); var cfg = Path.Combine(OurDir, "retroarch-ps2.cfg");
-        File.WriteAllText(cfg, string.Join("\n", PadSetup.RetroArchLines("").Concat(room.Lines(Rom, Nick)).Concat(NoAudio ? new[] { "audio_enable = \"false\"" } : Array.Empty<string>())) + "\n");
+        var room = (RaRoom)Room!; Directory.CreateDirectory(OurDir); var cfg = Path.Combine(OurDir, "retroarch-ps2.cfg");
+        File.WriteAllText(cfg, string.Join("\n", PadSetup.RetroArchLines("").Concat(room is LinkRoom ? new[] { "video_driver = \"glcore\"" } : Array.Empty<string>()).Concat(room.Lines(Rom, Nick)).Concat(NoAudio ? new[] { "audio_enable = \"false\"" } : Array.Empty<string>())) + "\n");
         room.Going(); Launch(OnlineKit.Ps2Exe, room.Args(Rom, Nick).Concat(room.Start(cfg)).ToArray());
     }
 }

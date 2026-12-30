@@ -177,7 +177,7 @@ public static class OnlinePage
     /// the systems that play the same ways together, and what each way needs there (null: not that way; "": yes, nothing to add)
     static (string names, string? screen, string? each, string? world)[] Rows()
     {
-        string sep = " · ", arcade = Tr("الأركيد", "Arcade"), invite = Tr("بدعوة صديق", "By inviting a friend"), code = Tr("بدعوة أو برمز", "An invite or a code"), local = Tr("ألعاب اللعب المحلي، بدعوة", "Local wireless games, by invite"), free = Tr("بحساب مجاني", "With a free account");
+        string sep = " · ", arcade = Tr("الأركيد", "Arcade"), invite = Tr("بدعوة صديق", "By inviting a friend"), code = Tr("بدعوة أو برمز", "An invite or a code"), local = Tr("ألعاب اللعب المحلي، بدعوة", "Local wireless games, by invite"), free = Tr("بحساب مجاني", "With a free account"), cable = Tr("ألعاب الكيبل", "Link cable games");
         return new (string names, string? screen, string? each, string? world)[]
         {
             ("PlayStation 1" + sep + "PlayStation 2", "", invite, null), ("PlayStation 3", "", null, free), ("PSP", null, Tr("ألعاب Ad\u00a0Hoc، بدعوة", "Ad Hoc games, by invite"), Tr("36 لعبة، باسم تختاره", "36 games, with a name you pick")),
@@ -185,7 +185,7 @@ public static class OnlinePage
             ("Nintendo 3DS", null, local, null), ("Nintendo DS", null, Tr("وأنتم في نفس البيت", "When in the same home"), null),
             ("Genesis" + sep + "Master System" + sep + "Sega CD" + sep + "Sega 32X", "", code, null), ("Saturn", "", invite, null), ("Dreamcast", "", Tr("ملفات chd، بدعوة", ".chd games, by invite"), Tr("ألعاب فيها أونلاين، بدون حساب", "Games with online, no account")), ("Xbox", "", Tr("ألعاب System\u00a0Link، بدعوة", "System Link games, by invite"), null), ("Xbox 360", "", null, null),
             (arcade + sep + "Atari 2600" + sep + "TurboGrafx-CD", "", code, null), ("Atari 7800" + sep + "MSX", "", invite, null), ("Game Boy" + sep + "Game Boy Color", null, Tr("ألعاب الكيبل، بدعوة", "Link cable games, by invite"), null),
-            ("PS Vita", null, Tr("ألعاب Ad\u00a0Hoc، وأنتم في نفس البيت", "Ad\u00a0Hoc games, in the same home"), null), ("Game Boy Advance" + sep + "Game Gear", null, null, null),
+            ("PS Vita", null, Tr("ألعاب Ad\u00a0Hoc، وأنتم في نفس البيت", "Ad\u00a0Hoc games, in the same home"), null), ("Game Boy Advance", cable, null, null), ("Game Gear", cable, Tr("ألعاب الكيبل، بدعوة", "Link cable games, by invite"), null),
         };
     }
     /// the systems, one line for those that play the same ways: a tick (and what it needs, in two or three words) or nothing

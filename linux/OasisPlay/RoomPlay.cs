@@ -88,8 +88,8 @@ public abstract class RoomPlay : FriendWay
     public static bool Same(string? way) => way == "psx" || StepKind.Of(way) != null;
     /// two consoles side by side, each with its own save: the players find each other inside the game
     public static bool Beside(string? way) => way is "lichii" or "psp" or "azahar" or "ds" or "xemu" or "vita3k";
-    /// each plays on a save of their own (Game Boy with the cable: both consoles run on both PCs, so leaving ends it, but each has its own)
-    public static bool OwnSave(string? way) => Beside(way) || way == "gb";
+    /// each plays on a save of their own (Game Boy and Game Gear with the cable: both consoles run on both PCs, so leaving ends it, but each has its own)
+    public static bool OwnSave(string? way) => Beside(way) || way is "gb" or "gg";
     /// the way knows by itself which games have something to play between two consoles, however many players the lists give them
     public static bool Knows(string? way) => OwnSave(way);
     /// one who leaves ends it for everybody (the same as GoesOnAlone false, for the words before there is a game)
