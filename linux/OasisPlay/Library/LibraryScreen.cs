@@ -22,9 +22,11 @@ public sealed partial class LibraryWindow
         /// host: everybody who was invited; Live: the ones who are not out
         public List<Guest> All = new(); public List<Guest> Live => All.FindAll(x => x.St != "out"); public bool Many => All.Count > 1; public bool Asked => All.Exists(x => x.St == "ask");
         string shown = ""; public string Shown { get => All.Count == 0 ? shown : And((Live is { Count: > 0 } l ? l : All).Select(x => x.Shown)); set => shown = value; }
+        /// the friend's name in the service: who invited, or the one who was invited (several: no one name)
+        string name = ""; public string Name { get => All.Count == 1 ? All[0].Name : name; set => name = value; }
         public string ShownEn => All.Count == 0 ? shown : And((Live is { Count: > 0 } l ? l : All).Select(x => x.Shown), true);
         /// "ask" (invited, no answer yet), "kit" (the friend's side: getting the program), then ScreenPlay's steps, "nopad", "game", "over" (Why says it)
-        public bool Host, Started; public bool Room => Way != ""; public string Way = "", Id = "", Name = "", Game = "", St = "ask", Why = ""; public LibSystem? S; public LibGame? G; public FriendWay? Play; public DateTime At = DateTime.Now, Quiet = DateTime.MaxValue, On; public Player? Child; public DateTime? Until;
+        public bool Host, Started; public bool Room => Way != ""; public string Way = "", Id = "", Game = "", St = "ask", Why = ""; public LibSystem? S; public LibGame? G; public FriendWay? Play; public DateTime At = DateTime.Now, Quiet = DateTime.MaxValue, On; public Player? Child; public DateTime? Until;
     }
     /// "A", "A and B", "A, B and C"
     static string And(IEnumerable<string> names, bool? en = null) { var l = names.ToList(); bool e = en ?? Lang.En; return l.Count < 2 ? l.FirstOrDefault() ?? "" : string.Join(e ? ", " : "، ", l.Take(l.Count - 1)) + (e ? " and " : " و ") + l[^1]; }
@@ -271,6 +273,7 @@ public sealed partial class LibraryWindow
             "busy" => Lang.Tr($"{n} مشغول الحين.", $"{n} is busy now."), "off" => Lang.Tr($"{n} طلع، ما عاد متصل.", $"{n} is not online any more."),
             "late" => Lang.Tr($"{n} ما رد على الدعوة.", $"{n} did not answer the invite."),
             "net" => Lang.Tr("ما قدرت أرسل الدعوة. تأكد من الإنترنت.", "The invite could not be sent. Check the internet."),
+            "silent" => Lang.Tr($"ما فيه رد من جهاز {n}. اطلب منه يدعوك مرة ثانية.", $"{n}'s PC does not answer. Ask them to invite you again."),
             "time" => Lang.Tr("خلص وقت اللعب اليوم.", "Today's play time is over."),
             "bye" or "quiet" when alone => (why == "bye" ? Lang.Tr($"طلع {n}.", $"{n} left.") : Lang.Tr($"انقطع الاتصال مع {n}.", $"The connection to {n} was lost.")) + " " + Lang.Tr("تقدر تكمّل لحالك.", "You can play on."),
             "update" when m.Way == "xemu" => Lang.Tr($"نسخة قرص اللعبة عندك {Vers(p, true)} وعند {n} {Vers(p, false)}، ولازم تكون نفسها عشان تشوفون بعض فيها.", $"Your disc of the game is version {Vers(p, true)} and {n}'s is {Vers(p, false)}; they must be the same to find each other in it."),
@@ -303,7 +306,7 @@ public sealed partial class LibraryWindow
             _ => Lang.Tr("برنامج اللعب على الشاشة ما اشتغل. جرّب مرة ثانية، ولو تكررت افتح الإعدادات ثم الأونلاين واضغط «افحص الاتصال».", "The program for playing over the screen did not start. Try again; if it happens again open Settings, then Online, and press \"Check the connection\"."),
         };
         Ui.Log($"library: {(m.Room ? "room" : "screen")} over ({(m.Host ? "host" : "friend")}, {(why == "" ? "closed here" : why)})");
-        bool bad = why is "nopath" or "far" or "home" or "bios" or "program" or "net" or "quiet" or "version" or "game" or "weak"; int ms = why is "nopath" or "far" or "home" or "bios" or "program" or "version" or "game" or "update" or "weak" ? 14000 : 6000;
+        bool bad = why is "nopath" or "far" or "home" or "bios" or "program" or "silent" or "net" or "quiet" or "version" or "game" or "weak"; int ms = why is "nopath" or "far" or "home" or "bios" or "program" or "silent" or "version" or "game" or "update" or "weak" ? 14000 : 6000;
         if (alone) { if (say != "") OverGame(EnOf(why, last?.Shown ?? m.ShownEn, p), say, why == "update" ? 14000 : 8000); return; }
         if (m.Room && started && running != null) { if (say != "") roomSay = (say, bad, ms); RoomClose((p as RoomPlay)?.ClosesItself ?? false); return; }   // (said when the game is gone)
         if (m.Host && running != null) { if (say != "") OverGame(EnOf(why, last?.Shown ?? m.ShownEn), say, 8000); return; }
@@ -328,7 +331,7 @@ public sealed partial class LibraryWindow
             if (x.St == "ask" && !m.Started && (now - x.At).TotalSeconds > 300) { GuestOut(m, x, "late"); if (scr != m) return; }
             if (x.St == "yes" && !m.Started && m.Play is { } w && w.StepOf(x.Id) == "look" && (now - x.At).TotalSeconds > (m.Way == "dolphin" ? 60 : 240)) { w.Finish(x.Id, "quiet"); if (scr != m) return; }
         }
-        if (!m.Host && m.St is "yes" or "look" && (now - m.At).TotalSeconds > (m.Way == "dolphin" ? 60 : 240)) { ScreenOver(m, "quiet"); return; }   // (the friend's side never came: its first download stopped...)
+        if (!m.Host && m.St is "yes" or "look" && (now - m.At).TotalSeconds > (m.Way == "dolphin" ? 60 : 240)) { ScreenOver(m, "silent"); return; }   // (the friend's side never came: its first download stopped...)
         if (m.Host && !m.Room && !m.Started && m.St is "on" or "nopad")
         {
             // their controller comes with the picture; then the game starts, so it has two from the beginning

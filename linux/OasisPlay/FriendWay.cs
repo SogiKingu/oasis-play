@@ -31,7 +31,7 @@ public abstract class FriendWay : IDisposable
     /// "look" (getting ready), "meet" (looking for the friend's PC), "open" (the way is open), "on" (ScreenPlay: the friend sees the screen; RoomPlay: start
     /// the game), "game" (RoomPlay: both play), "end"
     public string Step => step;
-    /// why it ended: "" (it was closed here), "bye" (the friend left), "nopath", "quiet", "program"; RoomPlay also "version", "game", "far", "update", "weak", "home" (they are not in one home), "bios" (no system file both have, or none)
+    /// why it ended: "" (it was closed here), "bye" (the friend left), "nopath", "quiet", "program", "silent" (the host never answered); RoomPlay also "version", "game", "far", "update", "weak", "home" (they are not in one home), "bios" (no system file both have, or none)
     public string Why { get; private set; } = "";
     public event Action? Changed;
     /// one of several is out (their username, why), the others go on
@@ -107,7 +107,13 @@ public abstract class FriendWay : IDisposable
     protected void Tell(string w, bool again = false) { for (int n = again ? 3 : 1; n > 0; n--) foreach (var m in In) m.Way.Tell(w); }
 
     // ---------------- finding each other
-    void Send(Mate m) { var j = new JsonObject { ["key"] = m.Way.PublicKey, ["at"] = new JsonArray(m.Way.Addresses.Take(10).Select(a => (JsonNode?)a).ToArray()) }; About(j); j["here"] = Here; _ = Post(m.Who.Name, m.Who.Id, j.ToJsonString()); }
+    void Send(Mate m) { var j = new JsonObject { ["key"] = m.Way.PublicKey, ["at"] = new JsonArray(m.Way.Addresses.Take(10).Select(a => (JsonNode?)a).ToArray()) }; About(j); j["here"] = Here; if (host) _ = Post(m.Who.Name, m.Who.Id, j.ToJsonString()); else _ = Reach(m, j.ToJsonString()); }
+    /// the friend's side: the host's program was closed after the invite went out (an invite lives on for 5 minutes): nobody is waiting there, so it ends now. (One that is on and never answers: LibraryScreen.ScreenTick)
+    async Task Reach(Mate m, string body)
+    {
+        for (int n = 0; n < 3; n++) { if (over || m.Out || m.Met || await Post(m.Who.Name, m.Who.Id, body)) return; await Task.Delay(2500); }
+        Ui_(() => { if (!over && !m.Met) Gone(m, "silent"); });
+    }
     void No(Mate m, string why) { var j = new JsonObject { ["no"] = why }; About(j); _ = Post(m.Who.Name, m.Who.Id, j.ToJsonString()); }
     /// what the other side sent through the friends service: the friend first, then the host answers
     public void Heard(string id, string body)
@@ -177,7 +183,7 @@ public abstract class FriendWay : IDisposable
     {
         int bad = 0; void Ok(string w, bool ok, string more = "") { Console.WriteLine((ok ? "OK    " : "BAD   ") + w + (more != "" ? "  " + more : "")); if (!ok) bad++; }
         var todo = new System.Collections.Concurrent.BlockingCollection<Action>(); OnUi = a => todo.Add(a); TestWay? host = null; var fr = new Dictionary<string, TestWay>();
-        Post = (name, id, body) => { todo.Add(() => { if (name == "host") { if (body == "bye") host!.Finish(id, "bye"); else host!.Heard(id, body); } else if (fr.TryGetValue(id, out var f)) { if (body == "bye") f.Finish(id, "bye"); else f.Heard(id, body); } }); return Task.FromResult(true); };
+        Post = (name, id, body) => { if (name == "nobody") return Task.FromResult(false); todo.Add(() => { if (name == "host") { if (body == "bye") host!.Finish(id, "bye"); else host!.Heard(id, body); } else if (fr.TryGetValue(id, out var f)) { if (body == "bye") f.Finish(id, "bye"); else f.Heard(id, body); } }); return Task.FromResult(true); };
         bool Until(Func<bool> done, double s = 12) { var sw = System.Diagnostics.Stopwatch.StartNew(); while (!done() && sw.Elapsed.TotalSeconds < s) if (todo.TryTake(out var a, 20)) a(); return done(); }
         void Clean() { host?.Dispose(); foreach (var f in fr.Values) f.Dispose(); Until(() => false, 0.4); fr.Clear(); }
         TestWay Friend(string id, int here = 1, string kind = "a") { var f = fr[id] = new TestWay(false) { Kind = kind, Here = here }; f.Add(new(id, "host")); host!.Add(new(id, "name " + id)); return f; }
@@ -195,6 +201,8 @@ public abstract class FriendWay : IDisposable
         Host(alone: false); host!.Hold = true; Friend("1"); Friend("2"); host.Hold = false; Until(() => host.Go && fr.Values.All(f => f.Go)); fr["1"].Dispose(); Ok("one leaves a game that needs all: over for all", Until(() => host.Step == "end" && fr["2"].Step == "end")); Clean();
 
         Host(); host!.Hold = true; Friend("1"); Friend("2", kind: "b"); Ok("another game at one: out, and told", Until(() => left.Count == 1 && fr["2"].Step == "end") && fr["2"].Why == "game" && host.Step != "end", string.Join(", ", left)); host.Hold = false; Ok("the other one plays", Until(() => host.Go && fr["1"].Go) && fr["1"].Count == 2); Clean();
+
+        var lone = fr["9"] = new TestWay(false) { Kind = "a" }; lone.Add(new("9", "nobody")); Ok("the host's program is closed: over, not waiting for ever", Until(() => lone.Step == "end", 15) && lone.Why == "silent"); Clean();
 
         Host(); host!.Hold = true; Friend("1"); Until(() => host.StepOf("1") == "open"); host.StartNow(); Ok("started without waiting", Until(() => host.Go && fr["1"].Go, 4)); Clean();
 

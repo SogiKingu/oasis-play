@@ -153,7 +153,7 @@ public static class NewConsoles
         t = Set(t, "sys.files", "hdd_path", Str(disk));
         t = Set(t, "display.quality", "surface_scale", res switch { "high" => "4", "desktop" => "3", _ => "2" });
         t = Set(t, "display.window", "fullscreen_on_startup", "true"); t = Set(t, "display.ui", "show_menubar", "false"); t = Set(t, "display.ui", "show_notifications", "false");
-        for (int i = 0; i < 4; i++) t = Set(t, "input.bindings", $"port{i + 1}", Str(i < guids.Count ? guids[i] : ""));   // (each player's controller in their port; the rest by itself)
+        for (int i = 0; i < 4; i++) t = Set(t, "input.bindings", $"port{i + 1}", Str(i < guids.Count ? guids[i] : i == 0 ? "keyboard" : ""));   // (each player's controller in their port; nobody has one: the keyboard, else no key would do anything)
         File.WriteAllText(cfg, t, Utf);
         r.Args.AddRange(XboxArgs(rom));
     }
