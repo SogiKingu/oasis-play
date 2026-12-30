@@ -80,7 +80,7 @@ public class SteamHelp : Window
         sv = new ScrollViewer { Content = col, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         var ok = Dlg.Pill(Tr("فهمت", "Got it"), "", Dlg.Acc, Ui.B("#1B1208"), Close);
         if ((ok.Child is Panel okP && okP.Children.FirstOrDefault() is StackPanel s1 ? s1 : ok.Child as StackPanel) is { } okRow && Prompts.Get("cross") is { } aPic)   // (the button that does it, on the pill: ✕ / A, as in the n4 picture)
-            okRow.Children.Insert(0, new Image { Source = Ds.Tint(aPic, Color.Parse("#1B1208")) ?? aPic, Width = Ds.KeyCapInline, Height = Ds.KeyCapInline, VerticalAlignment = VerticalAlignment.Center });
+            okRow.Children.Insert(0, new Image { Source = Ds.Tint(aPic, Skin.Parse("#1B1208")) ?? aPic, Width = Ds.KeyCapInline, Height = Ds.KeyCapInline, VerticalAlignment = VerticalAlignment.Center });
         var strip = new DockPanel { Margin = new Thickness(40, 16) };
         var tm2 = new TextBlock { Text = Tr("Steam وصوره علامة تجارية لشركة Valve.", "Steam and its screens are trademarks of Valve."), FontSize = 13, Foreground = Dlg.Text2, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(ok, Dock.Right); strip.Children.Add(ok); strip.Children.Add(tm2);

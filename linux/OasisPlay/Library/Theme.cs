@@ -77,7 +77,7 @@ public sealed class Theme
         var asm = Assembly.GetExecutingAssembly();
         foreach (var r in asm.GetManifestResourceNames().Where(n => n.StartsWith("themes/")).OrderBy(n => n == $"themes/{Default}.json" ? 0 : 1).ThenBy(n => n, StringComparer.Ordinal))
             try { using var s = asm.GetManifestResourceStream(r)!; l.Add(Parse(new StreamReader(s).ReadToEnd(), "")); } catch (Exception e) { Ui.Log($"theme {r}: {e.Message}"); }
-        foreach (var f in Folders())
+        foreach (var f in Skin.On ? Folders().Take(1) : Folders())   // (a theme picked in Settings goes before a folder of the player's own)
         {
             if (!Directory.Exists(f)) continue;
             foreach (var d in Directory.GetDirectories(f).OrderBy(x => x, StringComparer.Ordinal))
@@ -94,7 +94,9 @@ public sealed class Theme
     {
         var all = All();
         if (id == null && DayLook()) id = Default + "-light";   // (no theme picked: Desert in the look chosen in the setup, dark or light)
-        return all.FirstOrDefault(t => t.Id == id) ?? all.FirstOrDefault(t => t.Id == Default) ?? all[0];
+        var th = all.FirstOrDefault(t => t.Id == id) ?? all.FirstOrDefault(t => t.Id == Default) ?? all[0];
+        if (Skin.On) th.GamesBackground = th.SystemsBackground = Skin.PictureFile(th.Id.EndsWith("-light")); if (Skin.On) th.RamadanBackground = null;   // (Ramadan too: the picked picture stays; the theme picked in Settings > Look: Skin.cs)
+        return th;
     }
     /// the light look was picked in the setup (setup-look.txt "day": %LOCALAPPDATA%\EmuLauncher on Windows, ~/.config/oasis-play on Linux)
     public static bool DayLook()
@@ -102,7 +104,7 @@ public sealed class Theme
         try { return File.ReadAllText(LookFile).Trim() == "day"; } catch { return false; }
     }
     /// where the look is kept (Settings in the games window writes it here too)
-    public static string LookFile => OperatingSystem.IsWindows() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher", "setup-look.txt") : Ui.LookFile;
+    public static string LookFile => Ui.LookFile;
 
     static double Lum(Color c)
     {
@@ -130,7 +132,7 @@ public sealed class Theme
         t.Author = S(j["author"]) ?? "";
         if (j["colors"] is JsonObject c)
         {
-            Color C(string k, Color def) { var s = S(c[k]); return s != null && Color.TryParse(s, out var col) ? col : def; }
+            Color C(string k, Color def) { var s = S(c[k]); return s != null && Skin.TryParse(s, out var col, t.Id.EndsWith("-light")) ? col : def; }
             t.Background = C("background", t.Background); t.HelpBar = C("helpBar", t.HelpBar); t.Text = C("text", t.Text); t.Text2 = C("text2", t.Text2);
             t.ListText = C("listText", t.ListText); t.Selected = C("selected", t.Selected); t.Panel = C("panel", t.Panel); t.Label = C("label", t.Label); t.Line = C("line", t.Line);
             t.SelectedText = C("selectedText", t.SelectedText);

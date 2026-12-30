@@ -49,7 +49,7 @@ public sealed class FilePick : Border
         return p;
     }
     static async Task<IStorageFolder?> At(Window w, string? start) { try { return start != null && Directory.Exists(start) ? await w.StorageProvider.TryGetFolderFromPathAsync(start) : null; } catch { return null; } }
-    public static string Downloads => Known("Downloads"); public static string Documents => Known("Documents");
+    public static string Downloads => Known("Downloads"); public static string Documents => Known("Documents"); public static string Pictures => Known("Pictures");
     static string Known(string n)
     {
         if (OperatingSystem.IsWindows())
@@ -105,7 +105,7 @@ public sealed class FilePick : Border
     List<Line> lines = new(); string? at; int sel, top; bool reading; int turn; string? cameFrom;
     static string? last;   // (the folder something was taken from: opened there the next time)
 
-    IBrush P(string dark, string light) => new SolidColorBrush(Color.Parse(day ? light : dark));
+    IBrush P(string dark, string light) => new SolidColorBrush(Skin.Parse(day ? light : dark));
     IBrush Ink => P("#F4F1EA", "#211C14"); IBrush Ink2 => P("#A7ABB5", "#6B6353");
     static HorizontalAlignment Start => HorizontalAlignment.Left;   // (the card runs as its language does)
     static string Ltr(string s) => "\u200E" + s + "\u200E";

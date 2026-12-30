@@ -194,7 +194,6 @@ public sealed class StartCard : Control
     /// a click on the card while it only says what is being done (a game held for the start's jobs: the click lets it go, as ○)
     public Action? Clicked;
     string text = "";
-    Bitmap? brand; string? brandOf;
     readonly Stopwatch clock = Stopwatch.StartNew();
     Bitmap? snap;
     // the question
@@ -234,8 +233,8 @@ public sealed class StartCard : Control
     {
         double W = Bounds.Width, H = Bounds.Height, U = Ds.Unit(W, H);   // (the one unit of every screen: Design.cs)
         if (U <= 0) return;   // (not laid out yet, or hidden: drawn with no size its texts had a size of 0, which throws)
-        Color bg = Light ? Color.Parse("#F4F1EC") : Color.Parse("#111318"), tx = Light ? Color.Parse("#1B1A18") : Color.Parse("#F4F1EC"),
-              tx2 = Light ? Color.Parse("#6B655C") : Color.Parse("#B9B2A8"), acc = Light ? Color.Parse("#D2711A") : Color.Parse("#FFB062"),
+        Color bg = Light ? Skin.Parse("#F4F1EC") : Skin.Parse("#111318"), tx = Light ? Skin.Parse("#1B1A18") : Skin.Parse("#F4F1EC"),
+              tx2 = Light ? Skin.Parse("#6B655C") : Skin.Parse("#B9B2A8"), acc = Light ? Skin.Parse("#D2711A") : Skin.Parse("#FFB062"),
               warn = Light ? Color.Parse("#B4471B") : Color.Parse("#FF8A65"), teal = Light ? Color.Parse("#11998A") : Color.Parse("#2CC4B3");
         if (snap != null) using (dc.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality })) dc.DrawImage(snap, new Rect(0, 0, snap.PixelSize.Width, snap.PixelSize.Height), new Rect(0, 0, W, H));
         dc.DrawRectangle(new SolidColorBrush(bg, snap != null ? 0.35 : 0.92), null, new Rect(0, 0, W, H));
@@ -244,8 +243,7 @@ public sealed class StartCard : Control
         double bw = ask ? 720 : 600, bh = ask ? 300 + Math.Min(qNotes.Count, 4) * 34 + (qNotes.Count > 0 ? 50 : 0) + qBtns.Length * 96 + (qNote != null ? 60 : 0) : 340;
         var box = new Rect(W / 2 - bw / 2 * U, H / 2 - bh / 2 * U, bw * U, bh * U);
         dc.DrawRectangle(new SolidColorBrush(bg, 0.9), Ds.Pen(new SolidColorBrush(tx, 0.10), Math.Max(1, U)), box, Ds.RBox * U, Ds.RBox * U);
-        var bf = Light ? "brand-day" : "brand-night";
-        if (brandOf != bf) { brandOf = bf; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{bf}.webp"))); } catch { brand = null; } }
+        var brand = Skin.Brand(Light);
         var ic = new Rect(W / 2 - 48 * U, box.Y + 40 * U, 96 * U, 96 * U);
         if (brand != null) using (dc.PushClip(new RoundedRect(ic, 22 * U))) dc.DrawImage(brand, new Rect(brand.Size), ic);
         double inner = box.Width - 80 * U, x0 = box.X + 40 * U;

@@ -161,12 +161,15 @@ if ($Yes) {   # (tests: no window)
 
 # ---------- the window (the redesign's n4 picture, as Linux Setup/Uninstall.cs: the icon and the title, the two ways as cards, what else goes in a box, the pills in a strip)
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
-function B($h) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$h")) }
+function B($h) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$(Tone $h)")) }
 # Settings' look (day / night, the setup's look file), else night
 $day = $false; try { $day = ([IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt'))).Trim() -eq 'day' } catch {}
+# the theme picked in Settings (linux/OasisPlay/Skin.cs): the desert's colours written here, as they are in it; no file: the desert
+$toneMap = @{}; try { foreach ($tl in [IO.File]::ReadAllLines((Join-Path $env:LOCALAPPDATA 'EmuLauncher\theme-map.txt'))) { $tk, $tv = $tl -split '=', 2; $toneMap[$tk] = $tv } } catch {}
+function Tone($hex) { $k = $(if ($day) { 'd:' } else { 'n:' }) + $hex.Substring($hex.Length - 6); if ($toneMap[$k]) { $hex.Substring(0, $hex.Length - 6) + $toneMap[$k] } else { $hex } }
 function P($night, $light) { if ($day) { B $light } else { B $night } }
 $cText = P 'F4F1EC' '1A1D25'; $cText2 = P 'B9B2A8' '565C6A'; $cAcc = P 'FFB062' 'D2711A'; $cOnBg = P '24FFB062' '1AD2711A'; $cLine = P '1FFFFFFF' '1A000000'; $cBox = P '0AFFFFFF' '08000000'
-$cGrad = New-Object Windows.Media.LinearGradientBrush; $cGrad.StartPoint = '0,0'; $cGrad.EndPoint = '1,1'; [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#FFC27A')), 0)); [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#F08A3E')), 1))   # (the main buttons: the sand gradient, as every screen)
+$cGrad = New-Object Windows.Media.LinearGradientBrush; $cGrad.StartPoint = '0,0'; $cGrad.EndPoint = '1,1'; [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Tone '#FFC27A'))), 0)); [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Tone '#F08A3E'))), 1))   # (the main buttons: the sand gradient, as every screen)
 $cRed = P 'E5534B' 'D23F37'; $cWarn = P 'F2B35B' 'B8650F'; $cTeal = P '5FE0D2' '11998A'; $none = [Windows.Media.Brushes]::Transparent
 # medium leaning small (0.78 of the drawn sizes, 0.8 for the pickers), but not on a handheld's own screen, 26 cm wide or less (the menu's SmallScreen): there as drawn
 if ($null -eq $script:uiK) { $script:uiK = $(if ($env:OASIS_FAKE_SMALL -eq '1' -or $(try { $ms = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction Stop | Where-Object { $_.Active }); $ms.Count -and -not @($ms | Where-Object { $_.MaxHorizontalImageSize -eq 0 -or $_.MaxHorizontalImageSize -gt 26 }).Count } catch { $false })) { 1 } else { 0.78 }) }

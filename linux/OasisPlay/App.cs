@@ -189,7 +189,7 @@ public static class Ui
         public override bool TryGetGlyphTypeface(string familyName, FontStyle style, FontWeight weight, FontStretch stretch, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IGlyphTypeface? glyphTypeface)
             => base.TryGetGlyphTypeface(familyName, style, weight > FontWeight.Medium ? FontWeight.Medium : weight, stretch, out glyphTypeface);
     }
-    public static IBrush B(string hex) => new SolidColorBrush(Color.Parse(C(hex)));
+    public static IBrush B(string hex) => new SolidColorBrush(Skin.Parse(C(hex)));
     // ---------------- the setup's day look (the first install only: Settings stay night): the desert in the sun, sand and warm colours
     // in place of the night's navy and teal. Every colour of the night look has its day one here, so the pages need no change.
     public static bool Day;
@@ -221,7 +221,7 @@ public static class Ui
     /// day or night for the setup: --look day|night (the ☀/🌙 switch opens the window again with it), else the last choice
     /// (~/.config/oasis-play/setup-look.txt; Windows: %LOCALAPPDATA%\EmuLauncher\setup-look.txt, the one Install.ps1 and make-shortcuts.ps1 read),
     /// else the desktop's own light or dark mode
-    public static string LookFile => OperatingSystem.IsWindows() ? Path.Combine(Paths.UserState, "setup-look.txt") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "oasis-play", "setup-look.txt");
+    public static string LookFile => GameSetting.TestStore is { } ts ? Path.Combine(ts, "setup-look.txt") : OperatingSystem.IsWindows() ? Path.Combine(Paths.UserState, "setup-look.txt") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "oasis-play", "setup-look.txt");
     public static void PickLook(string[] args, bool fileOnly = false)
     {
         var look = args.SkipWhile(a => a != "--look").Skip(1).FirstOrDefault();
@@ -457,6 +457,7 @@ public static class Program
         if (args.FirstOrDefault() == "uninstall" && args.Contains("--yes")) return Setup.Uninstall.Cli(args);   // oasis-play uninstall --choice keep|all --yes [--log <file>]: no window (tests)
         if (args.FirstOrDefault() == "n64-test") return N64Save.Test();   // test: a Nintendo 64 save there and back, and the meeting point
         if (args.FirstOrDefault() == "shrink") return Setup.Shrink.Cli(args);   // oasis-play shrink --root <folder> list|get|go [name]: "Make games smaller" without its page (tests)
+        if (args.FirstOrDefault() == "skin-check") return Skin.Check(args);   // test: the words read in every theme and colour
         if (args.FirstOrDefault() == "psx-test") return PsxTest.Run(args);   // test: a PlayStation memory card there and back, a disc's number, and the two sides over a real tunnel
         if (args.FirstOrDefault() == "dreamcast-test") return DreamcastTest.Run(args);   // test: the memory cards there and back, and one side of a real game over a real tunnel
         if (args.FirstOrDefault() == "psx-speed-run" && args.Length > 2) return PsxSpeed.Child(args);   // (PsxPlay.cs: can this PC play it in step)

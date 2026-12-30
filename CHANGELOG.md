@@ -9,6 +9,7 @@
 لـ**ويندوز** و**لينكس**.
 
 **✨ الجديد**
+- ثيمات للبرنامج كله، حتى القائمة اللي تفتحها وأنت تلعب: الصحراء والبحر والغابة والغروب والشفق والمجرّة وريترو والأسود، وكل واحد داكن وفاتح. وتقدر تغيّر اللون لحاله، وتحط صورة من جهازك خلفية. والشعار ياخذ ألوان الثيم. من الإعدادات، صفحة «الشكل والواجهة»
 - أربعة أجهزة جديدة: Xbox و Xbox 360 و PS Vita و TurboGrafx-CD، واسمه في اليابان PC Engine CD. اخترها من الإعدادات، والمحاكيات تنزل لحالها. Xbox و PS Vita و TurboGrafx-CD يحتاجون ملفات النظام من جهازك، والبرنامج يقول لك وش الملف ووين تحطه
 - كل لاعب له حفظه في الأجهزة الجديدة
 - «العب مع صاحبك» وكل واحد من جهازه صار يشتغل مع الأركيد و Atari 2600 و TurboGrafx-CD، بدعوة أو برمز. ولو اللعبة ما تثبت على الجهازين، البرنامج ينبهكم وتلعبونها على شاشة واحد منكم
@@ -52,6 +53,7 @@
 For **Windows** and **Linux**.
 
 **✨ New**
+- Themes for the whole program, the menu you open while playing included: Desert, Sea, Forest, Sunset, Aurora, Galaxy, Retro and Black, each dark and light. The colour can be changed on its own, and a picture from your device can be the background. The logo takes the theme's colours. In Settings, "Look and layout"
 - Four new systems: Xbox, Xbox 360, PS Vita and TurboGrafx-CD, called PC Engine CD in Japan. Pick them in Settings and their emulators download by themselves. Xbox, PS Vita and TurboGrafx-CD need the system files from your own console, and the program says which file and where it goes
 - Every player has their own saves on the new systems
 - "Play with a friend", each on their own PC, now works with Arcade, Atari 2600 and TurboGrafx-CD, by an invite or a code. If a game does not stay the same on both PCs, the program tells you, and you play it on one player's screen

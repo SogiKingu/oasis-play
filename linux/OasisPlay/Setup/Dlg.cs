@@ -13,7 +13,7 @@ namespace OasisPlay.Setup;
 
 public static class Dlg
 {
-    static IBrush P(string night, string day) => new SolidColorBrush(Color.Parse(Ui.Day ? day : night));
+    static IBrush P(string night, string day) => new SolidColorBrush(Skin.Parse(Ui.Day ? day : night));
     // (the games' own colours, as Settings: warm text, the same sand)
     public static IBrush Text => P("#F4F1EC", "#1A1D25");
     public static IBrush Text2 => P("#B9B2A8", "#4A443D");
@@ -56,13 +56,7 @@ public static class Dlg
         return new Viewbox { Width = size, Height = size, Child = new Canvas { Width = 24, Height = 24, Children = { p } } };
     }
 
-    static Bitmap? art; static bool artTried;
-    static Bitmap? Art()
-    {
-        if (artTried) return art; artTried = true;
-        try { art = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri("avares://oasis-play/Setup/pics/background-desert.jpg"))); } catch { art = null; }
-        return art;
-    }
+    static Bitmap? Art() => Skin.Art(false);
 
     /// the card: the icon tile, the title, the line under it; body: where the rest goes. width: the card's (the stage is 1920 x 1080)
     public static Border Card(string icon, string title, string sub, out StackPanel body, double width = 820)
@@ -159,7 +153,7 @@ public static class Dlg
         var root = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), ClipToBounds = true, Background = P("#0D0F13", "#F4F1EC") };
         if (!Ui.Day && Art() is { } a) { var pic = new Border { Margin = new Thickness(-30), Background = new ImageBrush(a) { Stretch = Stretch.UniformToFill }, Effect = new BlurEffect { Radius = 7 } }; Grid.SetRowSpan(pic, 2); root.Children.Add(pic); }
         var shade = new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops = { new GradientStop(Color.Parse(Ui.Day ? "#00F4F1EC" : "#8C0D0F13"), 0), new GradientStop(Color.Parse(Ui.Day ? "#00F4F1EC" : "#B80D0F13"), 1) } } };
+            GradientStops = { new GradientStop(Skin.Parse(Ui.Day ? "#00F4F1EC" : "#8C0D0F13"), 0), new GradientStop(Skin.Parse(Ui.Day ? "#00F4F1EC" : "#B80D0F13"), 1) } } };
         Grid.SetRowSpan(shade, 2); root.Children.Add(shade);
         // the one size rule (Design.cs): on a PC's desktop the card and the bar at the desktop's fixed sizes (a bigger screen shows more
         // room around them, never bigger words); on a TV, Steam's Big Picture or a handheld the 1920 x 1080 stage scaled to the screen

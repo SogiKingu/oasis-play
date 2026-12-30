@@ -59,7 +59,7 @@ public static class OnlinePage
         var top = SettingsView.KBox(p); var hd = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") }; top.Children.Add(hd);
         var ht = new TextBlock { FontSize = Ds.BoxTitle, FontWeight = Ds.Strong, Foreground = SettingsView.ShText, TextWrapping = TextWrapping.Wrap }; var hs = SettingsView.KSmall(""); hd.Children.Add(new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { ht, hs } });
         Action todo = () => { }; var main = SettingsView.KChip(0xf00c, "", () => todo(), true); main.Margin = new Thickness(20, 0, 0, 0); Grid.SetColumn(main, 1); hd.Children.Add(main);
-        if (top.Parent is Border tb) tb.Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse(Ui.Day ? "#40FFB062" : "#33FFB062"), 0), new GradientStop(Color.Parse(Ui.Day ? "#B3FFFFFF" : "#0DFFFFFF"), 0.75) } };
+        if (top.Parent is Border tb) tb.Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Skin.Parse(Ui.Day ? "#40FFB062" : "#33FFB062"), 0), new GradientStop(Skin.Parse(Ui.Day ? "#B3FFFFFF" : "#0DFFFFFF"), 0.75) } };
         var tiles = new Grid { ColumnDefinitions = new ColumnDefinitions("*,14,*,14,*"), Margin = new Thickness(0, 18, 0, 0) }; top.Children.Add(tiles);
         me = new Tile(0xf007, Tr("حسابك", "Your account"), 0xf0c0, () => SettingsView.OpenFriends?.Invoke());
         pc = new Tile(0xf108, Tr("جهازك", "This PC"), 0xf019, () => Get());

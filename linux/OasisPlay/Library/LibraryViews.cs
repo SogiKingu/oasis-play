@@ -351,7 +351,7 @@ public sealed partial class LibraryView
                 if (l.Count == 2) x = box.Center.X + (i == 0 ? -1 : 1) * w * 0.36;
                 var b = new Rect(x - w / 2, box.Bottom + bigH * 0.06 - h, w, h);
                 dc.DrawRectangle(Br(Color.FromArgb(100, 0, 0, 0)), null, b.Inflate(3 * U), r + 2 * U, r + 2 * U);
-                Picture(dc, l[i].Cover, b, fill: true, corner: r, at: 190 * U, placeholder: Color.Parse(Day ? "#D9D2C6" : "#232833"));
+                Picture(dc, l[i].Cover, b, fill: true, corner: r, at: 190 * U, placeholder: Skin.Parse(Day ? "#D9D2C6" : "#232833"));
                 if (i > 0) dc.DrawRectangle(Br(Color.FromArgb((byte)(sel ? 40 : 70), 0, 0, 0)), null, b, r, r);
             }
         }

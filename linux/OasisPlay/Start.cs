@@ -210,19 +210,19 @@ public class StartWindow : Window
         if (App.FromSteam) { WindowState = WindowState.FullScreen; Topmost = true; }   // from Steam: the whole screen; from the desktop: a window in the middle
         else { Width = 1100; Height = 720; WindowStartupLocation = WindowStartupLocation.CenterScreen; }
         if (App.FromSteam) Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.None);   // (no mouse pointer on the TV; on the desktop it stays)
-        Background = new SolidColorBrush(Color.Parse("#0D0F13"));
+        Background = new SolidColorBrush(Skin.Parse("#0D0F13"));
         static Bitmap? Pic(string n) { try { return new Bitmap(AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{n}"))); } catch { return null; } }
         var grid = new Grid();
-        if (Pic(Ui.Day ? "pics/background-day.jpg" : "pics/background-desert.jpg") is { } bg) grid.Children.Add(new Image { Source = bg, Stretch = Stretch.UniformToFill });
+        if (Skin.Art(Ui.Day) is { } bg) grid.Children.Add(new Image { Source = bg, Stretch = Stretch.UniformToFill });
         grid.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(150, 13, 15, 19)) });
         var sp = new StackPanel { Width = 900, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         // the redesign's n4 picture: the icon, the name as drawn (brand-night.webp), the Arabic name in teal, a bar that runs and the step under it
-        if (Pic("brand-night.webp") is { } logo) sp.Children.Add(new Border { Width = 220, Height = 220, CornerRadius = new CornerRadius(48), ClipToBounds = true, Margin = new Thickness(0, 0, 0, 34), HorizontalAlignment = HorizontalAlignment.Center, Child = new Image { Source = logo, Stretch = Stretch.UniformToFill } });
-        if (Pic("pics/wordmark-en.webp") is { } brand) sp.Children.Add(new Image { Source = brand, Height = 88, HorizontalAlignment = HorizontalAlignment.Center });
+        if (Skin.Brand(false) is { } logo) sp.Children.Add(new Border { Width = 220, Height = 220, CornerRadius = new CornerRadius(48), ClipToBounds = true, Margin = new Thickness(0, 0, 0, 34), HorizontalAlignment = HorizontalAlignment.Center, Child = new Image { Source = logo, Stretch = Stretch.UniformToFill } });
+        if (Skin.Wordmark(false) is { } brand) sp.Children.Add(new Image { Source = brand, Height = 88, HorizontalAlignment = HorizontalAlignment.Center });
         else sp.Children.Add(new TextBlock { Text = "Oasis Play", FontSize = 76, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center });
-        sp.Children.Add(new TextBlock { Text = "واحة الألعاب", FontSize = 40, FontWeight = FontWeight.Medium, Foreground = new SolidColorBrush(Color.Parse(Ui.Day ? "#B85A0C" : "#FFB062")), HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.RightToLeft, Margin = new Thickness(0, 14, 0, 0) });
+        sp.Children.Add(new TextBlock { Text = "واحة الألعاب", FontSize = 40, FontWeight = FontWeight.Medium, Foreground = new SolidColorBrush(Skin.Parse(Ui.Day ? "#B85A0C" : "#FFB062")), HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.RightToLeft, Margin = new Thickness(0, 14, 0, 0) });
         run = new Border { Width = 260, Height = 10, CornerRadius = new CornerRadius(5), HorizontalAlignment = HorizontalAlignment.Left,
-            Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse("#FFC98C"), 0), new GradientStop(Color.Parse("#F09A4A"), 1) } } };
+            Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative), GradientStops = { new GradientStop(Skin.Parse("#FFC98C"), 0), new GradientStop(Skin.Parse("#F09A4A"), 1) } } };
         sp.Children.Add(new Border { Width = 420, Height = 10, CornerRadius = new CornerRadius(5), ClipToBounds = true, Background = new SolidColorBrush(Color.Parse("#26FFFFFF")), Margin = new Thickness(0, 64, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, Child = run });
         status = new TextBlock { FontSize = 24, Foreground = new SolidColorBrush(Color.Parse("#A3ACC0")), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 22, 0, 0), FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft };
         sp.Children.Add(status);

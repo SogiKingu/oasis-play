@@ -425,7 +425,7 @@ namespace GameLauncher
         static void Bar(Graphics g, string keysAr, string keysEn, string hint, Color hintC)
         {
             float y = Foot, xe = BW - 56;
-            using (var b = new SolidBrush(Color.FromArgb(0xE6, 13, 15, 19))) g.FillRectangle(b, 0, y, BW, 76);
+            using (var b = new SolidBrush(Tone.C(0xE6, 13, 15, 19))) g.FillRectangle(b, 0, y, BW, 76);
             var p = (hint ?? "").Split('|'); string hEn = p[0], hAr = p.Length > 1 ? p[1] : "";
             if (!Both)   // the screen's own language
             {
@@ -487,9 +487,9 @@ namespace GameLauncher
         List<int> IdList(params string[] ids) { return ids.Select(Idx).Where(i => i >= 0).ToList(); }
 
         // ---------------- drawing on the board (1920 x 1080; x from the start side: Arabic from the right) ----------------
-        static readonly Color White = Color.FromArgb(244, 241, 236), Ink = Color.FromArgb(27, 18, 8), Dim = Color.FromArgb(185, 178, 168), Sand = Color.FromArgb(255, 176, 98),
-            Red = Color.FromArgb(255, 138, 92), Glass = Color.FromArgb(0x17, 255, 255, 255), Glass2 = Color.FromArgb(0x0D, 255, 255, 255), SubOn = Color.FromArgb(255, 201, 140),
-            SandFill = Color.FromArgb(0x2A, 255, 176, 98), Panel = Color.FromArgb(0xF4, 22, 24, 30), Line = Color.FromArgb(0x1F, 255, 255, 255);
+        static readonly Color White = Tone.C(244, 241, 236), Ink = Tone.C(27, 18, 8), Dim = Tone.C(185, 178, 168), Sand = Tone.C(255, 176, 98),
+            Red = Color.FromArgb(255, 138, 92), Glass = Color.FromArgb(0x17, 255, 255, 255), Glass2 = Color.FromArgb(0x0D, 255, 255, 255), SubOn = Tone.C(255, 201, 140),
+            SandFill = Tone.C(0x2A, 255, 176, 98), Panel = Tone.C(0xF4, 22, 24, 30), Line = Color.FromArgb(0x1F, 255, 255, 255);
         static void Stroke(Graphics g, RectangleF r, float radius, Color c, float w = 1.5f) { using (var pen = new Pen(c, w)) using (var p = RoundF(r, radius * 2)) g.DrawPath(pen, p); }
         /// the board everything is drawn on: 1920 x 1080; on a small screen 1480 x 832.5 for the card, the pages and the questions
         static float BW = 1920, BH = 1080; static float Foot { get { return BH - 76; } }
@@ -768,7 +768,7 @@ namespace GameLauncher
         }
         void Shade(Graphics g, int a, int z)
         {
-            using (var b = new LinearGradientBrush(new RectangleF(0, -1, BW, BH + 2), Color.FromArgb(a, 13, 15, 19), Color.FromArgb(z, 13, 15, 19), 90f)) g.FillRectangle(b, 0, 0, BW, BH);
+            using (var b = new LinearGradientBrush(new RectangleF(0, -1, BW, BH + 2), Tone.C(a, 13, 15, 19), Tone.C(z, 13, 15, 19), 90f)) g.FillRectangle(b, 0, 0, BW, BH);
         }
 
         // ---------------- painting a look ----------------
@@ -776,7 +776,7 @@ namespace GameLauncher
         void PaintBackdrop(Graphics g)
         {
             ReadGame();
-            using (var b = new SolidBrush(Color.FromArgb(13, 15, 19))) g.FillRectangle(b, 0, 0, Width, Height);
+            using (var b = new SolidBrush(Tone.C(13, 15, 19))) g.FillRectangle(b, 0, 0, Width, Height);
             if (Backdrop == null) return;
             float k = Math.Max(Width / (float)Backdrop.Width, Height / (float)Backdrop.Height), w = Backdrop.Width * k, h = Backdrop.Height * k;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.Half;
@@ -844,7 +844,7 @@ namespace GameLauncher
                     var when = Spec != null ? SlotPics.When(Spec, n) : null; var pic = when != null && Spec != null ? SlotPics.Picture(Spec, n) : null;
                     if (pic != null) Pic(g, pic, r, 12, true);
                     else if (when != null && gShot != null)   // saved, no picture of its own (DuckStation, Dolphin): the game's screenshot, dimmed, the save mark on it
-                    { Pic(g, gShot, r, 12, true); Fill(g, r, 12, Color.FromArgb(120, 13, 15, 19)); Glyph(g, "save", new RectangleF(r.X + r.Width / 2 - 16, r.Y + r.Height / 2 - 16, 32, 32), on ? Sand : White); }
+                    { Pic(g, gShot, r, 12, true); Fill(g, r, 12, Tone.C(120, 13, 15, 19)); Glyph(g, "save", new RectangleF(r.X + r.Width / 2 - 16, r.Y + r.Height / 2 - 16, 32, 32), on ? Sand : White); }
                     else { Fill(g, r, 12, Glass2); Glyph(g, when != null ? "save" : "slot", new RectangleF(r.X + r.Width / 2 - 16, r.Y + r.Height / 2 - 16, 32, 32), Fade(on ? Sand : Dim, 150)); }
                     if (on) Stroke(g, new RectangleF(r.X - 3, r.Y - 3, r.Width + 6, r.Height + 6), 14, Sand, 3f); else Stroke(g, r, 12, Line);
                     Txt(g, (Rtl ? "خانة " : "Slot ") + n, 21, on, on ? White : Dim, new RectangleF(r.X, r.Bottom + 10, r.Width, 32), 1);
@@ -907,7 +907,7 @@ namespace GameLauncher
         /// the bottom: the buttons at the start side, the chosen row's hint (or what just happened) at the end side, over a soft dark fade
         void DesertBar(Graphics g)
         {
-            using (var b = new LinearGradientBrush(new RectangleF(0, Foot - 40, BW, 117), Color.FromArgb(0, 13, 15, 19), Color.FromArgb(0xE6, 13, 15, 19), 90f)) g.FillRectangle(b, 0, Foot - 39, BW, 115);
+            using (var b = new LinearGradientBrush(new RectangleF(0, Foot - 40, BW, 117), Tone.C(0, 13, 15, 19), Tone.C(0xE6, 13, 15, 19), 90f)) g.FillRectangle(b, 0, Foot - 39, BW, 115);
             string keys = Rtl ? "✕ اختر      ○ ارجع للعبة      Ⓡ Ⓛ الخانة" : "✕ Select      ○ Back to game      Ⓛ Ⓡ Slot";
             float kw = TextWr(g, keys, 23, false);
             Txt(g, keys, 23, false, White, R(96, Foot, kw + 10, 76), 0);
@@ -976,7 +976,7 @@ namespace GameLauncher
                 {
                     bool off = it.ValEn == "Off" || it.ValEn == "Default"; var vr = new RectangleF(Rtl ? r.X + 12 : r.Right - 12 - 318, r.Y + 8, 318, rowH - 16);
                     var vc = off ? Dim : Sand;
-                    Fill(g, vr, 14, on ? Color.FromArgb(0x16, 27, 18, 8) : off ? Color.FromArgb(0x10, 255, 255, 255) : Color.FromArgb(0x2E, 255, 176, 98));
+                    Fill(g, vr, 14, on ? Tone.C(0x16, 27, 18, 8) : off ? Color.FromArgb(0x10, 255, 255, 255) : Tone.C(0x2E, 255, 176, 98));
                     using (var pen = new Pen(on ? Sand : Fade(Dim, 120), 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                     {
                         float cy = vr.Y + vr.Height / 2;
@@ -1122,10 +1122,10 @@ namespace GameLauncher
             if (!softTried) { softTried = true; if (Behind != null) softBehind = MenuLook.Small(Behind); }
             var bg = (Image)softBehind ?? Behind;
             if (bg != null) using (var ia = new System.Drawing.Imaging.ImageAttributes()) { ia.SetWrapMode(WrapMode.TileFlipXY); g.DrawImage(bg, new Rectangle(0, 0, Wd, Ht), 0, 0, bg.Width, bg.Height, GraphicsUnit.Pixel, ia); }
-            else g.Clear(Color.FromArgb(13, 15, 19));
+            else g.Clear(Tone.C(13, 15, 19));
             Board(true); float k = Math.Min(Wd / BW, Ht / BH), ox = (Wd - BW * k) / 2, oy = (Ht - BH * k) / 2;
             var st = g.Save(); g.TranslateTransform(ox, oy); g.ScaleTransform(k, k);
-            using (var b = new SolidBrush(Color.FromArgb(13, 15, 19))) { if (ox > 0) { g.FillRectangle(b, -ox / k, 0, ox / k, BH); g.FillRectangle(b, BW, 0, ox / k, BH); } }
+            using (var b = new SolidBrush(Tone.C(13, 15, 19))) { if (ox > 0) { g.FillRectangle(b, -ox / k, 0, ox / k, BH); g.FillRectangle(b, BW, 0, ox / k, BH); } }
             Shade(g, 0xB3, 0xCC);
 
             Row info = Rows.Count > 0 && Rows[0].Header ? Rows[0] : null;
@@ -1185,10 +1185,10 @@ namespace GameLauncher
             if (!softTried) { softTried = true; if (Behind != null) softBehind = MenuLook.Small(Behind); }
             var bg = (Image)softBehind ?? Behind;
             if (bg != null) using (var ia = new System.Drawing.Imaging.ImageAttributes()) { ia.SetWrapMode(WrapMode.TileFlipXY); g.DrawImage(bg, new Rectangle(0, 0, Wd, Ht), 0, 0, bg.Width, bg.Height, GraphicsUnit.Pixel, ia); }
-            else g.Clear(Color.FromArgb(13, 15, 19));
+            else g.Clear(Tone.C(13, 15, 19));
             Board(true); float k = Math.Min(Wd / BW, Ht / BH), ox = (Wd - BW * k) / 2, oy = (Ht - BH * k) / 2;
             var st = g.Save(); g.TranslateTransform(ox, oy); g.ScaleTransform(k, k);
-            using (var b = new SolidBrush(Color.FromArgb(13, 15, 19))) { if (ox > 0) { g.FillRectangle(b, -ox / k, 0, ox / k, BH); g.FillRectangle(b, BW, 0, ox / k, BH); } }
+            using (var b = new SolidBrush(Tone.C(13, 15, 19))) { if (ox > 0) { g.FillRectangle(b, -ox / k, 0, ox / k, BH); g.FillRectangle(b, BW, 0, ox / k, BH); } }
             Shade(g, 0x9A, 0xC4);
             // (s: everything at 0.8 of its first size, medium leaning small as "Who's playing?" and the games screen; a handheld's own screen: as drawn)
             int n = Who.Count; float cy = BH * 0.46f, s = MenuLook.SmallScreen(this) ? 1f : 0.8f;
@@ -1207,7 +1207,7 @@ namespace GameLauncher
                 {
                     for (int gl = 5; gl >= 1; gl--) using (var gp = new Pen(Color.FromArgb(14 * (6 - gl), Sand), gl * 6)) g.DrawEllipse(gp, RectangleF.Inflate(c, 10, 10));
                     using (var ring = new Pen(Sand, 5)) g.DrawEllipse(ring, RectangleF.Inflate(c, 9, 9));
-                    using (var gap = new Pen(Color.FromArgb(20, 22, 28), 8)) g.DrawEllipse(gap, RectangleF.Inflate(c, 3, 3));
+                    using (var gap = new Pen(Tone.C(20, 22, 28), 8)) g.DrawEllipse(gap, RectangleF.Inflate(c, 3, 3));
                 }
                 using (var b = new SolidBrush(it.Faded ? Color.FromArgb(150, it.Color) : it.Color)) g.FillEllipse(b, c);
                 string first = it.Name.Trim().Length > 0 ? it.Name.Trim().Substring(0, 1) : "?";

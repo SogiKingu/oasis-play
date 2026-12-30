@@ -133,8 +133,8 @@ public static class Ds
     public const double RingGap = 5;
     /// the ring's colour: the sand on the dark look, a deeper sand on the light one (3:1 or more against the paper)
     /// the accent for words in the light look
-    public static readonly Color AccTextDay = Color.Parse("#8A4207");
-    public static Color RingColor(bool day) => day ? Color.Parse("#B85A0C") : Color.Parse("#FFB062");
+    public static Color AccTextDay => Skin.Parse("#8A4207");
+    public static Color RingColor(bool day) => day ? Skin.Parse("#B85A0C") : Skin.Parse("#FFB062");
     /// the mouse over it: this much of the ring
     public const double RingHover = 0.45;
     /// the ring for a control (PadNav's highlight and the keyboard's focus): a border just outside it, the glow as a shadow
@@ -165,29 +165,28 @@ public static class Ds
 
     // ---------------- the accent as the mockups draw a chosen thing (.acc, Play, a dialog's main button): sand, light to dark at 135
     // degrees, dark words on it. Every chosen tab, chip or pill and every main button of every screen uses these (dark and light looks)
-    public static readonly Color AccFrom = Color.Parse("#FFC27A"), AccTo = Color.Parse("#F08A3E"), AccInkColor = Color.Parse("#1B1208");
+    // (in the theme picked: Skin.cs)
+    public static Color AccFrom => Skin.Parse("#FFC27A"); public static Color AccTo => Skin.Parse("#F08A3E"); public static Color AccInkColor => Skin.Parse("#1B1208");
     /// a line for the drawn screens. Unchangeable, and its brush too: Avalonia (11.2) follows a changeable pen on the drawing's side and never lets
     /// go of it while its brush lives. Ours live as long as the window and the pens were made again on every frame: 14 million of them, 1.6 GB,
     /// after some hours on the screen (0.32.0)
     public static IPen Pen(IBrush b, double w, IDashStyle? dash = null, PenLineCap lineCap = PenLineCap.Flat, PenLineJoin lineJoin = PenLineJoin.Miter) =>
         new Avalonia.Media.Immutable.ImmutablePen(b.ToImmutable(), w, dash == null ? null : new Avalonia.Media.Immutable.ImmutableDashStyle(dash.Dashes, dash.Offset), lineCap, lineJoin);
 
-    public static readonly IBrush AccGrad = new LinearGradientBrush
+    // (kept until the theme or the look changes: the drawn screens ask for them on every frame)
+    static (int skin, bool day) accOf = (-1, false); static IBrush? accGrad, accInk;
+    static void AccReady() { if (accOf == (Skin.Version, Ui.Day)) return; accOf = (Skin.Version, Ui.Day); accInk = new SolidColorBrush(AccInkColor).ToImmutable(); accGrad = AccMade(); }
+    public static IBrush AccGrad { get { AccReady(); return accGrad!; } }
+    public static IBrush AccInk { get { AccReady(); return accInk!; } }
+    static IBrush AccMade() => new LinearGradientBrush
     {
         StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative), EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
         GradientStops = { new GradientStop(AccFrom, 0), new GradientStop(AccTo, 1) },
     }.ToImmutable();
-    public static readonly IBrush AccInk = new SolidColorBrush(AccInkColor).ToImmutable();
 
     // ---------------- Oasis Play's wordmark (the palm in the O): light letters on the dark look, ink on the light one; kept per look,
     // drawn from its own big bitmap scaled down with high quality (sharp on 4K)
-    static readonly Dictionary<bool, Bitmap?> marks = new();
-    public static Bitmap? Wordmark(bool day)
-    {
-        if (marks.TryGetValue(day, out var b)) return b;
-        try { b = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{(day ? "wordmark-en-ink.webp" : "pics/wordmark-en.webp")}"))); } catch (Exception e) { Ui.Log("wordmark: " + e.Message); b = null; }
-        return marks[day] = b;
-    }
+    public static Bitmap? Wordmark(bool day) => Skin.Wordmark(day);   // (in the theme's colours)
     /// the wordmark as a control this high (its own width), for the top bars made of controls (Settings' own window, the setup)
     public static Avalonia.Controls.Image? WordmarkImage(bool day, double h)
     {
@@ -203,7 +202,7 @@ public static class Ds
         var sp = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 12, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
         try
         {
-            var ic = new Avalonia.Controls.Image { Source = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri(day ? "avares://oasis-play/Setup/brand-day.webp" : "avares://oasis-play/Setup/brand-night.webp"))), Width = iconH, Height = iconH };
+            var ic = new Avalonia.Controls.Image { Source = Skin.Brand(day), Width = iconH, Height = iconH };
             RenderOptions.SetBitmapInterpolationMode(ic, BitmapInterpolationMode.HighQuality);
             sp.Children.Add(new Avalonia.Controls.Border { CornerRadius = new Avalonia.CornerRadius(iconH * 0.23), ClipToBounds = true, Child = ic, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
         }

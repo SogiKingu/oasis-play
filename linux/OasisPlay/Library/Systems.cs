@@ -207,7 +207,7 @@ public sealed partial class LibraryView
         dc.DrawRectangle(Br(Color.FromArgb(70, 0, 0, 0)), null, box.Translate(new Vector(0, 5 * U)), r, r);
         using (dc.PushClip(new RoundedRect(box, r)))
         {
-            dc.DrawRectangle(Br(Day ? Color.Parse("#E9E2D6") : Color.Parse("#12151C")), null, box);
+            dc.DrawRectangle(Br(Day ? Skin.Parse("#E9E2D6") : Skin.Parse("#12151C")), null, box);
             if ((g.Shot ?? g.Title) is { } wide) Faded(dc, place, wide, box, fill: true, slow: false);
             else if (g.Cover is { } cv) Faded(dc, place, cv, box.Deflate(12 * U), fill: false, slow: false);
             else if ((g.From ?? g.Group) is { } own)   // (no picture of the game at all: its system's logo, faint, so the card is not an empty box)

@@ -202,7 +202,7 @@ public sealed partial class LibraryView
         dc.DrawRectangle(Br(A(Th.Background, Day ? 0.78 : 0.7)), Ds.Pen(Br(A(Th.Text, 0.14)), Math.Max(1, U)), box, r, r);
         double picW = Math.Min(h * 16 / 9, w * 0.62); var pr = S(x + w - picW, y, picW, h);
         using (dc.PushClip(box)) using (dc.PushClip(new RoundedRect(box, r)))
-        { dc.DrawRectangle(Br(Day ? Color.Parse("#E9E2D6") : Color.Parse("#12151C")), null, pr); if ((g.Shot ?? g.Title) is { } shot) Faded(dc, "shelf game", shot, pr, fill: true); else if (g.Cover is { } cv) Faded(dc, "shelf game", cv, pr.Deflate(14 * U)); GameVideo(dc, g, pr); }
+        { dc.DrawRectangle(Br(Day ? Skin.Parse("#E9E2D6") : Skin.Parse("#12151C")), null, pr); if ((g.Shot ?? g.Title) is { } shot) Faded(dc, "shelf game", shot, pr, fill: true); else if (g.Cover is { } cv) Faded(dc, "shelf game", cv, pr.Deflate(14 * U)); GameVideo(dc, g, pr); }
         if (f < 0.9) return;
         double pad = 24, tw = (w - picW - 2 * pad) * U; if (tw < 120 * U) return; var col = new Rect(Rtl ? box.Right - pad * U - tw : box.X + pad * U, 0, tw, 0); double ty = (y + pad - 4) * U, end = (y + h - pad) * U;
         double size = Ds.BoxTitle * 1.1 * UT; bool two = T(Named(g), size, Th.Text, 0, 1, Bold).Width > tw; ty += Para(dc, Named(g), size, Th.Text, col.WithY(ty), two ? 2 : 1, Bold, size * 1.25) + 6 * U;

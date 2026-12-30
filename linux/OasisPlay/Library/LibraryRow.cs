@@ -217,12 +217,13 @@ public sealed partial class LibraryView
         rg.GradientStops.Add(new GradientStop(c, 0)); rg.GradientStops.Add(new GradientStop(A(c, 0.35), 0.35)); rg.GradientStops.Add(new GradientStop(A(c, 0), 1));
         return glows[key] = rg;
     }
-    static readonly Color[] GlitterColours = { Color.Parse("#FFF4DE"), Color.Parse("#FFD6A0"), Color.Parse("#FFBE78"), Color.Parse("#A0ECE2") };
+    Color[] glints = Array.Empty<Color>(); int glintsOf = -1;
     void Glitter(DrawingContext dc)
     {
         // soft glints only (as agreed): a few small round lights that drift up slowly and twinkle gently, each a soft glow with a small
         // bright middle. No stars, no "+" crosses, no other shapes (the crosses read as a pattern of plus signs over the sky). Motion off:
         // they stand still, half lit.
+        if (glintsOf != Skin.Version) { glintsOf = Skin.Version; glows.Clear(); glints = new[] { Skin.Parse("#FFF4DE"), Skin.Parse("#FFD6A0"), Skin.Parse("#FFBE78"), Skin.On ? Skin.Parse("#FFF4DE") : Color.Parse("#A0ECE2") }; }   // (in the theme's colour)
         double t = Motion ? (DateTime.Now - glitterStart).TotalSeconds : 4.2;
         for (int seed = 0; seed < 56; seed++)
         {
@@ -233,9 +234,9 @@ public sealed partial class LibraryView
             // the twinkle: a slow, soft rise and fall (no sharp flash)
             double tw = 0.5 + 0.5 * Math.Sin(t * (0.35 + Rnd(5) * 0.6) + ph * 5);
             double a = 0.18 + 0.6 * tw * tw, r = (1.1 + Rnd(6) * 1.1) * U;
-            var col = GlitterColours[(int)(Rnd(7) * (GlitterColours.Length - 0.001))];
+            var col = glints[(int)(Rnd(7) * (glints.Length - 0.001))];
             var p = new Point(px, py);
-            using (dc.PushOpacity(a * 0.55)) dc.DrawEllipse(GlowBrush(seed % 64 * 4 + Array.IndexOf(GlitterColours, col), col), null, p, r * 5, r * 5);
+            using (dc.PushOpacity(a * 0.55)) dc.DrawEllipse(GlowBrush(seed % 64 * 4 + Array.IndexOf(glints, col), col), null, p, r * 5, r * 5);
             using (dc.PushOpacity(a * 0.9)) dc.DrawEllipse(Br(col), null, p, r * 0.8, r * 0.8);
         }
     }

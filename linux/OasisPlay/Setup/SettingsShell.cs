@@ -17,7 +17,7 @@ public partial class SettingsView
 {
     // the games screen's colours (the Desert theme, payload/Tools/Themes/desert*/theme.json): the night (sand-black, glass, the sand
     // accent) and the day (warm paper, white cards, the theme's orange with white on it), so Settings and the games are one program
-    internal static IBrush P(string night, string day) => new SolidColorBrush(Color.Parse(Ui.Day ? day : night));
+    internal static IBrush P(string night, string day) => new SolidColorBrush(Skin.Parse(Ui.Day ? day : night));
     internal static IBrush ShBg => P("#111318", "#F4F1EC");
     internal static IBrush ShPanel => P("#1A1D25", "#FFFFFF");
     internal static IBrush ShGlass => P("#0DFFFFFF", "#0F000000");
@@ -53,7 +53,7 @@ public partial class SettingsView
         host.Size(1560, 960, 1180, 720);   // (a window of its own; in the games window it fills the place under the games' top bar)
         Background = ShBg;
         // the same desert as the setup behind every page, dimmer (the dunes only show at the edges: the pages are read here)
-        if (!InGames) try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background-desert.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
+        if (!InGames) Background = Skin.Art(Ui.Day) is { } art ? new ImageBrush(art) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom } : ShBg;
 
         // the two sections the old home page held at its bottom: the look (dark / light, the language) and Oasis Play itself (updates)
         pLookSec = LookSection();
@@ -73,7 +73,7 @@ public partial class SettingsView
         titles[pRepair!] = Tr("افحص وصلّح", "Check and fix");
         sections.RemoveAll(s => s.Key == "repair");
         sections.Insert(1, new("games", 0xf03a, Tr("الألعاب والمكتبة", "Games and library"), Tr("مكان الألعاب وترتيبها، والأغلفة والفيديوهات، وتصغير حجمها", "Where games are, covers and videos, and making games smaller"), () => new Control[] { pLibrary, pMedia, pShrink }));
-        sections.Insert(3, new("look", 0xf53f, Tr("الشكل والواجهة", "Look and layout"), Tr("فاتح أو داكن، واللغة، وعرض الألعاب، والشاشة والحجم", "Light or dark, language, views and size"), () => new Control[] { pLookSec, pLookView, pLookSize }));
+        sections.Insert(3, new("look", 0xf53f, Tr("الشكل والواجهة", "Look and layout"), Tr("الثيم والألوان، واللغة، وعرض الألعاب، والشاشة والحجم", "Theme and colours, language, views and size"), () => new Control[] { pLookSec, pLookView, pLookSize }));
         titles[pExtras] = Tr("الإنجازات", "Achievements");   // (a tab of Playing; the old Extras section's Steam box is in Look, its covers in Games and library)
         sections.Add(new("repair", 0xf7d9, Tr("التحديثات والإصلاح", "Updates and repair"), Tr($"افحص وصلّح، التحديثات، وعن البرنامج · نسختك {Ver()}", $"Check and fix, updates, about · your version {Ver()}"), () => new Control[] { pRepair!, pUpdates, pAbout }));
 
@@ -515,15 +515,16 @@ public partial class SettingsView
     StackPanel LookSection()
     {
         var p = KitPage(); titles[p] = Tr("الشكل واللغة", "Look and language");
+        SkinBoxes(p);   // (the theme, its colour and background: SkinPage.cs)
         var b = KBox(p, Tr("فاتح أو داكن", "Light or dark"));
         var g = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 12, -6, 0) }; b.Children.Add(g);
         var rn = new RadioButton { IsChecked = !Ui.Day }; var rd = new RadioButton { IsChecked = Ui.Day };
-        KPicChoice(g, null, Tr("داكن", "Dark"), Tr("مريح للعين في الليل (موصى به)", "Easy on the eyes at night (recommended)"), rn, LookArt(false));
-        KPicChoice(g, null, Tr("فاتح", "Light"), Tr("واضح في الغرفة المنوّرة", "Clear in a bright room"), rd, LookArt(true));
+        SkinSpot(KPicChoice(g, null, Tr("داكن", "Dark"), Tr("مريح للعين في الليل (موصى به)", "Easy on the eyes at night (recommended)"), rn, LookArt(false)), "look:night");
+        SkinSpot(KPicChoice(g, null, Tr("فاتح", "Light"), Tr("واضح في الغرفة المنوّرة", "Clear in a bright room"), rd, LookArt(true)), "look:day");
         KGroup(rn, rd);
         rn.IsCheckedChanged += (_, _) => { if (rn.IsChecked == true && Ui.Day) _ = Relook("night"); };
         rd.IsCheckedChanged += (_, _) => { if (rd.IsChecked == true && !Ui.Day) _ = Relook("day"); };
-        async Task Relook(string look) { if (!await ReLook(look)) { rn.IsChecked = !Ui.Day; rd.IsChecked = Ui.Day; } }   // (stays: the picture of the look it has)
+        async Task Relook(string look) { skinAt = "look:" + look; skinByMouse = MouseMoved.Mouse; if (!await ReLook(look)) { rn.IsChecked = !Ui.Day; rd.IsChecked = Ui.Day; } }   // (stays: the picture of the look it has)
         // (the light look: a joke, his own words; never soften it)
         if (Ui.Day) { var j = KSmall(Tr("😄 عزيزي مستخدم Oasis Play، إن استخدامك للوضع الفاتح دليل على إنك شخص معتوه ونظرك مفقّعك. ننصحك باستخدام الوضع الداكن.", "😄 Dear Oasis Play user: using the light mode is proof that you are a lunatic whose eyes are fried. We recommend the dark mode.")); j.Margin = new Thickness(0, 14, 0, 0); b.Children.Add(j); }
         var lb = KBox(p, Tr("اللغة", "Language"), Tr("البرنامج كله يتغيّر للغة اللي تختارها.", "The whole program changes to the language you pick."));
@@ -616,7 +617,7 @@ public partial class SettingsView
     // a small drawing of the window in that look: a bar at the top, three tiles under it
     static Control LookArt(bool day)
     {
-        IBrush B(string c) => new SolidColorBrush(Color.Parse(c));
+        IBrush B(string c) => new SolidColorBrush(Skin.Parse(c));
         var g = new Grid { Background = B(day ? "#F4F1EC" : "#111318") };
         g.Children.Add(new Border { Width = 120, Height = 9, CornerRadius = new CornerRadius(5), Background = B(day ? "#3A3F4B" : "#C9CED8"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(18, 20, 0, 0) });
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(18, 0, 0, 20) };
@@ -670,8 +671,8 @@ public partial class SettingsView
                 ToolTip.SetTip(eb, EmuIcons.Runner(e)); DockPanel.SetDock(eb, Dock.Left); row.Children.Add(eb);
                 var chip = KChip(0xf1de, Tr("إعداداته", "Settings"), () => OpenSection(titles[page], new[] { page }, pEmus)); DockPanel.SetDock(chip, Dock.Right); row.Children.Add(chip);
                 var pill = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 6), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
-                    Background = miss.Count > 0 ? P("#26FFB062", "#1FD2711A") : P("#262CC4B3", "#1C11998A"),
-                    Child = new TextBlock { Text = miss.Count > 0 ? Tr("ناقص: ", "Missing: ") + string.Join(Tr("، ", ", "), miss) + L : Tr("جاهز", "Ready"), FontSize = 15, FontWeight = FontWeight.Medium, Foreground = miss.Count > 0 ? ShAccW : ShTeal, MaxWidth = 380, TextTrimming = TextTrimming.CharacterEllipsis } };
+                    Background = miss.Count > 0 ? new SolidColorBrush(Color.Parse(Ui.Day ? "#1FD2711A" : "#26FFB062")) : P("#262CC4B3", "#1C11998A"),
+                    Child = new TextBlock { Text = miss.Count > 0 ? Tr("ناقص: ", "Missing: ") + string.Join(Tr("، ", ", "), miss) + L : Tr("جاهز", "Ready"), FontSize = 15, FontWeight = FontWeight.Medium, Foreground = miss.Count > 0 ? new SolidColorBrush(Color.Parse(Ui.Day ? "#8A4207" : "#FFB062")) : ShTeal, MaxWidth = 380, TextTrimming = TextTrimming.CharacterEllipsis } };
                 DockPanel.SetDock(pill, Dock.Right); row.Children.Add(pill);
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(tx);
                 tx.Children.Add(new TextBlock { Text = (string)s["name"]!, FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText });

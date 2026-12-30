@@ -159,7 +159,7 @@ public partial class MenuWindow
 
     // ---------------- building blocks ----------------
     // (the sand as it is: Ui.B takes #FFB062 for the old look's orange and gave the coral of «اقفل اللعبة»)
-    static IBrush Own(string hex) => new SolidColorBrush(Color.Parse(hex));
+    static IBrush Own(string hex) => new SolidColorBrush(Skin.Parse(hex));
     static readonly IBrush White = Ui.B("#F4F1EC"), Ink = Ui.B("#1B1208"), Dim = Ui.B("#B9B2A8"), Sand = Own("#FFB062"), Red = Ui.B("#FF8A5C"), Glass = Ui.B("#17FFFFFF"), Glass2 = Ui.B("#0DFFFFFF"),
         SandFill = Own("#2AFFB062"), Panel = Ui.B("#EE15171D"), Line = Ui.B("#1FFFFFFF");
     // (the SemiBold for the strong words, as Windows' menu draws them: UiFont in Menu.cs; Ui.Font stops at Medium)
@@ -247,7 +247,7 @@ public partial class MenuWindow
         ReadGame();
         var bmp = Pic(gShot) ?? Pic(gCover);
         if (bmp != null) b.Children.Add(new Image { Source = bmp, Stretch = Stretch.UniformToFill, Width = SW, Height = SH, Effect = new BlurEffect { Radius = 18 } });
-        b.Children.Add(new Border { Width = SW, Height = SH, Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Color.Parse(a), 0), new GradientStop(Color.Parse(z), 1) } } });
+        b.Children.Add(new Border { Width = SW, Height = SH, Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new GradientStop(Skin.Parse(a), 0), new GradientStop(Skin.Parse(z), 1) } } });
     }
     Control GameHead(double cover, double size)
     {
@@ -551,7 +551,7 @@ public partial class MenuWindow
     void DesertBar(Canvas b)
     {
         Put(b, new Border { Background = new LinearGradientBrush { StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops = { new GradientStop(Color.Parse("#000D0F13"), 0), new GradientStop(Color.Parse("#E60D0F13"), 1) } } }, 0, Foot - 39, SW, 115);
+            GradientStops = { new GradientStop(Skin.Parse("#000D0F13"), 0), new GradientStop(Skin.Parse("#E60D0F13"), 1) } } }, 0, Foot - 39, SW, 115);
         var text = status != "" ? status : rows[sel].Hint; var p = text.Split('|'); var hint = Rtl ? (p.Length > 1 ? p[1] : "") : p[0];
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions(Rtl ? "*,Auto" : "Auto,*"), FlowDirection = FlowDirection.LeftToRight };
         var k = Prompts.Bar(Rtl ? "✕ اختر      ○ ارجع للعبة      Ⓡ Ⓛ الخانة" : "✕ Select      ○ Back to game      Ⓛ Ⓡ Slot", 23, White, Rtl); k.VerticalAlignment = VerticalAlignment.Center; k.Margin = Rtl ? new Thickness(60, 0, 96, 0) : new Thickness(96, 0, 60, 0);

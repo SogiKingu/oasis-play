@@ -75,7 +75,7 @@ All trademarks belong to their owners. See also [PRIVACY.md](../PRIVACY.md).
 - Online services run by others: [RetroAchievements](https://retroachievements.org), RPCN (PS3)
 
 Full license texts for the included parts: [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
-The icons, the header image and the setup background were made with Google Gemini.
+The icons, the header image, the setup background and the backgrounds of the themes were made with Google Gemini.
 
 <div dir="rtl" align="right">
 

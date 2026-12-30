@@ -27,7 +27,7 @@ public static class Pickers
 
     static Window Screen()
     {
-        L = new WhoLook(DayNow());
+        L = new WhoLook(Ui.Day = DayNow());
         var w = new Window { Background = Brushes.Transparent, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, WindowState = WindowState.FullScreen, Topmost = true, CanResize = false, Title = "Oasis Play" };
         // no pointer in the middle of the screen until the mouse moves (a controller is the usual way here)
         w.Cursor = new Cursor(StandardCursorType.None);
@@ -46,12 +46,9 @@ public static class Pickers
     }
     /// the controllers read once (a question's timer): a press shows the controller's buttons again (Ds.KeyMode)
     static int PadPoll() { int hit = Pads.Poll(); if (hit >= 0) Ds.SetKeyMode(false); return hit; }
-    static readonly Dictionary<bool, Bitmap?> art = new();
     static Bitmap? Art()
     {
-        bool day = L.Day; if (art.TryGetValue(day, out var b)) return b;
-        try { b = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/pics/{(day ? "background-day.jpg" : "background-desert.jpg")}"))); } catch { b = null; }
-        return art[day] = b;
+        return Skin.Art(L.Day);   // (the theme's picture; the desert)
     }
     /// the card in the middle of the window over the screen dimmed (a click outside it: away)
     static void Put(Window w, Border card, Action away)
@@ -96,7 +93,7 @@ public static class Pickers
     /// the card's look as a rounded panel at the top (a low battery: the badge at the start side)
     static Window Panel(string en, string ar, int ms, Battery? batt)
     {
-        var look = new WhoLook(DayNow());
+        var look = new WhoLook(Ui.Day = DayNow());
         var w = new Window { Background = Brushes.Transparent, TransparencyLevelHint = new[] { WindowTransparencyLevel.Transparent }, FontFamily = Ui.Font, SystemDecorations = SystemDecorations.None, Topmost = true, CanResize = false, ShowActivated = false, ShowInTaskbar = false, Title = "Oasis Play",
             SizeToContent = SizeToContent.Manual, WindowStartupLocation = WindowStartupLocation.Manual };
         var on = Displays.Screen(w); var s = on?.Area ?? new PixelRect(0, 0, 1920, 1080); double sc = on?.Scale ?? 1, k = s.Height / sc / 1080;   // (the same part of every screen)

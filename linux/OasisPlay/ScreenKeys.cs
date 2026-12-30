@@ -30,7 +30,7 @@ public sealed class ScreenKeys : Border
     readonly List<List<(Border b, Action press)>> keys = new();
     string text; string layout; string letters; bool shift, peek; int r = 2, c; Action? close;
 
-    IBrush P(string dark, string light) => new SolidColorBrush(Color.Parse(day ? light : dark));
+    IBrush P(string dark, string light) => new SolidColorBrush(Skin.Parse(day ? light : dark));
     IBrush Ink => P("#F4F1EC", "#1D1A16"); IBrush Ink2 => P("#B9B4AC", "#5E574D"); IBrush Key => P("#14FFFFFF", "#0F000000"); IBrush KeyDark => P("#08FFFFFF", "#1C000000"); IBrush Edge => P("#22FFFFFF", "#22000000");
 
     ScreenKeys(TextBox? box, string start, string title, bool latin, double u, bool day, Action<string>? changed, Action? done)

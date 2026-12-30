@@ -72,7 +72,7 @@ public sealed partial class LibraryWindow
     void BuildUpdates()
     {
         bool day = v.Th.Id.EndsWith("-light");
-        IBrush P(string night, string light) => new SolidColorBrush(Color.Parse(day ? light : night));
+        IBrush P(string night, string light) => new SolidColorBrush(Skin.Parse(day ? light : night));
         IBrush text = P("#F4F1EC", "#1A1D25"), text2 = P("#B9B2A8", "#4A443D"), line = P("#1AFFFFFF", "#1A000000"), glass = P("#0DFFFFFF", "#0D000000"), teal = P("#2CC4B3", "#11998A");
         bool rtl = !Lang.En; updButtons.Clear();
         TextBlock Tx(string s, double size, IBrush fg, FontWeight w = default) => new() { Text = s, FontSize = size, Foreground = fg, FontWeight = w == default ? Ds.Regular : w, TextWrapping = TextWrapping.Wrap };

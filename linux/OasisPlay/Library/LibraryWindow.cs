@@ -75,7 +75,7 @@ public sealed partial class LibraryWindow : Window
         Content = layers = new Panel { Children = { v, card } }; FlowDirection = FlowDirection.LeftToRight;   // (the view mirrors itself in Arabic)
         UpdatesInit(); TopCardInit(); WhoInit();   // (the update button's card over everything: LibraryUpdates.cs)
 
-        v.Th = Library.Theme.Load(ThemeId()); StartingInit();   // (one look, dark or light as picked in the setup; --theme: a test. --starting: blurred with what is being done, LibraryStarting.cs; the card over the view takes the mouse meanwhile)
+        v.Th = Library.Theme.Load(ThemeId()); Ui.Day = v.Th.Id.EndsWith("-light"); if (!TestRun || GameSetting.TestStore != null) Task.Run(Skin.Refresh); StartingInit();   // (one look, dark or light as picked in the setup; --theme: a test. --starting: blurred with what is being done, LibraryStarting.cs; the card over the view takes the mouse meanwhile)
         var (list, ms) = LibData.Load(); loadMs = ms; v.Systems = list;
         if (int.TryParse(Arg("--bench"), out var n) && n > 0)
         {

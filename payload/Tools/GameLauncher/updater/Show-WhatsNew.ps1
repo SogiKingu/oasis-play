@@ -41,14 +41,17 @@ $show = @($sections | Where-Object { $v = V $_.Ver; $v -and (-not $vFrom -or $v 
 if (-not $show.Count) { return }
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
-function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$hex")) }
+function Brush($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString("#$(Tone $hex)")) }
 # the redesign's look (n4 picture): a card with the new version and the changes under ✨ new / 🔧 better / 🐛 fixed, "OK" in a strip
 # at its foot. After an update: over the night oasis (blurred), the whole screen, the key in the bar at the bottom. From Settings on
 # the desktop (-Window): the card is the window, with "All the changes" (the releases page). Same as Linux (SelfUpdate.cs).
 $day = $false; if ($Window) { try { $day = ([IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt'))).Trim() -eq 'day' } catch {} }
+# the theme picked in Settings (linux/OasisPlay/Skin.cs): the desert's colours written here, as they are in it; no file: the desert
+$toneMap = @{}; try { foreach ($tl in [IO.File]::ReadAllLines((Join-Path $env:LOCALAPPDATA 'EmuLauncher\theme-map.txt'))) { $tk, $tv = $tl -split '=', 2; $toneMap[$tk] = $tv } } catch {}
+function Tone($hex) { $k = $(if ($day) { 'd:' } else { 'n:' }) + $hex.Substring($hex.Length - 6); if ($toneMap[$k]) { $hex.Substring(0, $hex.Length - 6) + $toneMap[$k] } else { $hex } }
 function P($night, $light) { if ($day) { Brush $light } else { Brush $night } }
 $cText = P 'F4F1EC' '1A1D25'; $cText2 = P 'B9B2A8' '565C6A'; $cAcc = Brush 'FFB062'; $cLine = P '1FFFFFFF' '1A000000'
-$cGrad = New-Object Windows.Media.LinearGradientBrush; $cGrad.StartPoint = '0,0'; $cGrad.EndPoint = '1,1'; [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#FFC27A')), 0)); [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#F08A3E')), 1))   # (the main buttons: the sand gradient, as every screen)
+$cGrad = New-Object Windows.Media.LinearGradientBrush; $cGrad.StartPoint = '0,0'; $cGrad.EndPoint = '1,1'; [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Tone '#FFC27A'))), 0)); [void]$cGrad.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Tone '#F08A3E'))), 1))   # (the main buttons: the sand gradient, as every screen)
 $rlm = L ([string][char]0x200F) ''
 function T($text, $size, $fg, $weight, $margin, $parent) {
   $x = New-Object Windows.Controls.TextBlock; $x.Text = $text; $x.FontSize = $size; $x.Foreground = $fg; $x.TextWrapping = 'Wrap'
@@ -88,7 +91,7 @@ $sv = New-Object Windows.Controls.Viewbox; $sv.Width = 28; $sv.Height = 28; $cv 
 $ht = T (L 'وش الجديد' "What's new") 34 $cText 'SemiBold' $null $head; $ht.VerticalAlignment = 'Center'
 # the program's picture, the new version, and how many came since the last time
 $who = New-Object Windows.Controls.DockPanel; $who.Margin = '0,6,0,18'; [void]$sp.Children.Add($who)
-try { $img = New-Object Windows.Controls.Image; $img.Width = 64; $img.Height = 64; $img.Margin = '0,0,16,0'; $img.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $gl 'icons\oasis-play.png')); [Windows.Controls.DockPanel]::SetDock($img, 'Left'); [void]$who.Children.Add($img) } catch {}
+try { $img = New-Object Windows.Controls.Image; $img.Width = 64; $img.Height = 64; $img.Margin = '0,0,16,0'; $img.Source = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$(if ($toneMap['logo'] -and (Test-Path -LiteralPath $toneMap['logo'])) { $toneMap['logo'] } else { Join-Path $gl 'icons\oasis-play.png' })); [Windows.Controls.DockPanel]::SetDock($img, 'Left'); [void]$who.Children.Add($img) } catch {}
 $ws = New-Object Windows.Controls.StackPanel; $ws.VerticalAlignment = 'Center'; [void]$who.Children.Add($ws)
 [void](T (L "تحدّث Oasis Play للنسخة $To$rlm" "Oasis Play is now $To") 26 $cText 'SemiBold' $null $ws)
 [void](T $(if ($show.Count -gt 1) { (L "$($show.Count) نسخ جديدة من آخر مرة فتحته" "$($show.Count) new versions since you last opened it") } else { (L 'تحدّث البرنامج من نفسه' 'It updated itself') }) 18 $cText2 $null '0,4,0,0' $ws)
@@ -129,11 +132,13 @@ else {
   $root = New-Object Windows.Controls.Grid; $root.ClipToBounds = $true
   [void]$root.RowDefinitions.Add((New-Object Windows.Controls.RowDefinition)); $rd = New-Object Windows.Controls.RowDefinition; $rd.Height = 'Auto'; [void]$root.RowDefinitions.Add($rd)
   try {
-    $pic = New-Object Windows.Controls.Border; $pic.Margin = '-30'; $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri](Join-Path $tools 'Themes\desert\desert-night-games.jpg'))); $ib.Stretch = 'UniformToFill'; $pic.Background = $ib
+    $pp = Join-Path $tools 'Themes\desert\desert-night-games.jpg'; if ($toneMap['n:picture']) { $pp = $toneMap['n:picture'] }
+    if ($pp -eq 'none' -or -not (Test-Path -LiteralPath $pp)) { throw 'no picture: the plain colour stays' }
+    $pic = New-Object Windows.Controls.Border; $pic.Margin = '-30'; $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$pp)); $ib.Stretch = 'UniformToFill'; $pic.Background = $ib
     $bl = New-Object Windows.Media.Effects.BlurEffect; $bl.Radius = 7; $pic.Effect = $bl; [Windows.Controls.Grid]::SetRowSpan($pic, 2); [void]$root.Children.Add($pic)
   } catch {}
   $shade = New-Object Windows.Controls.Border; $sg = New-Object Windows.Media.LinearGradientBrush; $sg.StartPoint = '0,0'; $sg.EndPoint = '0,1'
-  $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#8C0D0F13')), 0)); $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#B80D0F13')), 1))
+  $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Tone '#8C0D0F13'))), 0)); $sg.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Tone '#B80D0F13'))), 1))
   $shade.Background = $sg; [Windows.Controls.Grid]::SetRowSpan($shade, 2); [void]$root.Children.Add($shade)
   $card = New-Object Windows.Controls.Border; $card.Width = 980; $card.CornerRadius = 18; $card.Background = Brush 'FC1A1D25'; $card.BorderBrush = $cLine; $card.BorderThickness = 1.5; $card.Padding = '50,40,50,44'; $card.Child = $sp
   $card.HorizontalAlignment = 'Center'; $card.VerticalAlignment = 'Center'; $card.ClipToBounds = $true

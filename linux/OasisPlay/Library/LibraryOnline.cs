@@ -224,7 +224,7 @@ public sealed partial class LibraryWindow
         {
             bool done = i < now, on = i == now; var ok = new SolidColorBrush(Color.Parse("#5AD1B0"));
             Control m = done ? Setup.SettingsView.Ico(0xf00c, 20, new SolidColorBrush(Color.Parse("#0E1B17"))) : new TextBlock { Text = (i + 1).ToString(), FontSize = Ds.Label, FontWeight = Ds.Strong, Foreground = on ? L.SandText : L.Text2 }; m.HorizontalAlignment = HorizontalAlignment.Center; m.VerticalAlignment = VerticalAlignment.Center;
-            var c = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(23), Background = done ? ok : new SolidColorBrush(Color.Parse(L.Day ? "#F3ECE3" : "#1A1D25")), BorderBrush = done ? ok : on ? L.Sand : L.Line, BorderThickness = new Thickness(on ? 3 : 2), Child = m, HorizontalAlignment = HorizontalAlignment.Center };
+            var c = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(23), Background = done ? ok : new SolidColorBrush(Skin.Parse(L.Day ? "#F3ECE3" : "#1A1D25")), BorderBrush = done ? ok : on ? L.Sand : L.Line, BorderThickness = new Thickness(on ? 3 : 2), Child = m, HorizontalAlignment = HorizontalAlignment.Center };
             var s = new StackPanel { Spacing = 8, Children = { c, One(L.Tx(names[i], Ds.Label, on ? L.SandText : done ? L.Text : L.Text2, Ds.Medium, true)) } }; Grid.SetColumn(s, i); g.Children.Add(s);
         }
         return g;
@@ -235,7 +235,7 @@ public sealed partial class LibraryWindow
     void StagePut(WhoLook L, double k, LibGame? art, string title, string sub, bool warn, Control middle, Control? end, string keys)
     {
         double w = ClientSize.Width / k, h = (ClientSize.Height - v.SettingsBarPx) / k; var body = new Grid { Width = w, Height = h, ClipToBounds = true, RowDefinitions = new RowDefinitions("Auto,*,Auto"), FlowDirection = L.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
-        var bg = new Border { Background = new SolidColorBrush(Color.Parse(L.Day ? "#F3ECE3" : "#0D1016")) }; Grid.SetRowSpan(bg, 3); body.Children.Add(bg);
+        var bg = new Border { Background = new SolidColorBrush(Skin.Parse(L.Day ? "#F3ECE3" : "#0D1016")) }; Grid.SetRowSpan(bg, 3); body.Children.Add(bg);
         if (art?.Cover != null) { var pic = new CoverPic { File = art.Cover, Round = 0, Small = 64, Margin = new Thickness(-100), Opacity = L.Day ? 0.22 : 0.26, Effect = new BlurEffect { Radius = 80 }, IsHitTestVisible = false }; Grid.SetRowSpan(pic, 3); body.Children.Add(pic); }
         var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(h < 860 ? 40 : 72, h < 860 ? 14 : 30, h < 860 ? 40 : 72, 0) }; var tx = new StackPanel { Spacing = 2 };
         tx.Children.Add(One(L.Tx(title, Ds.PageTitle, L.Text, Ds.Strong))); if (sub != "") tx.Children.Add(One(L.Tx(sub, Ds.Label, warn ? L.Warn : L.Text2, Ds.Medium))); head.Children.Add(tx);
@@ -244,7 +244,7 @@ public sealed partial class LibraryWindow
         Grid.SetColumn(end, 1); head.Children.Add(end); body.Children.Add(head);
         Grid.SetRow(middle, 1); body.Children.Add(middle);
         var hints = Ds.Keys(keys, L.Text, L.Text2, L.Rtl, 1, null); hints.VerticalAlignment = VerticalAlignment.Center; hints.HorizontalAlignment = HorizontalAlignment.Right; hints.Margin = new Thickness(40, 0);   // (the end side, as the games' own bar)
-        var bar = new Border { Height = Ds.HintBarH, Background = new SolidColorBrush(Color.Parse(L.Day ? "#E9E0D4" : "#0C1017")), BorderBrush = L.Line, BorderThickness = new Thickness(0, 1, 0, 0), Child = hints }; Grid.SetRow(bar, 2); body.Children.Add(bar);
+        var bar = new Border { Height = Ds.HintBarH, Background = new SolidColorBrush(Skin.Parse(L.Day ? "#E9E0D4" : "#0C1017")), BorderBrush = L.Line, BorderThickness = new Thickness(0, 1, 0, 0), Child = hints }; Grid.SetRow(bar, 2); body.Children.Add(bar);
         var top = new Border { Background = Brushes.Transparent, Height = v.SettingsBarPx, VerticalAlignment = VerticalAlignment.Top }; top.PointerPressed += (_, e) => { e.Handled = true; if (frPage is not ("kit" or "screen") && (DateTime.Now - frOpened).TotalMilliseconds > 700) HideFriends(); };
         body.PointerPressed += (_, e) => e.Handled = true;   // (nothing behind it is pressed)
         friendsLayer.Children.Clear(); friendsLayer.Children.Add(top);
@@ -403,7 +403,7 @@ public sealed partial class LibraryWindow
         WhoPut(friendsLayer, card, L, away); if (friendsLayer.Children[0] is Border scrim) { scrim.Opacity = corner ? 0.55 : 0.7; if (!corner) scrim.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); }
         if (friendsLayer.Children[1] is not LayoutTransformControl at) return; at.HorizontalAlignment = Lang.En ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         if (corner) { at.VerticalAlignment = VerticalAlignment.Bottom; at.Margin = new Thickness(28 * k, 0, 28 * k, (Ds.HintBarH + 24) * k); return; }
-        at.VerticalAlignment = VerticalAlignment.Top; at.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); card.Height = (ClientSize.Height - v.SettingsBarPx) / k; card.CornerRadius = new CornerRadius(0); card.Background = new SolidColorBrush(Color.Parse(L.Day ? "#FBF7F1" : "#14171E")); card.BorderThickness = new Thickness(1, 0, 1, 0);
+        at.VerticalAlignment = VerticalAlignment.Top; at.Margin = new Thickness(0, v.SettingsBarPx, 0, 0); card.Height = (ClientSize.Height - v.SettingsBarPx) / k; card.CornerRadius = new CornerRadius(0); card.Background = new SolidColorBrush(Skin.Parse(L.Day ? "#FBF7F1" : "#14171E")); card.BorderThickness = new Thickness(1, 0, 1, 0);
         var strip = new Border { Background = Brushes.Transparent, Height = v.SettingsBarPx, VerticalAlignment = VerticalAlignment.Top }; strip.PointerPressed += (_, e) => { e.Handled = true; away(); }; friendsLayer.Children.Add(strip);
     }
     /// slides in from its side (Drop comes from above)

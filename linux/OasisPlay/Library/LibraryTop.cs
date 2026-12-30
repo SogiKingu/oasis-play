@@ -24,7 +24,6 @@ public sealed partial class LibraryView
     public LibSystem? Found;     // its results (a list of every device, not in Systems)
     public int Hover = -1;       // the round button the mouse is over (its name over it)
     public int TipQuiet = -1;    // a top button whose tip stays hidden (its card was just put away) until the mouse or a key moves on
-    Bitmap? brand; string? brandOf;
     /// the chips' band under the top bar (design px from the top)
     public static double ChipsY => Ds.TopBarH + 16 + OfflineH;   // (no internet: under its line, LibraryStates.cs)
     static readonly string Version = Setup.SelfUpdate.Version;
@@ -124,8 +123,7 @@ public sealed partial class LibraryView
         // the logo: the app's icon (a night sky on the dark look, a day sky on the light one), our wordmark beside it (light letters on
         // the dark look, ink on the light one: Ds.Wordmark, drawn from its big bitmap with high quality: sharp on 4K), and a small arrow:
         // one button, its card drops under it; a dot: something to put in (a new Oasis Play, an emulator's new version)
-        var bf = Day ? "brand-day" : "brand-night";
-        if (brandOf != bf) { brandOf = bf; try { brand = new Bitmap(Avalonia.Platform.AssetLoader.Open(new Uri($"avares://oasis-play/Setup/{bf}.webp"))); } catch { brand = null; } }
+        var brand = Skin.Brand(Day);
         double icS = 52, icY = (bh - icS) / 2, mx = 30 + icS + 14, mh = 24; var wm = Ds.Wordmark(Day);
         double mw = wm != null ? mh * wm.Size.Width / wm.Size.Height : 120, brandEnd = mx + Math.Max(mw, 120) + 36;
         BrandBox = S(22, (bh - 60) / 2, brandEnd - 22, 60); bool bon = TopOn(TopBrand) || TopCard is "brand" or "report" || UpdOpen;

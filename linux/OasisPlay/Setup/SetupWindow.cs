@@ -64,7 +64,7 @@ public partial class SettingsView : UserControl
     // a warmer coral only for a warning; teal (Sand, Green) for what worked. (Until 0.27: navy night and teal for chosen; then cool white and blue-grey text, now the games' warm ones.)
     // (not readonly: Recolor makes them again when the look changes inside the games window)
     // (the light look: ink on white cards with warm lines, as the light mockups; these were left dark before: a dark box in the light setup)
-    static IBrush NB(string night, string day) => Ui.Day ? new SolidColorBrush(Color.Parse(day)) : Ui.B(night);
+    static IBrush NB(string night, string day) => Ui.Day ? new SolidColorBrush(Skin.Parse(day)) : Ui.B(night);
     public static IBrush White = NB("#F4F1EC", "#1A1D25"), Gray = NB("#B9B2A8", "#4A443D"), Green = Ui.B("#6FE0B0"), Amber = Ui.B("#FF9A6B"), Sand = Ui.B("#5FE0D2"),
         Accent = Ui.B("#FFB062"),
         Box = NB("#1A1D25", "#FFFFFF"), Dim = NB("#2E323C", "#D6D0C5"), BtnBg = NB("#262A33", "#F7F4EF"), BtnLine = NB("#3A3F4B", "#D6D0C5"), Dark = Ui.B(Ui.Day ? "#22252D" : "#111318"), TileOn = NB("#262A33", "#FBEBDD");
@@ -306,9 +306,9 @@ public partial class SettingsView : UserControl
         OasisTheme(this);
 
         // the night oasis behind every page (the day one: the desert in the sun), and a layer over it so the text reads well
-        Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#0B1428")), 0), new GradientStop(Color.Parse(Ui.C("#081022")), 1) } };
-        if (!settings) try { Background = new ImageBrush(Pic(Ui.Day ? "background-day.jpg" : "background-desert.jpg")) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; } catch { }
-        var dock = new DockPanel { Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Color.Parse(Ui.C("#99081022")), 0), new GradientStop(Color.Parse(Ui.C("#B3081022")), 0.55), new GradientStop(Color.Parse(Ui.C("#E60C1830")), 1) } } };
+        Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Skin.Parse(Ui.C("#0B1428")), 0), new GradientStop(Skin.Parse(Ui.C("#081022")), 1) } };
+        if (!settings && Skin.Art(Ui.Day) is { } art) Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom };
+        var dock = new DockPanel { Background = new LinearGradientBrush { StartPoint = Rel(0, 0), EndPoint = Rel(0, 1), GradientStops = { new GradientStop(Skin.Parse(Ui.C("#99081022")), 0), new GradientStop(Skin.Parse(Ui.C("#B3081022")), 0.55), new GradientStop(Skin.Parse(Ui.C("#E60C1830")), 1) } } };
         // top: "step 2 of 7 · <title>" and a line of segments, one per step
         var head = new StackPanel { Margin = new Thickness(28, 18, 28, 4) }; DockPanel.SetDock(head, Dock.Top); dock.Children.Add(head);
         stepText = Text(head, "", 14, Sand, true, "0,0,0,6");
@@ -349,7 +349,7 @@ public partial class SettingsView : UserControl
     public static void OasisTheme(StyledElement w)
     {
         if (Ui.Day && w is TopLevel tl) tl.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;   // (a view: its host puts it in a light ThemeVariantScope)   // (the light look: the boxes' words and the lists in ink, not the dark theme's white)
-        var acc = Color.Parse(Ui.C("#5FE0D2"));
+        var acc = Skin.Parse(Ui.C("#5FE0D2"));
         foreach (var k in new[] { "SystemAccentColor", "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3", "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3" }) w.Resources[k] = acc;
         foreach (var k in new[] { "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver", "CheckBoxCheckGlyphForegroundCheckedPressed" }) w.Resources[k] = Dark;
         // the round choices and the ticks in teal too (the Fluent theme draws them with its own blue otherwise)
@@ -1041,8 +1041,8 @@ public partial class SettingsView : UserControl
             if (settings)
             {
                 bool good = h.fg == Green;
-                stTile.Background = good ? P("#262CC4B3", "#1F11998A") : bad ? P("#26FFB062", "#1FD2711A") : ShGlass;
-                stTile.Child = FaIcon(good ? 0xf3ed : h.icon, 19, good ? ShTeal : bad ? ShAcc : ShText2);
+                stTile.Background = good ? P("#262CC4B3", "#1F11998A") : bad ? new SolidColorBrush(Color.Parse(Ui.Day ? "#1FD2711A" : "#26FFB062")) : ShGlass;
+                stTile.Child = FaIcon(good ? 0xf3ed : h.icon, 19, good ? ShTeal : bad ? new SolidColorBrush(Color.Parse(Ui.Day ? "#B85A0C" : "#FFB062")) : ShText2);
                 stHead.Text = h.head + L;
                 stSub.Text = running && cachedAt is { } ca ? Tr($"هذي نتيجة آخر فحص ({Ago(ca)})، وأفحص من جديد الحين…", $"This is the last check ({Ago(ca)}); checking again now…")
                     : busy ? Tr("لحظات…", "A moment…") : Tr("آخر فحص: الحين", "Last checked: just now");

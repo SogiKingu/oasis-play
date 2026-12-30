@@ -3,7 +3,9 @@
 ## بالعربي
 
 واجهة الألعاب لها شكلين: **الصحراء** (داكن) و**الصحراء (فاتح)**، وتبدّل بينهم من زر الشكل فوق، أو Ctrl+T، أو من القائمة ☰.
-تقدر تغيّر ألوانهم وصورهم بثيم منك: مجلد فيه ملف واحد اسمه `theme.json`، ومعه الصور اللي تبغاها (اختياري).
+وفيه ثيمات جاهزة وألوان وخلفية من صورك، تختارها من الإعدادات، صفحة «الشكل والواجهة»، بدون أي ملفات.
+
+وللي يبغى يسوي ثيم بنفسه: تقدر تغيّر ألوانهم وصورهم بثيم منك: مجلد فيه ملف واحد اسمه `theme.json`، ومعه الصور اللي تبغاها (اختياري).
 
 **وين تحطه:** في مجلد Oasis Play، داخل `Themes`:
 
@@ -13,6 +15,8 @@
 
 ثيمك ياخذ مكان الشكل اللي له نفس الـ `id`: `desert` للداكن، و`desert-light` للفاتح.
 التحديثات ما تلمس مجلد `Themes`، فثيمك يبقى. ولو تبغى ترجع للشكل الأصلي، احذف مجلد ثيمك.
+
+ثيم المجلد يطلع لما يكون المختار في الإعدادات «الصحراء» بلونها وخلفيتها. إذا اخترت ثيم ثاني، اختيارك هو اللي يطلع.
 
 **أسهل طريقة:** انسخ مجلد `Tools/Themes/desert` (أو `desert-light`) إلى `Themes`، وغيّر الألوان والصور.
 
@@ -67,7 +71,9 @@
 ## English
 
 The game browser has two looks: **Desert** (dark) and **Desert (light)**, switched with the look button at the top, Ctrl+T, or the ☰ menu.
-A theme of your own changes their colours and pictures: a folder with one file, `theme.json`, plus any pictures it uses (optional).
+Ready themes, colours and a background from your own pictures are in Settings, "Look and layout", with no files to write.
+
+To make a theme yourself: a theme of your own changes their colours and pictures: a folder with one file, `theme.json`, plus any pictures it uses (optional).
 
 **Where:** in the Oasis Play folder, under `Themes`:
 
@@ -77,6 +83,8 @@ A theme of your own changes their colours and pictures: a folder with one file, 
 
 Your theme takes the place of the look with the same `id`: `desert` for the dark one, `desert-light` for the light one.
 Updates never touch the `Themes` folder. To go back to the original look, delete your theme's folder.
+
+The folder's theme shows while Settings has Desert picked, with its own colour and background. If you pick another theme there, your pick is what shows.
 
 **Easiest start:** copy `Tools/Themes/desert` (or `desert-light`) to `Themes`, then change the colours and pictures.
 

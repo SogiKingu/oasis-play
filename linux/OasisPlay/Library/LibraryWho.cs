@@ -27,7 +27,7 @@ public sealed class WhoLook
     public WhoLook(bool day, Color? sand = null)
     {
         Day = day;
-        IBrush P(string night, string light) => new SolidColorBrush(Color.Parse(day ? light : night));
+        IBrush P(string night, string light) => new SolidColorBrush(Skin.Parse(day ? light : night));
         Text = P("#F4F1EC", "#1A1D25"); Text2 = P("#B9B2A8", "#4A443D"); Line = P("#1AFFFFFF", "#1A000000"); Glass = P("#0DFFFFFF", "#0D000000");
         Warn = P("#FF8A5C", "#B4471B"); CardBg = P("#F51A1D25", "#FAFFFFFF");
         SandColor = sand ?? Ds.RingColor(day); Sand = new SolidColorBrush(SandColor);

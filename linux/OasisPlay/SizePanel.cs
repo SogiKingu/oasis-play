@@ -56,7 +56,7 @@ public sealed class ScaleBar : RangeBase
 
     public override void Render(DrawingContext dc)
     {
-        Color ink = Color.Parse(day ? "#1A1D25" : "#F4F1EC"), ink2 = Color.Parse(day ? "#5E574D" : "#B9B4AC");
+        Color ink = Skin.Parse(day ? "#1A1D25" : "#F4F1EC"), ink2 = Skin.Parse(day ? "#5E574D" : "#B9B4AC");
         IBrush B(Color c, double a = 1) => new SolidColorBrush(Color.FromArgb((byte)(255 * a), c.R, c.G, c.B));
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(Bounds.Size));
         double y = 30 * k, h = 12 * k, a = At(Minimum), b = At(Maximum), v = At(Value);
@@ -115,7 +115,7 @@ public sealed class SizePanel : Border
     SizePanel(double k, int now, int top, bool day, Action<int, bool> set, Func<int, bool>? others, Action? done, Action? sound)
     {
         this.set = set; this.others = others; this.done = done; this.sound = sound;
-        IBrush P(string dark, string light) => new SolidColorBrush(Color.Parse(day ? light : dark));
+        IBrush P(string dark, string light) => new SolidColorBrush(Skin.Parse(day ? light : dark));
         IBrush ink = P("#F4F1EC", "#1A1D25"), ink2 = P("#B9B4AC", "#5E574D");
         Background = P("#161A21", "#F7F3EC"); BorderBrush = P("#26FFFFFF", "#22000000"); BorderThickness = new Thickness(1); CornerRadius = new CornerRadius(26 * k); Padding = new Thickness(30 * k, 20 * k, 30 * k, 18 * k);
         BoxShadow = BoxShadows.Parse($"0 {10 * k:0} {40 * k:0} 0 #70000000"); Width = 860 * k; Focusable = false; FlowDirection = Lang.En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;

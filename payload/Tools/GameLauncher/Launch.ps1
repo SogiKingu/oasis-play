@@ -202,7 +202,10 @@ function Show-PlayerPicker($pads, $max) {
   $day = $false; try { $day = (Get-Content (Join-Path $env:LOCALAPPDATA 'EmuLauncher\setup-look.txt') -Raw -ErrorAction Stop).Trim() -eq 'day' } catch {}
   function Tx($en, $ar) { if ($global:OasisLang -eq 'en') { $en } else { $ar } }
   $rtl = $global:OasisLang -ne 'en'
-  function Rgb($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString($hex)) }
+  # the theme picked in Settings (linux/OasisPlay/Skin.cs): the desert's colours written here, as they are in it; no file: the desert
+  $toneMap = @{}; try { foreach ($tl in [IO.File]::ReadAllLines((Join-Path $env:LOCALAPPDATA 'EmuLauncher\theme-map.txt'))) { $tk, $tv = $tl -split '=', 2; $toneMap[$tk] = $tv } } catch {}
+  function Tone($hex) { $k = $(if ($day) { 'd:' } else { 'n:' }) + $hex.Substring($hex.Length - 6); if ($toneMap[$k]) { $hex.Substring(0, $hex.Length - 6) + $toneMap[$k] } else { $hex } }
+  function Rgb($hex) { New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString((Tone $hex))) }
   function Pick($night, $light) { if ($day) { Rgb $light } else { Rgb $night } }
   $text = Pick '#F4F1EC' '#1A1D25'; $text2 = Pick '#B9B2A8' '#4A443D'; $line = Pick '#1AFFFFFF' '#1A000000'; $glass = Pick '#0DFFFFFF' '#0D000000'
   $sand = Pick '#FFB062' '#B85A0C'; $cardBg = Pick '#F51A1D25' '#FAFFFFFF'; $ink = Rgb '#15171D'
@@ -228,8 +231,8 @@ function Show-PlayerPicker($pads, $max) {
 
   # the stage: the desert of the games behind (the light one in the light look), dimmed; the card in the middle
   $stage = New-Object Windows.Controls.Grid; $stage.Width = 1920; $stage.Height = 1080; $stage.ClipToBounds = $true
-  $bgPic = Join-Path $root $(if ($day) { 'Tools\Themes\desert-light\desert-day-games.jpg' } else { 'Tools\Themes\desert\desert-night-games.jpg' })
-  if (Test-Path $bgPic) { try { $bgB = New-Object Windows.Controls.Border; $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $bgB.Background = $ib; [void]$stage.Children.Add($bgB) } catch {} }
+  $bgPic = Join-Path $root $(if ($day) { 'Tools\Themes\desert-light\desert-day-games.jpg' } else { 'Tools\Themes\desert\desert-night-games.jpg' }); $tp = $toneMap[$(if ($day) { 'd:picture' } else { 'n:picture' })]; if ($tp) { $bgPic = $tp }
+  if ($bgPic -ne 'none' -and (Test-Path -LiteralPath $bgPic)) { try { $bgB = New-Object Windows.Controls.Border; $ib = New-Object Windows.Media.ImageBrush (New-Object Windows.Media.Imaging.BitmapImage ([Uri]$bgPic)); $ib.Stretch = 'UniformToFill'; $ib.AlignmentY = 'Bottom'; $bgB.Background = $ib; [void]$stage.Children.Add($bgB) } catch {} }
   $shade = New-Object Windows.Controls.Border; $shade.Background = Rgb $(if ($day) { '#66000000' } else { '#8C000000' }); [void]$stage.Children.Add($shade)
   $stack = New-Object Windows.Controls.StackPanel
   $title = TextLine 27 $text 'SemiBold'; $sub = TextLine 17 $text2 'Medium'; $sub.Margin = '0,10,0,0'
@@ -243,7 +246,7 @@ function Show-PlayerPicker($pads, $max) {
     $face = New-Object Windows.Controls.Grid; [void]$face.Children.Add($mark); [void]$face.Children.Add($tick)
     $circle = New-Object Windows.Controls.Border; $circle.Width = 72; $circle.Height = 72; $circle.CornerRadius = 36; $circle.BorderThickness = 2; $circle.Child = $face
     $ring = New-Object Windows.Controls.Border; $ring.CornerRadius = 44; $ring.Padding = 4; $ring.BorderThickness = 3; $ring.HorizontalAlignment = 'Center'; $ring.Child = $circle
-    $glow = New-Object Windows.Media.Effects.DropShadowEffect; $glow.Color = ([Windows.Media.ColorConverter]::ConvertFromString('#FFB062')); $glow.BlurRadius = 22; $glow.ShadowDepth = 0; $glow.Opacity = 0.35
+    $glow = New-Object Windows.Media.Effects.DropShadowEffect; $glow.Color = ([Windows.Media.ColorConverter]::ConvertFromString((Tone '#FFB062'))); $glow.BlurRadius = 22; $glow.ShadowDepth = 0; $glow.Opacity = 0.35
     $name = TextLine 20 $text 'Medium'; $name.Text = (Tx "Player $($i + 1)" "اللاعب $($i + 1)"); $name.Margin = '0,6,0,0'
     $tag = TextLine 16 $text2 'Medium'; $tag.Margin = '0,4,0,0'
     $sp = New-Object Windows.Controls.StackPanel; [void]$sp.Children.Add($ring); [void]$sp.Children.Add($name); [void]$sp.Children.Add($tag)
@@ -256,7 +259,7 @@ function Show-PlayerPicker($pads, $max) {
   $script:pickResult = $null
   function Pill($word, $main) {
     $b = New-Object Windows.Controls.Border; $b.Height = 48; $b.MinWidth = 120; $b.CornerRadius = 24; $b.Padding = '22,0,22,0'; $b.Margin = '6,0,6,0'; $b.Cursor = [Windows.Input.Cursors]::Hand
-    if ($main) { $g = New-Object Windows.Media.LinearGradientBrush; $g.StartPoint = '0,0'; $g.EndPoint = '1,1'; $g.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#FFC27A')), 0)); $g.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString('#F08A3E')), 1)); $b.Background = $g }
+    if ($main) { $g = New-Object Windows.Media.LinearGradientBrush; $g.StartPoint = '0,0'; $g.EndPoint = '1,1'; $g.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Tone '#FFC27A'))), 0)); $g.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString((Tone '#F08A3E'))), 1)); $b.Background = $g }
     else { $b.Background = $glass; $b.BorderBrush = $line; $b.BorderThickness = 1 }
     $t = New-Object Windows.Controls.TextBlock; $t.Text = $word; $t.FontSize = 19; $t.FontWeight = $(if ($main) { 'SemiBold' } else { 'Medium' }); $t.Foreground = $(if ($main) { Rgb '#1B1208' } else { $text }); $t.HorizontalAlignment = 'Center'; $t.VerticalAlignment = 'Center'; $b.Child = $t
     $b

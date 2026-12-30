@@ -73,6 +73,33 @@ namespace GameLauncher
         }
     }
 
+    /// <summary>The theme picked in Settings (linux/OasisPlay/Skin.cs): the desert's colours written here, as they are in it, from theme-map.txt
+    /// beside the user's other choices ("n:FFB062=6CC4FF"). No file: the desert, as written.</summary>
+    public static class Tone
+    {
+        static readonly Dictionary<string, string> map = new Dictionary<string, string>();
+        static Tone()
+        {
+            try
+            {
+                var dir = Environment.GetEnvironmentVariable("OASIS_TEST_STORE");
+                if (string.IsNullOrEmpty(dir)) dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EmuLauncher");
+                var f = System.IO.Path.Combine(dir, "theme-map.txt"); if (!System.IO.File.Exists(f)) return;
+                foreach (var l in System.IO.File.ReadAllLines(f)) { int i = l.IndexOf('='); if (i > 0) map[l.Substring(0, i)] = l.Substring(i + 1); }
+            }
+            catch { }
+        }
+        public static Color C(int r, int g, int b) { return C(255, r, g, b); }
+        public static Color C(int a, int r, int g, int b)
+        {
+            string v; int n;
+            if (map.TryGetValue("n:" + ((r << 16) | (g << 8) | b).ToString("X6"), out v) && int.TryParse(v, System.Globalization.NumberStyles.HexNumber, null, out n)) return Color.FromArgb(a, (n >> 16) & 255, (n >> 8) & 255, n & 255);
+            return Color.FromArgb(a, r, g, b);
+        }
+        /// <summary>Its picture (dark); "": the desert's; "none": no picture.</summary>
+        public static string Picture { get { string v; return map.TryGetValue("n:picture", out v) ? v : ""; } }
+    }
+
     /// <summary>One font for all our screens: Oasis Sans (Vazirmatn's Arabic, IBM Plex's English; dev/make-font.py), from GameLauncher\fonts.</summary>
     public static class UiFont
     {
@@ -344,7 +371,7 @@ namespace GameLauncher
                     var r = new Rectangle(pad / 2, y, W - pad, row - (int)(8 * s));
                     rowAt.Add(new KeyValuePair<int, Rectangle>(i, new Rectangle(r.X + (int)ox, r.Y + (int)oy, r.Width, r.Height)));
                     if (i == Sel) using (var b = new SolidBrush(it.On ? Color.FromArgb(255, 110, 72, 36) : Color.FromArgb(255, 70, 74, 86))) using (var gp = Round(r, (int)(14 * s))) g.FillPath(b, gp);
-                    var col = it.Header ? Color.FromArgb(255, 176, 98) : it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);   // Header: a line that says something (Ask), not a choice
+                    var col = it.Header ? Tone.C(255, 176, 98) : it.On ? Color.White : Color.FromArgb(110, 255, 255, 255);   // Header: a line that says something (Ask), not a choice
                     using (var br = new SolidBrush(col))
                     {
                         float half = UiLang.En ? r.Width - pad : r.Width / 2f - pad / 2f;   // English only: the whole row
@@ -1069,7 +1096,7 @@ namespace GameLauncher
             var scr = front != IntPtr.Zero ? Screen.FromHandle(front) : Screen.PrimaryScreen;
             form.CardOver(scr.Bounds);
             // the desert of the games behind it (the redesign's picture, as the games window), not what was on the screen: it opens over the desktop too
-            try { var gl = System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(typeof(UiFont).Assembly.Location)); var art = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(gl) ?? gl, "Themes", "desert", "desert-night-games.jpg"); if (System.IO.File.Exists(art)) { if (form.Behind != null) form.Behind.Dispose(); form.Behind = new Bitmap(art); } } catch { }
+            try { var gl = System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(typeof(UiFont).Assembly.Location)); var art = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(gl) ?? gl, "Themes", "desert", "desert-night-games.jpg"); if (Tone.Picture != "" && Tone.Picture != "none" && System.IO.File.Exists(Tone.Picture)) art = Tone.Picture; if (Tone.Picture == "none") { if (form.Behind != null) form.Behind.Dispose(); form.Behind = new Bitmap(16, 9); using (var bg = Graphics.FromImage(form.Behind)) bg.Clear(Tone.C(13, 15, 19)); } else if (System.IO.File.Exists(art)) { if (form.Behind != null) form.Behind.Dispose(); form.Behind = new Bitmap(art); } } catch { }
             form.Show(); form.Activate(); QuestionToFront(form, false); form.Refresh();
             Thread.Sleep(200); while (poll() >= 0) { }
             int result = -1, n = names.Length; var again = Stopwatch.StartNew();
