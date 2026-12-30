@@ -511,7 +511,7 @@ public partial class MenuWindow : Window
     /// spot is not taken up again on Linux; the others keep none
     bool KeepsSpot()
     {
-        if (Emu is not ("retroarch" or "duckstation" or "pcsx2")) return false;   // (the same three as Windows)
+        if (Emu is not ("retroarch" or "duckstation" or "pcsx2") || !HasStates) return false;   // (the same three as Windows; not a game with a friend or joined consoles: no spot is kept there)
         var l = GameSetting.For(Emu, Core); GameSetting.Load(Game, l);
         bool On(string id, bool def) => l.FirstOrDefault(s => s.Id == id)?.Saved is { Length: > 0 } v ? v == "on" : Paths.Play(id, def);
         return On("resume", true) && !On("hardcore", false);

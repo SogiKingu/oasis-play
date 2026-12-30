@@ -36,7 +36,7 @@ public sealed partial class LibraryWindow
     static readonly HashSet<string> OneScreen = new() { "gb", "gbc", "gba", "nds", "ds", "n3ds", "3ds", "psp", "psvita", "gamegear", "ngp", "ngpc", "wonderswan", "wonderswancolor", "atarilynx", "virtualboy", "pokemini", "bench", "multiplayer" };
     /// consoles joined by the cable on one screen (LinkPlay.cs): the handhelds' games a friend can join over it. How many it takes; 0: this one can't
     static bool LinkSys(LibSystem s) => LinkPlay.Sys(Opt(s.Command, "Emu"), Opt(s.Command, "Core"), s.Name);
-    static int Linked(LibSystem s, LibGame g) => LinkSys(g.From ?? s) ? LinkPlay.Most(Opt((g.From ?? s).Command, "Emu"), Opt((g.From ?? s).Command, "Core"), g.File) : 0;
+    static int Linked(LibSystem s, LibGame g) => LinkSys(g.From ?? s) ? LinkPlay.Most(Opt((g.From ?? s).Command, "Emu"), Opt((g.From ?? s).Command, "Core"), g.File, wait: false) : 0;
     static bool ShareSys(LibSystem s) => !OneScreen.Contains(s.Name) && s.Command != "";
 
     void ScreenInit()

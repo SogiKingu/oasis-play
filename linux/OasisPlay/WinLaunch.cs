@@ -1262,7 +1262,7 @@ public sealed class WinGame
             w = await Watch(proc!, homeMenu, until, manual, dsv, result is not (2 or 3 or 4));
             result = w.Result;
             Log(result switch { 1 => "Closed by the player", 2 => "Restart for cheats (keep spot)", 3 => "Restart for cheats", 4 => "New controller: choose players", 5 => "Play time over", 6 => "Switch player", _ => $"Exited (code {w.ExitCode})" });
-            FailedFast = room is null or PspNetRoom && result == 0 && (w.ExitCode != 0 && (DateTime.Now - ranAt).TotalSeconds < 15 || (DateTime.Now - ranAt).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
+            FailedFast = room is null or PspNetRoom or LinkRoom && result == 0 && (w.ExitCode != 0 && (DateTime.Now - ranAt).TotalSeconds < 15 || (DateTime.Now - ranAt).TotalSeconds < 3);   // (the games screen's "didn't start" card; also gone in under 3 s with code 0: RetroArch with no Vulkan quits so, and the player saw nothing)
             if (resumeNow && !spotTried && room == null && result == 0 && (DateTime.Now - ranAt).TotalSeconds < 8) FailedFast = true;   // (PCSX2 with a spot it does not open: code 0 after about 3 s)
             // RetroArch gone at once on Vulkan (a PC whose Vulkan does not work): this PC keeps Direct3D 11 from now on, and the game starts
             // again on it right away, once (RaVideo.cs; the settings guard reads the same mark, so update and repair leave it)

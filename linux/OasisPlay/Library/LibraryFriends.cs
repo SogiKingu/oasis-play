@@ -59,6 +59,7 @@ public sealed partial class LibraryWindow
     void FriendsInit()
     {
         ScreenInit(); layers.Children.Add(waitLayer); layers.Children.Add(friendsLayer); Players.FriendsSwitched = FriendsSync; v.CanFriend = (s, g) => Real(s, g) != null;
+        LinkPlay.Found += () => Avalonia.Threading.Dispatcher.UIThread.Post(() => { realOf = default; if (FriendsOpen && frSure == null && !frBusy && frPage is "list" or "with" or "friend") BuildFriends(); v.InvalidateVisual(); });
         AddHandler(PointerMovedEvent, (_, _) => lastMouse = DateTime.Now, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         foreach (var t in new[] { frName, frPass, frRec }) t.PropertyChanged += (_, e) => { if (e.Property == TextBox.TextProperty && FriendsOpen && frPage == "form") FieldText(); };
         Friends.Changed += () => { FriendsPaint(); if (FriendsOpen && frPage is "list" or "friend" or "with" && frSure == null) { if (Friends.State == "out" && frPage != "with") frPage = "signin"; BuildFriends(); } else if (FriendsOpen && frPage == "me") BuildFriends(); };

@@ -464,7 +464,7 @@ public class GameSession
         OasisPlay.Players.Apply(emu.Name, out var raLines, out var rpUser); RetroArch.PlayerLines = raLines; Rpcs3.User = rpUser;
         if (emu.Name is "lichii" or "fritchii") ModStore.FpsAtStart();   // (one frame rate only: the store's mod wins over a community cheat)
         emu.Prepare();   // the virtual keyboard is made now, so the desktop knows it before the first key
-        keepsSpot = emuName is "retroarch" or "duckstation" or "pcsx2";   // these keep the spot when the game is closed (play time over)
+        keepsSpot = Net == null && emuName is "retroarch" or "duckstation" or "pcsx2";   // these keep the spot when the game is closed (play time over)
         DeviceStart();
         PlayMode.Enter();   // the desktop's notifications quiet while playing (PlayMode.cs; the same Tools/play-mode.json as Windows)
         try { if (Manual.Find(rom) is { } mp) { manual = Manual.Pages(mp); Ui.Log("manual: " + mp); } } catch (Exception x) { Ui.Log("manual: " + x.Message); }   // "Game Manual" in the menu (Manual.cs)
@@ -530,7 +530,7 @@ public class GameSession
         try
         {
             double up = (DateTime.Now - emu.Began).TotalSeconds; int code = emu.ExitCode;
-            if (weClosed || Net is not (null or PspNetRoom) || !(up < 3 || up < 15 && code != 0 || up < 8 && spotStart)) { File.Delete(FailFile); return; }
+            if (weClosed || Net is not (null or PspNetRoom or LinkRoom) || !(up < 3 || up < 15 && code != 0 || up < 8 && spotStart)) { File.Delete(FailFile); return; }
             File.WriteAllText(FailFile, WinGame.EmuTitle(emu.Name) + (spotStart ? "|spot" : "")); Ui.Log($"the emulator closed by itself after {up:0.0} s (code {code})");
         }
         catch (Exception x) { Ui.Log("last fail: " + x.Message); }

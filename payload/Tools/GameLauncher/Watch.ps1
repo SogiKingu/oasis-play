@@ -150,7 +150,7 @@ if (-not $spec.Hints.ContainsKey('Cheats')) { $spec.Hints['Cheats'] = 'No cheats
 $spec.MultiDisc = ($Rom -match '\.m3u$' -or ($Emu -ne 'retroarch' -and $Rom -match '\(Disc \d'))   # (RetroArch has a next disc only in a .m3u)
 if ("$($plan.noDisc)" -ne '') { $spec.Disc = ''; $spec.DiscSequence = $null; $spec.Hints['Disc'] = [string]$plan.noDisc }   # PlayStation with a friend: the host changes it for both
 # play time: the end of a child's time today (the emulators that keep the spot when closed just close; the others give 3 minutes to save)
-if ([long]$plan.deadline -gt 0) { $spec.Deadline = [long]$plan.deadline; $spec.TimeKeepsSpot = ($Emu -in 'retroarch', 'duckstation', 'pcsx2') }
+if ([long]$plan.deadline -gt 0) { $spec.Deadline = [long]$plan.deadline; $spec.TimeKeepsSpot = if ($null -ne $plan.keepsSpot) { [bool]$plan.keepsSpot } else { $Emu -in 'retroarch', 'duckstation', 'pcsx2' } }   # (not in a game with a friend or with joined consoles)
 if ($null -ne $plan.askClose) { $spec.AskClose = [bool]$plan.askClose }   # (the spot is not kept: "Close Game" asks first)
 try { $spec.SwitchPlayer = Test-AccountsOn (Get-Players $root) } catch {}
 # a handheld or laptop (Settings > Playing > Handheld device): its battery in the menu, the spot saved at 5% and before it sleeps, battery saver
