@@ -13,7 +13,11 @@
 - أربعة أجهزة جديدة: Xbox و Xbox 360 و PS Vita و TurboGrafx-CD، واسمه في اليابان PC Engine CD. اخترها من الإعدادات، والمحاكيات تنزل لحالها. Xbox و PS Vita و TurboGrafx-CD يحتاجون ملفات النظام من جهازك، والبرنامج يقول لك وش الملف ووين تحطه
 - كل لاعب له حفظه في الأجهزة الجديدة
 - «العب مع صاحبك» وكل واحد من جهازه صار يشتغل مع الأركيد و Atari 2600 و TurboGrafx-CD، بدعوة أو برمز. ولو اللعبة ما تثبت على الجهازين، البرنامج ينبهكم وتلعبونها على شاشة واحد منكم
-- ألعاب PlayStation 1 تلعبونها كل واحد من جهازه، بدعوة من «العب مع صاحبك». والحفظ حفظ اللي دعا
+- ألعاب PlayStation 1 و PlayStation 2 تلعبها مع صاحبك، كل واحد من جهازه، بدعوة من «العب مع صاحبك». والحفظ حفظ اللي دعا. و PS2 ينزل لها برنامج صغير أول مرة بس
+- ألعاب Saturn و MSX و Atari 7800 بنفس الطريقة، بدعوة ولصاحب واحد
+- ألعاب الكيبل في Game Boy و Game Boy Color و Game Gear تلعبها مع صاحبك بدعوة، كل واحد من جهازه وعلى حفظه
+- ألعاب الكيبل في Game Boy Advance على شاشة وحدة، من لاعبين إلى أربعة: كل واحد له صورته ويده وحفظه. وصاحبك يقدر يدخل معك من جهازه. و Game Gear نفس الشي للاعبين اثنين
+- ألعاب PS Vita اللي فيها Ad Hoc تلعبونها كل واحد من جهازه، وأنتم في نفس البيت، بدعوة
 - ألعاب Dreamcast تلعبها مع صاحبك، كل واحد من جهازه، بدعوة. لملفات chd ولصاحب واحد، وأول مرة ينزل لها برنامج صغير. والحفظ حفظ اللي دعا
 - ألعاب Xbox الأصلي اللي فيها System Link تلعبونها كل واحد من جهازه، لين أربعة أجهزة، بدعوة
 - أونلاين PSP رجع في 36 لعبة، مثل Syphon Filter: Dark Mirror و FIFA و Need for Speed، تلعبها مع ناس من كل مكان. اختر اسمك من الإعدادات، صفحة الأونلاين، وبعدها لما تفتح اللعبة نسألك: عادي أو أونلاين؟
@@ -45,6 +49,9 @@
 - PS2: «كمّل من وين وقفت» كانت تقفل اللعبة على طول إذا PCSX2 تحدّث وتغيّرت طريقة حفظه للمكان. الحين اللعبة تبدأ من أولها ويقول لك البرنامج ليش، والمكان القديم ما ينحذف. والتحديث اللي يوقف أماكنك الجديدة ينتظر لين أسبوعين، وينبهك قبلها عشان تحفظ داخل اللعبة
 - اللعبة المترجمة يطلع على غلافها «مترجمة» أول ما ينزل الغلاف أو تختاره، ومع كل أنواع الصور. قبل كان أول غلاف لها ينتظر المرة الجاية اللي تفتح فيها البرنامج، وبعض الصور ما يطلع عليها أبداً
 - لو نسخة اللعبة عند صاحبك غير نسختك، ينقال لكم الاثنين بدل ما تنتظره
+- لو صاحبك دعاك وقفل برنامجه قبل ما توافق، البرنامج يقول لك خلال ثواني. قبل كنت تنتظر دقايق
+- ويندوز بس: إذا قفلت اللعبة والمحاكي للحين يحفظ، البرنامج ينتظره يخلص. قبل كان يوقفه بعد أربع ثواني
+- ويندوز بس: حذف Oasis Play يشيل معه قواعد جدار الحماية اللي سواها للعب مع أصحابك
 
 </div>
 
@@ -57,7 +64,11 @@ For **Windows** and **Linux**.
 - Four new systems: Xbox, Xbox 360, PS Vita and TurboGrafx-CD, called PC Engine CD in Japan. Pick them in Settings and their emulators download by themselves. Xbox, PS Vita and TurboGrafx-CD need the system files from your own console, and the program says which file and where it goes
 - Every player has their own saves on the new systems
 - "Play with a friend", each on their own PC, now works with Arcade, Atari 2600 and TurboGrafx-CD, by an invite or a code. If a game does not stay the same on both PCs, the program tells you, and you play it on one player's screen
-- PlayStation 1 games can be played each on their own PC, by an invite from "Play with a friend". The save is that of the one who invites
+- PlayStation 1 and PlayStation 2 games can be played with a friend, each on their own PC, by an invite from "Play with a friend". The save is that of the one who invites. For PS2 a small program downloads, the first time only
+- Saturn, MSX and Atari 7800 games the same way, by invite and with one friend
+- Link cable games on Game Boy, Game Boy Color and Game Gear can be played with a friend by invite, each on their own PC and their own save
+- Link cable games on Game Boy Advance on one screen, two to four players: each with their own picture, controller and save. A friend can join from their own PC. Game Gear the same for two players
+- PS Vita games with Ad Hoc can be played each on their own PC, in the same home, by invite
 - Dreamcast games can be played with a friend, each on their own PC, by invite. For .chd files and one friend; a small program for it downloads the first time. The save is that of the one who invites
 - Original Xbox games with System Link can be played each on their own PC, up to four PCs, by invite
 - PSP online is back for 36 games, such as Syphon Filter: Dark Mirror, FIFA and Need for Speed, with people anywhere. Pick your name in Settings, on the Online page; then opening one of these games asks: normally or online?
@@ -88,6 +99,9 @@ For **Windows** and **Linux**.
 - Windows only: with a keyboard and no controller, RetroArch games could open without the program's settings for them, such as cheats from the in-game menu. Now they always open with them
 - PS2: "Continue where you left off" closed the game at once after a PCSX2 update that changed how it keeps the spot. Now the game starts from the beginning and the program says why, and the old spot is not deleted. An update that would stop your recent spots waits up to two weeks, and tells you first so you can save inside the game
 - If your friend's copy of the game is a different one, you are both told instead of you waiting
+- If a friend invites you and closes the program before you accept, you are told within seconds. Before, you waited for minutes
+- Windows only: when you close a game and the emulator is still saving, the program waits for it. Before, it was stopped after four seconds
+- Windows only: removing Oasis Play also removes the firewall rules it made for playing with friends
 - A translated game gets "Translated" on its cover as soon as the cover downloads or you pick it, with every kind of picture. Before, its first cover waited for the next time you opened the program, and some pictures never got it
 
 ## 0.33.0
