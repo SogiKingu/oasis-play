@@ -73,7 +73,7 @@ public sealed partial class LibraryWindow
             Environment.GetEnvironmentVariable("OASIS_EMU_FAKE") is { Length: > 0 } ? "" : "emulators"),
         Both("Oasis Play update", () => Behind("Oasis Play update", OwnUpdate), Environment.GetEnvironmentVariable("OASIS_UPDATE_SOURCE") is { Length: > 0 } ? "" : "update"),
         // who plays (accounts on): "Who are you?" in its own window over the games, then their favourites and last played
-        new("who", On(() => { if (who) WinWho(); }), On(() => { if (who) LinuxWho(); }), "who"),
+        Both("who", () => { if (who) AskWho(); }, "who"),
         Both("the player's lists", () => { lock (Setup.GameList.Gate) Players.SwapLists(Players.ListsWanted()); }, "who"),
         Both("the player's lists read", () => { blocking.TryRemove("who", out _); ReadLists(); }),
         // the PlayStation / Xbox button no longer opens Steam over a game (once per Steam user)
@@ -147,37 +147,13 @@ public sealed partial class LibraryWindow
             Dispatcher.UIThread.Post(() => { if (Environment.GetEnvironmentVariable("OASIS_UPDATE_TEST") == "now") UpdateNow(); else Close(); });
     }
 
-    void WinWho()
-    {
-        Dispatcher.UIThread.Post(() => { v.Busy = blocking.TryGetValue("who", out var s) ? s : null; v.InvalidateVisual(); });
-        try
-        {
-            try { newsShown?.WaitForExit(30 * 60000); } catch { }   // (after "What's new": not two windows over the games at once)
-            AllowSetForegroundWindow(-1);
-            WinJobs.PsCommand($"$root = {WinJobs.Q(Paths.Root)}; $gl = {WinJobs.Q(GL)}\n" + @"
-try { . (Join-Path $gl 'language.ps1') } catch {}
-. (Join-Path $gl 'players.ps1')
-$po = Get-Players $root
-if (Test-AccountsOn $po) {
-  $dll = Join-Path $gl 'bin\GameLauncher.Pads.dll'; $src = Join-Path $gl 'src'
-  if (-not (Test-Path $dll) -or ((Get-ChildItem $src -Filter *.cs | Measure-Object LastWriteTime -Maximum).Maximum -gt (Get-Item $dll).LastWriteTime)) {
-    New-Item -ItemType Directory -Force (Split-Path $dll) | Out-Null
-    Add-Type -Path (Join-Path $src 'Pads.cs'), (Join-Path $src 'Menu.cs'), (Join-Path $src 'MenuLooks.cs'), (Join-Path $src 'Fps.cs') -OutputAssembly $dll -OutputType Library -ReferencedAssemblies System, System.Windows.Forms, System.Drawing, System.Xml }
-  Add-Type -Path $dll
-  [GameLauncher.UiLang]::En = ($global:OasisLang -eq 'en')
-  [void][GameLauncher.Pads]::Init($gl)
-  do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild $po))
-  [GameLauncher.Pads]::Shutdown()
-}", 60 * 60000, "who");
-        }
-        finally { Dispatcher.UIThread.Post(() => { v.Busy = null; v.InvalidateVisual(); Front(); }); }
-    }
-    void LinuxWho()
+    /// "Who are you?" over the whole screen (Pickers.Who, the same on Windows and Linux)
+    void AskWho()
     {
         try { newsShown?.WaitForExit(30 * 60000); } catch { }
         while (running != null && !startClosed) Thread.Sleep(200);   // (the controller check from its notice: one window at a time)
         var done = new ManualResetEventSlim();
-        Dispatcher.UIThread.Post(() => { Run(Lang.Tr("اختار مين يلعب …", "Pick who is playing …"), (Environment.ProcessPath!, new List<string> { "who" }), done.Set); if (running == null) done.Set(); });
+        Dispatcher.UIThread.Post(() => { Run(Lang.Tr("اختر مين يلعب …", "Pick who is playing …"), (Environment.ProcessPath!, new List<string> { "who", "--root", Paths.Root }), done.Set); if (running == null) done.Set(); });
         done.Wait();
     }
 }

@@ -149,7 +149,7 @@ public sealed partial class LibraryWindow
         // (a game started at once waits for "Who are you?": known now, before its turn comes; the settings guard while it runs; its own
         // saves and its emulator's update are per game, WaitToPlay)
         bool who = false; try { who = Players.AccountsOn(); } catch { }
-        if (who) blocking["who"] = Lang.Tr("اختار مين يلعب …", "Pick who is playing …");
+        if (who) blocking["who"] = Lang.Tr("اختر مين يلعب …", "Pick who is playing …");
         SacNotice(); NewsNotice(); PadCheckNotice(); NewSystemsNotice(); FindUpdate(); Players.RpcnMove();   // (before the saves go up)
         // a game picked at once waits for the settings guard, on Linux also for the saves' drive
         blocking["emu"] = Checking; if (!OperatingSystem.IsWindows()) blocking["drive"] = Lang.Tr("جاري التجهيز …", "Getting ready …");
@@ -295,7 +295,7 @@ public sealed partial class LibraryWindow
     void PadCheckNotice()
     {
         if (File.Exists(Setup.PadCheck.DoneFile)) return;
-        Notify(Lang.Tr("أول مرة؟ اضغط هنا وجرّب يد التحكم واختار زر القائمة", "First time? Click here to try your controller and pick the menu button"), act: () =>
+        Notify(Lang.Tr("أول مرة؟ اضغط هنا وجرّب يد التحكم واختر زر القائمة", "First time? Click here to try your controller and pick the menu button"), act: () =>
             Run(Lang.Tr("يفتح تجربة يد التحكم …", "Opening the controller check …"), (Environment.ProcessPath!, new List<string> { "padcheck", "--root", Paths.Root }), Pads.RereadMenu));
     }
 

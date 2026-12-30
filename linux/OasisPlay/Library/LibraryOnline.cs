@@ -294,7 +294,7 @@ public sealed partial class LibraryWindow
         {
             // ---- the room: you, the game, your friend
             bool ends = sc != null ? EndsWord(sc.Way) != "" : inv == null && frGame is { } eg && EndsWord(eg) != "";   // (one more line under the seats)
-            double cs = Math.Clamp(h - Ds.HintBarH - 90 - (low ? frPage == "screen" ? 344 : 300 : 400) - (ends && frPage != "screen" ? 62 : 0), 150, 340), sw = Math.Clamp(cs * 1.22, 230, 420); if (cs + 2 * sw + 130 > w) sw = Math.Max(200, (w - cs - 130) / 2);
+            double cs = Math.Clamp(h - Ds.HintBarH - 90 - (low ? frPage == "screen" ? 344 : 300 : 400) - (!ends ? 0 : frPage != "screen" ? 62 : 44), 150, 340), sw = Math.Clamp(cs * 1.22, 230, 420); if (cs + 2 * sw + 130 > w) sw = Math.Max(200, (w - cs - 130) / 2);
             Border Seat(Control face, string name, string state, bool here, bool good)
             {
                 var s = new StackPanel { Spacing = cs < 240 ? 8 : 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0) }; face.HorizontalAlignment = HorizontalAlignment.Center; s.Children.Add(face);

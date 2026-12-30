@@ -356,9 +356,9 @@ public static class Pickers
         var tiles = here.Select(Tile).ToList(); int sel = Math.Max(0, here.FindIndex(p => p.id == cur));
         // with a child on this PC someone has to be picked (back would leave a child on the last grown-up's account)
         bool must = Players.HasChild(list);
-        void Ask() => Who(tiles, sel, i =>
+        void Ask() => Who(tiles, sel, !must, i =>
         {
-            if (i < 0) { if (must) Ask(); else done(false); return; }
+            if (i < 0) { done(false); return; }
             var p = here[i]; sel = i;
             void Keep() { var (o, _, l) = Players.Load(); Players.Save(o, p.id, l); Ui.Log("player: " + p.name); done(true); }
             if (p.code == "") Keep();
@@ -367,28 +367,51 @@ public static class Pickers
         Ask();
     }
 
-    // ---------------- "Who are you?": the games window's «مين يلعب؟» card (a circle per player in their colour with their first letter,
-    // the name and one line under it, the chosen one in the sand ring)
+    // ---------------- "Who are you?": the whole screen over the desert of the games, a big circle per player in their colour with their first
+    // letter, the name and one line under it, the chosen one bigger in the sand ring. The same on Windows and Linux (the owner, 2026-12-29: until
+    // 0.33 Windows drew it by itself, Menu.cs PickWho, and Linux had a small card); a button to go back for the mouse
     public class WhoTile { public string Name = "", En = "", Ar = "", Color = ""; public bool Faded, Locked; }
-    public static void Who(List<WhoTile> tiles, int sel, Action<int> done)
+    /// back: false = someone has to be picked (no button and no key to go back)
+    public static void Who(List<WhoTile> tiles, int sel, bool back, Action<int> done)
     {
         var w = Screen(); bool closed = false; int n = tiles.Count; sel = Math.Clamp(sel, 0, Math.Max(0, n - 1));
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
-        void Finish(int r) { if (closed) return; closed = true; t.Stop(); w.Close(); Ui.Log("who: " + (r < 0 ? "back" : tiles[r].Name)); done(r); }
-        var sp = new StackPanel { Spacing = Ds.S3 };
-        L.Head(sp, Lang.Tr("مين أنت؟", "Who are you?"), Lang.Tr("كل لاعب له ملفات حفظه، ويكمل من مكانه.", "Every player has their own saves and goes on where they left off."));
-        var row = L.Row(); var cells = new List<Border>();
+        void Finish(int r) { if (closed || r < 0 && !back) return; closed = true; t.Stop(); w.Close(); Ui.Log("who: " + (r < 0 ? "back" : tiles[r].Name)); done(r); }
+        // up to 6 in a row; more: smaller circles closer together
+        double d = n <= 4 ? 136 : n <= 6 ? 120 : 96, step = Math.Min(232, 1760.0 / Math.Max(1, n)); if (step < d + 32) d = step - 32;
+        const double big = 1.18; double box = d * big + 40;
+        var sp = new StackPanel { FlowDirection = Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, MinWidth = 900 };
+        sp.Children.Add(L.Tx(Lang.Tr("مين أنت؟", "Who are you?"), 48, L.Text, Ds.Strong, true));
+        var sub = L.Tx(Lang.Tr("كل لاعب له ملفات حفظه، ويكمل من مكانه.", "Every player has their own saves and goes on where they left off."), Ds.Small, L.Text2, Ds.Medium, true); sub.Margin = new Thickness(0, 6, 0, 28); sp.Children.Add(sub);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center }; var cells = new List<Border>(); var paint = new List<Action<bool>>();
         for (int i = 0; i < n; i++)
         {
             var it = tiles[i]; IBrush fill; try { fill = Ui.B(it.Color != "" ? it.Color : WhoLook.Colors[i % WhoLook.Colors.Length]); } catch { fill = Ui.B(WhoLook.Colors[i % WhoLook.Colors.Length]); }
-            var cell = L.Cell(L.Circle(it.Name.Trim().Length > 0 ? it.Name.Trim()[..1].ToUpperInvariant() : "?", fill, it.Faded), it.Name, Rtl ? it.Ar : it.En, it.Faded, it.Locked);
+            var letter = new TextBlock { Text = it.Name.Trim().Length > 0 ? it.Name.Trim()[..1].ToUpperInvariant() : "?", Foreground = Ui.B("#15171D"), FontWeight = Ds.Medium, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight };
+            var circle = new Border { Background = fill, Opacity = it.Faded ? 0.55 : 1, Child = letter };
+            var ring = new Border { Padding = new Thickness(5), BorderThickness = new Thickness(4), BorderBrush = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var face = new Grid { Children = { circle } }; ring.Child = face; Border? badge = null;
+            if (it.Locked)   // a code to type: a small lock at the circle's lower end side
+            {
+                var ic = Setup.SettingsView.Ico(0xf023, Ds.IconS, Ui.B("#C8CDDC")); ic.HorizontalAlignment = HorizontalAlignment.Center; ic.VerticalAlignment = VerticalAlignment.Center;
+                badge = new Border { Background = Ui.B("#1E263C"), Child = ic, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom }; face.Children.Add(badge);
+            }
+            var name = L.Tx(it.Name, 24, it.Faded ? L.Text2 : L.Text, Ds.Strong, true); name.Height = 42; name.TextWrapping = TextWrapping.NoWrap; name.TextTrimming = TextTrimming.CharacterEllipsis;
+            var tag = L.Tx(Rtl ? it.Ar : it.En, Ds.Caption, it.Faded ? L.Warn : L.Text2, Ds.Medium, true);
+            var cell = new Border { Width = step, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand), Child = new StackPanel { Spacing = 4, Margin = new Thickness(6, 0), Children = { new Border { Height = box, Child = ring }, name, tag } } };
             row.Children.Add(cell); cells.Add(cell);
+            paint.Add(on =>
+            {
+                double c = on ? d * big : d; circle.Width = circle.Height = c; circle.CornerRadius = new CornerRadius(c / 2); letter.FontSize = c * 0.44; ring.CornerRadius = new CornerRadius(c / 2 + 9);
+                ring.BorderBrush = on ? L.Sand : Brushes.Transparent; ring.BoxShadow = on ? new BoxShadows(new BoxShadow { Blur = 26, Spread = 3, Color = Color.FromArgb(0x55, L.SandColor.R, L.SandColor.G, L.SandColor.B) }) : default;
+                if (badge != null) { badge.Width = badge.Height = c * 0.3; badge.CornerRadius = new CornerRadius(c * 0.15); }
+                name.FontSize = on ? 27 : 24;
+            });
         }
         sp.Children.Add(row);
-        sp.Children.Add(L.Keys(Lang.Tr("✕ هذا أنا      ◀ ▶ غيّر      ○ رجوع", "✕ That's me      ◀ ▶ Change      ○ Back")));
-        sp.Children.Add(L.Pills(L.Pill(Lang.Tr("رجوع", "Back"), false, () => Finish(-1))));
-        Put(w, L.Card(sp, Math.Max(640, Math.Min(n, 6) * 144 + 64)), () => Finish(-1));
-        void Paint() { for (int i = 0; i < n; i++) L.PaintCell(cells[i], i == sel); }
+        if (back) { var pill = L.Pills(L.Pill(Lang.Tr("رجوع", "Back"), false, () => Finish(-1))); pill.Margin = new Thickness(0, 36, 0, 0); sp.Children.Add(pill); }
+        w.Content = Setup.Dlg.Stage(sp, Lang.Tr("✕ هذا أنا      ◀ ▶ غيّر", "✕ That's me      ◀ ▶ Change") + (back ? Lang.Tr("      ○ رجوع", "      ○ Back") : ""), small: false);
+        void Paint() { for (int i = 0; i < n; i++) paint[i](i == sel); }
         Paint();
         void Move(int by) { if (n == 0) return; sel = (sel + by + n) % n; Paint(); }
         // left / right as they look (Arabic: the first player at the right), up / down too

@@ -1112,7 +1112,7 @@ public sealed class WinGame
         bool canResume = false; string? spotFile = null;
         if (resumeState == "")
         {
-            if (Emu == "retroarch") { var b = Path.GetFileNameWithoutExtension(Rom); try { canResume = Directory.Exists(raStates) && Directory.EnumerateFiles(raStates, b + ".state.auto", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchType = MatchType.Win32 }).FirstOrDefault(f => !OldSpot.Is(Rom, f)) is { } sf && (spotFile = sf) != ""; } catch { } }
+            if (Emu == "retroarch") { var b = Path.GetFileNameWithoutExtension(Rom); try { canResume = Directory.Exists(raStates) && Directory.EnumerateFiles(raStates, b + ".state.auto", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchType = MatchType.Win32 }).FirstOrDefault(f => !OldSpot.Is(Rom, f, Core)) is { } sf && (spotFile = sf) != ""; } catch { } }
             else if (Emu == "duckstation") canResume = Prop(resumeMap, resumeKey) is { } dp && !OldSpot.Since(Rom, dp.ToString());
             else if (Emu == "pcsx2") canResume = Prop(resumeMap, pcsx2Key) is { } rp && File.Exists(spotFile = rp.ToString());
         }
@@ -1394,24 +1394,16 @@ public sealed class WinGame
         if (entering != null) await Task.Run(() => { try { entering.WaitForExit(60000); } catch { } });   // (on before it goes off)
         PlayMode(false);
     }
-    /// "Switch player" in the game's menu: "Who are you?" (the same as the games window's start, LibraryJobs.WhoCommand)
+    /// "Switch player" in the game's menu: "Who are you?" (the same as at the games window's start, StartSteps.AskWho)
     void SwitchPlayer()
     {
         if (DryRun) { DryNote("switch player", "Who are you?"); Log("dry run: Who are you? not shown"); return; }
-        var q = Setup.WinJobs.Q;
-        var cmd = $"$root = {q(root)}; $gl = {q(here)}\n" + @"
-try { . (Join-Path $gl 'language.ps1') } catch {}
-. (Join-Path $gl 'players.ps1')
-$dll = Join-Path $gl 'bin\GameLauncher.Pads.dll'
-Add-Type -Path $dll
-[GameLauncher.UiLang]::En = ($global:OasisLang -eq 'en')
-[void][GameLauncher.Pads]::Init($gl)
-$was = [string](Get-Players $root).current
-do { $picked = Show-WhoPicker $root } while (-not $picked -and (Test-HasChild (Get-Players $root)))
-[GameLauncher.Pads]::Shutdown()
-try { $po = Get-Players $root; [void](Switch-EsdeLists $root $(if (Test-AccountsOn $po) { [string]$po.current } else { 'main' })) } catch {}
-""picked=$picked was=$was""";
-        try { AllowSetForegroundWindow(-1); var r = Setup.WinJobs.PsCommand(cmd, 60 * 60000, "who (switch player)"); Log("switch player: " + r.output.Trim()); SwitchedPlayer = true; }
+        try
+        {
+            string was = Players.Load().current; AllowSetForegroundWindow(-1);
+            using (var p = Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, ArgumentList = { "who", "--root", Paths.Root } })!) p.WaitForExit(60 * 60000);
+            Players.SwapLists(Players.ListsWanted()); Log($"switch player: {was} -> {Players.Load().current}"); SwitchedPlayer = true;
+        }
         catch (Exception e) { Log("switch player: " + e.Message); }
     }
 

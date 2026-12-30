@@ -327,7 +327,7 @@ public class GameSession
         if (!On("resume", true) || On("hardcore", false)) return null;
         if (emuName != "retroarch") return (string?)ResumeMap()[ResumeKey] is { } f && File.Exists(f) && !OldSpot.Is(rom, f) ? f : null;
         var d = StatesDir(Path.Combine(Setup.EmuDirs.Ra, "states")); var name = Path.GetFileNameWithoutExtension(rom) + ".state.auto";
-        return Directory.Exists(d) ? Directory.EnumerateFiles(d, "*.state.auto", Deep).FirstOrDefault(x => Path.GetFileName(x) == name && !OldSpot.Is(rom, x)) : null;   // (compared, not searched for: a name can have [ ] or *)
+        return Directory.Exists(d) ? Directory.EnumerateFiles(d, "*.state.auto", Deep).FirstOrDefault(x => Path.GetFileName(x) == name && !OldSpot.Is(rom, x, emu.Core)) : null;   // (compared, not searched for: a name can have [ ] or *)
     }
     FriendWant? want;   // (a game with a friend, picked in the games window: Online.cs)
     void Continue()

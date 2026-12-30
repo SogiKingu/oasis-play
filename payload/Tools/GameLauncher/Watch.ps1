@@ -131,6 +131,7 @@ switch ($Emu) {
     $spec.Hints['Cheats'] = 'Only Breath of the Wild has cheats in Cemu|بس Breath of the Wild فيها أكواد غش في Cemu'
   }
   'gopher64' { $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute; [GameLauncher.InGameMenu]::GoesOn = $true }   # Nintendo 64 with a friend: the game goes on under the menu
+  'flynet' { $spec.Screenshot = 'f8'; $spec.Hints['Fps'] = $hFpsOn; $spec.Hints['Mute'] = $hNoMute; [GameLauncher.InGameMenu]::GoesOn = $true }   # Dreamcast with a friend: the same (Flycast itself, DreamcastPlay.cs)
   'pspnet' { $spec.Screenshot = 'f8'; $spec.Mute = 'f9'; $spec.Hints['Fps'] = $hFpsOn; [GameLauncher.InGameMenu]::Online = $true }   # a PSP game online with people: PPSSPP itself (PspNet.cs)
   'azahar' { $spec.Mute = 'ctrl+m'; $spec.Hints['Fps'] = $hFpsOn }   # 3DS with a friend: Azahar itself
   'rpcs3' { $spec.Hints['Cheats'] = 'PS3: no cheats, only performance patches|PS3: ما فيه أكواد غش، بس باتشات أداء' }

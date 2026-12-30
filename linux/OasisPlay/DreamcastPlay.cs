@@ -81,7 +81,8 @@ public sealed record FlycastRoom(bool Host, int Port, int Buffer, string Out, st
     public override List<string> Args(string rom, string nick) => new() { rom };
     public override Dictionary<string, string> Env(string rom)
     {
-        var e = new Dictionary<string, string> { ["SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS"] = "0" };
+        // our menu is open over the running game: the buttons pressed in it are not the game's (Flycast would take them in the background too)
+        var e = new Dictionary<string, string> { ["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "0", ["SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS"] = "0" };
         if (OperatingSystem.IsWindows()) return e;
         e["XDG_CONFIG_HOME"] = Path.GetDirectoryName(Conf)!; e["XDG_DATA_HOME"] = Path.GetDirectoryName(Data)!; e["SDL_JOYSTICK_HIDAPI"] = Pads.Compat ? "0" : "1";
         if (Environment.GetEnvironmentVariable("DISPLAY") is { Length: > 0 }) e["SDL_VIDEODRIVER"] = "x11";   // (our menu is an X11 window: it stays over the game)
@@ -125,7 +126,7 @@ public sealed class DreamcastPlay : RoomPlay
     protected override void Watch()
     {
         var sw = Stopwatch.StartNew();
-        if (host) { new Thread(HandOut) { IsBackground = true, Name = "dreamcast cards" }.Start(); File.WriteAllText(Room!.Out + ".go", ""); }
+        if (host) { var all = DcCard.Pack(); new Thread(() => HandOut(all)) { IsBackground = true, Name = "dreamcast cards" }.Start(); File.WriteAllText(Room!.Out + ".go", ""); }
         else
         {
             for (int n = 0; !over; n++)
@@ -144,9 +145,8 @@ public sealed class DreamcastPlay : RoomPlay
     }
     /// (closed here: the friend's side is told at once, not after this game's saves are put away)
     bool Closed() { if (!File.Exists(Room!.Out + ".gone")) return false; gone = "here"; Tell("bye", true); return true; }
-    void HandOut()
+    void HandOut(byte[] all)
     {
-        var all = DcCard.Pack();
         try { while (!over) { using var c = desk!.AcceptTcpClient(); try { var s = c.GetStream(); s.ReadTimeout = 20000; if (s.ReadByte() < 0) continue; s.Write(all); s.Flush(); s.ReadByte(); } catch (IOException e) { Log("cards: " + e.Message); } } }
         catch (Exception e) { if (!over) Log("cards: " + e.Message); }
     }
@@ -230,7 +230,7 @@ public static class DcCard
                 if (File.Exists(own)) File.Copy(own, Path.Combine(RoomPlay.Folder, "dreamcast-before-" + name), true);
                 Directory.CreateDirectory(Path.GetDirectoryName(own)!); File.WriteAllBytes(own + ".new", b); File.Move(own + ".new", own, true); news = true; said.Add(name);
             }
-            if (news && (string?)j["key"] is { } key) OldSpot.Saved(key); Log("back: " + (news ? string.Join(" ", said) : "nothing new")); File.Delete(Note);
+            if (news && (string?)j["key"] is { } key) { OldSpot.Saved(key); OldSpot.Saved(OldSpot.Dreamcast); } Log("back: " + (news ? string.Join(" ", said) : "nothing new")); File.Delete(Note);
         }
         catch (Exception e) { Log(e.Message); }
     }

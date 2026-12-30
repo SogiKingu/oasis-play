@@ -71,7 +71,11 @@ public static class OldSpot
     }
     /// the same for a spot known by its time only (DuckStation on Windows: resume.json)
     public static bool Since(string rom, string time) => (string?)All()[Key(rom)] is { } s && DateTime.TryParse(s, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) && DateTime.TryParse(time, null, System.Globalization.DateTimeStyles.RoundtripKind, out var at) && at.ToUniversalTime() < t;
-    public static bool Is(string rom, string state) => (string?)All()[Key(rom)] is { } s && DateTime.TryParse(s, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) && File.GetLastWriteTimeUtc(state) < t;
+    /// Dreamcast: one memory card for all its games and players, and a spot has the whole card in it: going back in any of them would undo the save
+    public const string Dreamcast = "dreamcast";
+    public static bool Is(string rom, string state, string core) => Is(rom, state) || core == "flycast" && Older(Dreamcast, state);
+    public static bool Is(string rom, string state) => Older(Key(rom), state);
+    static bool Older(string key, string state) => (string?)All()[key] is { } s && DateTime.TryParse(s, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) && File.GetLastWriteTimeUtc(state) < t;
 }
 
 /// one game with friends, each on their own PC, either side. Everything it tells comes on the UI thread
