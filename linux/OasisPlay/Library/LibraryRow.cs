@@ -78,11 +78,12 @@ public sealed partial class LibraryView
                     dc.DrawRectangle(Br(Th.Panel), null, box, r, r);
                     Text(dc, T(Named(g), Ds.Label * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true);
                 }
-                Mark(dc, g, box, r);
+                bool dated = sel && g.LastPlayed != ""; Mark(dc, g, box, r, Badged(s) ? 24 * U : dated && CoverMarks.Style == "fade" ? 40 * U : 0, g.Favorite ? 52 * U : 0);
                 Soft(dc, box, r, HitKind.Game, i); if (sel) Ring(dc, box, r, RingOn);   // (the one focus ring: Systems.cs Ring)
                 if (g.Favorite) Star(dc, new Point(Rtl ? box.X + 30 * U : box.Right - 30 * U, box.Bottom - 30 * U), 17 * U);
                 if (Badged(s) && (g.Group ?? g.From) is { } dev) Badge(dc, dev, box, sel);
-                if (sel && g.LastPlayed != "") PlayedTag(dc, g, box);
+                if (dated) PlayedTag(dc, g, box);
+                if (Below(g)) MarkBelow(dc, g, box.Center.X, box.Bottom + (Badged(s) ? 24 : 10) * U, box.Width, Ds.Small * UT);
             }
             x += w + rgap;
         }

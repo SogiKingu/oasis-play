@@ -2,7 +2,7 @@
 // again, only on its own system (libretro-thumbnails, then LaunchBox for what that has not), with the matching that never drops a
 // subtitle (Media.Close). The new ones are fetched first into a folder of their own: no internet, nothing changes. Then the game's old
 // pictures are moved (never deleted) to Backup/replaced-pictures/<when>/<system>/..., and the new ones go in their place; none found: the
-// game shows its name instead of a wrong cover. The multiplayer list's copy and the clean original a translated copy's label is made from
+// game shows its name instead of a wrong cover. The multiplayer list's copy and the clean original an Arabic copy's cover goes over
 // (Backup/arabic-covers, GameList.Labels / arabic-copies.ps1) follow. Windows and Linux the same (no PowerShell).
 using System.Xml.Linq;
 
@@ -146,6 +146,8 @@ public static class CoverFix
         var sub = Path.GetDirectoryName(rel) ?? ""; var b = Path.GetFileNameWithoutExtension(rel); var noExt = Path.ChangeExtension(rel, null)!;
         var bk = Path.Combine(Paths.Root, "Backup", "replaced-pictures", DateTime.Now.ToString("yyyyMMdd-HHmmss")); bool any = false;
         var arabic = Path.Combine(Paths.Root, "Backup", "arabic-covers", sys);
+        // (an old green band goes out of the picture first, while its note still says it is there)
+        if (sub == "" && Path.Combine(arabic, "state", b + ".txt") is var note && File.Exists(note) && !File.ReadAllText(note).StartsWith("v3")) GameList.Labels(Ui.Log, (sys, b));
         // in the multiplayer list too: its pictures are copies of these (links on Windows), made again here
         var mp = $"{sys} - {noExt.Replace("/", " ~ ")}"; bool inMp = false;
         try { var mgl = Path.Combine(EsData, "gamelists", "multiplayer", "gamelist.xml"); inMp = File.Exists(mgl) && XDocument.Load(mgl).Root!.Elements("game").Any(e => (string?)e.Element("path") == $"./{mp}.mp"); } catch { }
@@ -166,9 +168,9 @@ public static class CoverFix
             if (nw == null) continue;
             Directory.CreateDirectory(dir); var dest = Path.Combine(dir, b + Path.GetExtension(nw)); File.Move(nw, dest, true);
             if (inMp) { Directory.CreateDirectory(mm); try { File.Copy(dest, Path.Combine(mm, mp + Path.GetExtension(dest)), true); } catch { } }
-            if (labelled) { Directory.CreateDirectory(Path.GetDirectoryName(orig)!); File.Copy(dest, orig, true); }   // (the label goes on the new one: below)
+            if (labelled) { Directory.CreateDirectory(Path.GetDirectoryName(orig)!); File.Copy(dest, orig, true); }   // (an Arabic copy's own cover goes over it: below)
         }
-        // a translated / modded copy's word goes on the new cover at once, its first one too (and on its copy in the multiplayer list)
+        // an Arabic copy's own cover goes over the new one at once (and over its copy in the multiplayer list)
         if (sub == "") try
         {
             var st = Path.Combine(arabic, "state", b + ".txt"); if (File.Exists(st)) File.Delete(st);

@@ -20,6 +20,9 @@ public partial class SettingsView
         var p = KitPage(); titles[p] = Tr("صغّر ألعابك", "Make games smaller");
         var head = KBox(p); var tool = KBox(p); var list = KBox(p, pad: new Thickness(26, 8)); Border Box(Panel b) => (Border)b.Parent!; Box(tool).IsVisible = Box(list).IsVisible = false;
         var headline = new TextBlock { FontSize = Ds.BoxTitle, FontWeight = Ds.Strong, Foreground = ShText, TextWrapping = TextWrapping.Wrap }; var msg = KSmall(""); msg.Margin = new Thickness(0, 4, 0, 0); head.Children.Add(headline); head.Children.Add(msg);
+        // what happens to the old files, on a line of its own: before the start and when it is over
+        var gone = new TextBlock { FontSize = Ds.Body, FontWeight = Ds.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), IsVisible = false }; head.Children.Add(gone);
+        void Gone(string s) { gone.Text = s; gone.IsVisible = s != ""; } string deleted = "";
         var bar = new ProgressBar { Height = 8, MinHeight = 8, Minimum = 0, Maximum = 1, Foreground = ShAcc, Background = ShGlass, Margin = new Thickness(0, 14, 0, 0), IsVisible = false }; head.Children.Add(bar);
         var btns = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) }; head.Children.Add(btns);
         var all = new List<Shrink.Item>(); var off = new HashSet<Shrink.Item>(); var open = new HashSet<string>(); int rest = 0; bool looking = false, asked = false, looked = false, was = false; string said = ""; Control? first = null; var test = Environment.GetEnvironmentVariable("OASIS_SHRINK");
@@ -32,15 +35,17 @@ public partial class SettingsView
 
         void Top()
         {
-            btns.Children.Clear(); bar.IsVisible = false; msg.Foreground = ShText2; var pick = Picked(); long win = Win(pick), size = pick.Sum(i => i.Size); int blind = pick.Count(i => i.Est < 0);
+            btns.Children.Clear(); bar.IsVisible = false; Gone(""); msg.Foreground = ShText2; var pick = Picked(); long win = Win(pick), size = pick.Sum(i => i.Size); int blind = pick.Count(i => i.Est < 0);
             if (Shrink.Running) { Now(); return; }
             if (looking) { headline.Text = Tr("ندوّر على الألعاب اللي تصغر …", "Looking for games that can get smaller …"); msg.Text = Tr("ثواني. ما نغيّر شي لين تختار.", "A few seconds. Nothing changes until you choose."); return; }
+            if (said != "") Gone(deleted);
             if (all.Count == 0) { headline.Text = said != "" ? said : Tr("ألعابك بأصغر حجم لها", "Your games are as small as they get"); msg.Text = Tr("ما لقينا لعبة تصغر أكثر. لو ضفت ألعاب جديدة ارجع لهنا.", "No game here can get smaller. Come back when you add new ones."); Chip(btns, 0xf2f1, Tr("دوّر مرة ثانية", "Look again"), () => _ = Look()); return; }
             if (asked && pick.Count > 0)
             {
                 headline.Text = Tr($"نصغّر {Games(pick.Count)}؟", $"Make {Games(pick.Count)} smaller?");
-                msg.Text = Tr($"نسوي من كل لعبة نسخة أصغر ونقارنها بالأصل كلها. إذا طلعت نفسها نحط الصغيرة مكانها ونحذف القديمة. مفضلتك وملفات الحفظ ووقت اللعب تبقى. تاخذ {Mins(Secs(pick))}، وأطول لو القرص بطيء{(InGames ? "، وتقدر تتصفّح ألعابك وهي شغّالة" : "")}.",
-                    $"Each game gets a smaller copy, compared with the original from start to end. When they match, the small one takes its place and the old file is deleted. Favourites, saves and play time stay. It takes {Mins(Secs(pick))}, longer on a slow disk{(InGames ? ", and you can go on using Oasis Play" : "")}.");
+                msg.Text = Tr($"نسوي من كل لعبة نسخة أصغر ونقارنها بالأصل كلها. إذا طلعت نفسها نحط الصغيرة مكانها. مفضلتك وملفات الحفظ ووقت اللعب تبقى. تاخذ {Mins(Secs(pick))}، وأطول لو القرص بطيء{(InGames ? "، وتقدر تتصفّح ألعابك وهي شغّالة" : "")}.",
+                    $"Each game gets a smaller copy, compared with the original from start to end. When they match, the small one takes its place. Favourites, saves and play time stay. It takes {Mins(Secs(pick))}, longer on a slow disk{(InGames ? ", and you can go on using Oasis Play" : "")}.");
+                Gone(Tr("الملف القديم ينحذف نهائي بعد ما نتأكد إن الجديد نفسه.", "The old file is deleted for good, once we are sure the new one is the same."));
                 first = Chip(btns, 0xf00c, Tr("إيه، صغّرها", "Yes, make them smaller"), () => { asked = false; said = ""; Go(pick); }, true); Chip(btns, 0xf00d, Tr("لا", "No"), () => { asked = false; Top(); Focus(); }); return;
             }
             asked = false; long could = Win(all.Where(i => !off.Contains(i)));
@@ -103,6 +108,8 @@ public partial class SettingsView
             if (Shrink.Running) { if (!was) { was = true; All(); Focus(); } else Now(); return; } if (!was) return; was = false; var j = Shrink.Jobs; long won = j.Where(i => i.State == "done").Sum(i => i.Size - i.After); int ok = j.Count(i => i.State == "done"), bad = j.Count(i => i.State == "failed");
             said = ok == 0 ? (bad == 0 ? Tr("توقّف، وما تغيّر شي", "Stopped; nothing changed") : Tr("ما ضبط، وألعابك باقية مثل ما كانت", "It did not work; your games stay as they were")) : Tr($"خلص: وفّرت {Shrink.Big(won)} من {Games(ok)}", $"Done: {Shrink.Big(won)} freed from {Games(ok)}");
             foreach (var g in j.Where(i => i.State == "failed").GroupBy(i => i.Error).Take(3)) said += $"\n{(g.Count() == 1 ? g.First().Name : Games(g.Count()))}: {g.Key}"; foreach (var i in j.Where(i => i.State == "done" && i.Error != "").Take(3)) said += $"\n{i.Name}: {i.Error}"; if (ok > 0 && bad > 0) said += "\n" + Tr("اللي ما ضبط باقي مثل ما كان", "What did not work stays as it was"); if (j.Count(i => i.State == "same") is > 0 and var sm) said += "\n" + Tr($"{Games(sm)} ما صغرت، فخليناها مثل ما هي", $"{Games(sm)} did not get smaller and stay as they are");
+            // (every old file is gone: said only when that is so, the ones still open have their own line above)
+            deleted = ok == 0 || j.Any(i => i.State == "done" && i.Error != "") ? "" : ok == j.Count ? Tr("انحذفت الملفات القديمة، وألعابك كلها موجودة بالحجم الصغير.", "The old files are deleted, and all your games are here in the small size.") : Tr("انحذفت الملفات القديمة للألعاب اللي صغرت، وألعابك كلها موجودة.", "The old files of the games made smaller are deleted, and all your games are here.");
             _ = Look();
         });
         if (!InGames) Shrink.Playing = GameFilesWindow.EmulatorOpen;   // (a program of its own: it cannot ask the games window)

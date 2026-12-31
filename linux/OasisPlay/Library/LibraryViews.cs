@@ -55,7 +55,7 @@ public sealed partial class LibraryView
         y = picBottom + Ds.S5 * U;
         double titleSize = Ds.BoxTitle * 1.2 * UT;
         y += Para(dc, Named(game), titleSize, Th.Text, new Rect(inner.X, y, inner.Width, 0), 2, Bold, titleSize * 1.22) + 4 * U;
-        y += Line(dc, Join("  ·  ", (game.Group ?? game.From ?? s).FullName, Setup.Regions.Short(game.File)), Ds.Button * UT, AccText, new Rect(inner.X, y, inner.Width, 28 * U), Medium) + Ds.S4 * U;
+        y += Line(dc, WithWords((game.Group ?? game.From ?? s).FullName, game), Ds.Button * UT, AccText, new Rect(inner.X, y, inner.Width, 28 * U), Medium) + Ds.S4 * U;
         // the facts as small chips (year, kind, players, the maker), as the mockup; they wrap
         var chips = new[] { game.Year, GenreText(game.Genre), PlayersText(game.Players), game.Developer }.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
         if (chips.Count > 0)
@@ -189,18 +189,19 @@ public sealed partial class LibraryView
                 dc.DrawRectangle(Br(Color.FromArgb(80, 0, 0, 0)), null, box.Translate(new Vector(0, (small ? 5 : 8) * U)).Inflate(2 * U), rc, rc);
                 if ((g.Cover ?? g.Shot ?? g.Title) is { } cv) Picture(dc, cv, box, fill: true, corner: rc, at: l.tw * U, placeholder: A(Th.Text, 0.07));
                 else { dc.DrawRectangle(Br(A(Th.Text, 0.07)), null, box, rc, rc); Text(dc, T(Named(g), (small ? Ds.Caption : Ds.Button) * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true); }
-                Mark(dc, g, box, rc);
+                var dev = Badged(s) ? g.Group ?? g.From : null; bool badge = dev != null && !small; double sr = (small ? 10 : 13) * U;
+                Mark(dc, g, box, rc, badge ? 24 * U : 0, g.Favorite ? sr * 3 : 0);
                 if (Over(HitKind.Game, i)) Soft(dc, box, rc); if (sel) Ring(dc, box, rc);
-                if (g.Favorite) { double sr = (small ? 10 : 13) * U; Star(dc, new Point(Rtl ? box.X + sr * 1.7 : box.Right - sr * 1.7, box.Bottom - sr * 1.7), sr); }
+                if (g.Favorite) { Star(dc, new Point(Rtl ? box.X + sr * 1.7 : box.Right - sr * 1.7, box.Bottom - sr * 1.7), sr); }
                 // a list of many devices (Favorites, All, Recent …): the device's logo badge on the cover's bottom edge, as on the row (the
                 // name pushed below it); small covers keep the device's name in words under the game's
-                var dev = Badged(s) ? g.Group ?? g.From : null; bool badge = dev != null && !small;
                 if (badge) Badge(dc, dev!, box, sel);
                 double ny = box.Bottom + (badge ? 26 : small ? 7 : 10) * U;
                 var nm = T(Named(g), nameSize, sel ? AccText : Th.Text, cell.Width, 1, Bold);
                 Text(dc, nm, new Rect(cell.X, ny, cell.Width, nm.Height));
                 var sub = badge ? g.Year : dev != null ? dev.FullName : g.Year;
-                if (sub != "" && !tiny) Text(dc, T(sub, Ds.Caption * UT, Th.Text2, cell.Width, 1, Medium), new Rect(cell.X, ny + nm.Height + 2 * U, cell.Width, 20 * U));
+                if (Below(g)) MarkBelow(dc, g, cell.Center.X, ny + nm.Height + 1 * U, cell.Width, Ds.Caption * UT, badge || tiny ? "" : dev?.FullName ?? "", true);
+                else if (sub != "" && !tiny) Text(dc, T(sub, Ds.Caption * UT, Th.Text2, cell.Width, 1, Medium), new Rect(cell.X, ny + nm.Height + 2 * U, cell.Width, 20 * U));
             }
         }
         FocusRing(dc);
@@ -249,15 +250,17 @@ public sealed partial class LibraryView
     /// the middle when it can be) and the first / last game on the screen. A cover never taller than the room (a small window, the biggest
     /// step: one row still shows whole)
     /// rowPos: the row in sight (GamePos, gliding); -1: the chosen game's own row in this layout (the size before, while it zooms)
+    /// the room of the names under the covers (very small ones have one line: two where the words stand under the name)
+    static double NameH(double tw) => tw < 135 && CoverMarks.UnderName ? 52 : tw < 170 ? 40 : 50;
     GridLayout GridGeo(int step, double areaW, double gapX, double gapY, double room, int count, double rowPos)
     {
         double want = CoverWidths[Math.Clamp(step, 0, CoverWidths.Length - 1)];
-        double nameH = want < 170 ? 40 : 50, maxTw = Math.Max(90, (room - nameH - gapY - 8) * GridShape);
+        double nameH = NameH(want), maxTw = Math.Max(90, (room - nameH - gapY - 8) * GridShape);
         want = Math.Min(want, maxTw);
         int cols = Math.Clamp((int)((areaW + gapX) / (want + gapX)), 2, 12);
         double tw = (areaW - (cols - 1) * gapX) / cols;
         if (tw > maxTw && cols < 12) { cols = Math.Clamp((int)Math.Ceiling((areaW + gapX) / (maxTw + gapX)), 2, 12); tw = (areaW - (cols - 1) * gapX) / cols; }
-        double th = tw / GridShape, pitch = th + (tw < 170 ? 40 : 50) + gapY;
+        double th = tw / GridShape, pitch = th + NameH(tw) + gapY;
         int rows = (count + cols - 1) / cols; double fit = room / pitch;
         if (rowPos < 0) rowPos = Math.Clamp(Game, 0, Math.Max(0, count - 1)) / cols;
         // whole rows above the chosen one (none when fewer than three fit: the chosen row on top), so at rest the first row in sight

@@ -202,7 +202,7 @@ public sealed partial class LibraryWindow
                 do { Interlocked.Exchange(ref coversAsked, 1); if (!Wait()) return; n += Setup.NewCovers.Run(Ui.Log, Wait, () => { if ((DateTime.Now - shown).TotalSeconds > 6) Show(); }); }
                 while (Interlocked.CompareExchange(ref coversAsked, 0, 1) != 1);
                 if (n == 0 || closed) return;
-                try { lock (Setup.GameList.Gate) CoverWords(); } catch (Exception e) { Ui.Log("new covers: words: " + e.Message); }   // (a translated game's «مترجمة»: now, not at the next start)
+                try { lock (Setup.GameList.Gate) CoverWords(); } catch (Exception e) { Ui.Log("new covers: words: " + e.Message); }   // (an Arabic copy's own cover: now, not at the next start)
                 Show(); var c = Lang.Num(n, "غلاف واحد", "غلافين", "أغلفة", "غلاف", "cover", "covers");
                 Notify(Lang.Tr($"نزّلنا {c} لألعاب ما كان لها غلاف", $"Downloaded {c} for games that had none"), ms: 6000);
             }

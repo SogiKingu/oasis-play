@@ -55,8 +55,8 @@ public sealed partial class LibraryWindow
         new("emulators' settings", On(() => EmuGuard(Path.Combine(GL, "updater"))),
             On(() => { blocking["emu"] = Checking; lock (Setup.SaveJob.Gate) OasisPlay.Guard.Run(); }), "emulators"),   // (one at a time with a save from Settings)
         Both("a game may start", () => blocking.TryRemove("emu", out _)),
-        // the game lists: this PC's language, new games (a quick look at the files; made again only when they changed), and «مترجمة» / «معدّلة»
-        // on the covers. (The copies themselves: hidden by build-esde.ps1 on Windows as it makes the lists)
+        // the game lists: this PC's language, new games (a quick look at the files; made again only when they changed), and an Arabic
+        // copy's cover on its game. (The copies themselves: hidden by build-esde.ps1 on Windows as it makes the lists)
         Both("language of the lists", () => { lock (Setup.GameList.Gate) Setup.GameList.EsLanguage(); }, "lists"),
         new("game lists", On(() => { if (Setup.GameList.WinBuild()) Ui.Log("start: the games changed: the lists made again"); }),
             On(() => { lock (Setup.GameList.Gate) { Setup.GameList.Build(Ui.Log); Setup.Media.Copies(); Players.SyncTile(); } }), "lists"),
@@ -121,7 +121,7 @@ public sealed partial class LibraryWindow
         var now = ListsStamp(); if (now == listsRead) return; listsRead = now;
         Dispatcher.UIThread.Post(() => { reloadWanted = true; TryReload(); });
     }
-    /// «مترجمة» / «معدّلة» on the covers that have none yet, and those covers drawn anew
+    /// an Arabic copy's own cover on its game, the old green band out of the covers (GameList.Labels), and those covers drawn anew
     bool CoverWords()
     {
         var made = Setup.GameList.Labels(Ui.Log); if (made.Count == 0) return false;

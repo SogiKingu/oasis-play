@@ -22,11 +22,14 @@ public static class Regions
     public static string? Translated(string baseName)
     {
         if (Trans.Match(baseName) is not { Success: true } m) return null; var l = m.Groups["l"].Value.ToLowerInvariant();
-        return l switch { "eng" or "english" => "en", "ara" or "arabic" => "ar", "fre" or "fra" or "french" => "fr", "ger" or "deu" or "german" => "de", "spa" or "esp" or "spanish" => "es", "ita" or "italian" => "it", "por" or "bra" or "portuguese" => "pt", "rus" or "russian" => "ru", _ => l.Length > 2 ? l[..2] : l };
+        return l switch { "eng" or "english" => "en", "ara" or "arabic" => "ar", "fre" or "fra" or "french" => "fr", "ger" or "deu" or "german" => "de", "spa" or "esp" or "spanish" => "es", "ita" or "italian" => "it", "por" or "bra" or "portuguese" => "pt", "rus" or "russian" => "ru", "pol" or "polish" => "pl", "dut" => "nl", "tur" or "turkish" => "tr", "chi" or "chinese" => "zh", "kor" or "korean" => "ko", _ => l.Length > 2 ? l[..2] : l };
     }
-    static readonly Dictionary<string, (string en, string ar)> Langs = new() { ["en"] = ("English", "للإنجليزي"), ["ar"] = ("Arabic", "للعربي"), ["fr"] = ("French", "للفرنسي"), ["de"] = ("German", "للألماني"), ["es"] = ("Spanish", "للإسباني"), ["it"] = ("Italian", "للإيطالي"), ["pt"] = ("Portuguese", "للبرتغالي"), ["ru"] = ("Russian", "للروسي") };
+    static readonly Dictionary<string, (string en, string ar)> Langs = new() { ["en"] = ("English", "للإنجليزي"), ["ar"] = ("Arabic", "للعربي"), ["fr"] = ("French", "للفرنسي"), ["de"] = ("German", "للألماني"), ["es"] = ("Spanish", "للإسباني"), ["it"] = ("Italian", "للإيطالي"), ["pt"] = ("Portuguese", "للبرتغالي"), ["ru"] = ("Russian", "للروسي"), ["pl"] = ("Polish", "للبولندي"), ["nl"] = ("Dutch", "للهولندي"), ["tr"] = ("Turkish", "للتركي"), ["zh"] = ("Chinese", "للصيني"), ["ko"] = ("Korean", "للكوري") };
     static string TransEn(string l) => Langs.TryGetValue(l, out var n) ? $"translated to {n.en}" : "translated";
     static string TransAr(string l) => Langs.TryGetValue(l, out var n) ? $"مترجمة {n.ar}" : "مترجمة";
+    /// the language alone, on a cover: "Arabic", «عربي» ("": one we have no name for), and the phrase: "Translated to Arabic", «مترجمة للعربي»
+    public static string LangName(string l) => !Langs.TryGetValue(l, out var n) ? "" : OasisPlay.Lang.Tr(n.ar[2..], n.en);
+    public static string Phrase(string l) { var en = TransEn(l); return OasisPlay.Lang.Tr(TransAr(l), char.ToUpperInvariant(en[0]) + en[1..]); }
     /// beside the console's name on a game's page and card: "translated to English"; "" when it is not a translated copy (one drawn many times: kept)
     public static string Short(string file) => shorts.GetOrAdd(file + (OasisPlay.Lang.En ? "|en" : ""), _ =>
     {

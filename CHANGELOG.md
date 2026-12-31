@@ -21,8 +21,9 @@
 - ألعاب Dreamcast تلعبها مع صاحبك، كل واحد من جهازه، بدعوة. لملفات chd ولصاحب واحد، وأول مرة ينزل لها برنامج صغير. والحفظ حفظ اللي دعا
 - ألعاب Xbox الأصلي اللي فيها System Link تلعبونها كل واحد من جهازه، لين أربعة أجهزة، بدعوة
 - أونلاين PSP رجع في 36 لعبة، مثل Syphon Filter: Dark Mirror و FIFA و Need for Speed، تلعبها مع ناس من كل مكان. اختر اسمك من الإعدادات، صفحة الأونلاين، وبعدها لما تفتح اللعبة نسألك: عادي أو أونلاين؟
-- صغّر ألعابك، من الإعدادات، صفحة «الألعاب والمكتبة»: نفس اللعبة بحجم أقل، ونقارنها بالأصل كاملة قبل ما نحذف القديمة
+- صغّر ألعابك، من الإعدادات، صفحة «الألعاب والمكتبة»: نفس اللعبة بحجم أقل. نقارن الجديد بالقديم كامل، وبعدها ينحذف الملف القديم نهائي
 - الألعاب المترجمة، لكل الأجهزة: حط في اسم الملف ‎(T-En)‎ إذا مترجمة للإنجليزي أو ‎(T-Ar)‎ للعربي، والبرنامج يعرفها: يكتب جنبها إنها مترجمة، ويجيب غلاف اللعبة الأصلية ومعلوماتها. والشرح في الإعدادات، صفحة «الألعاب والمكتبة»
+- علامات جديدة على الأغلفة بدل الشريط الأخضر، وتقول لك اللغة: «عربي» أو «إنجليزي»، ومعها رقم القرص. ولها أربع أشكال تختار منها في الإعدادات، «الشكل والواجهة»، صفحة «عرض الألعاب»: شارة صغيرة، أو علامة فوق، أو كلام على ظل، أو تحت اسم اللعبة
 
 **🔧 تحسينات**
 - خط عربي جديد في البرنامج كله، حتى القائمة اللي تفتحها وأنت تلعب: Vazirmatn. والكلام الإنجليزي ما تغيّر
@@ -50,7 +51,7 @@
 - ويندوز بس: سؤال «حفظت لعبتك؟» كان ممكن ينتقل لحاله إلى «اقفل اللعبة» إذا مؤشر الماوس واقف فوقه. الحين ما يتبع الماوس إلا لما تحركه
 - ويندوز بس: لو تلعب بالكيبورد وما عندك يد تحكم، ألعاب RetroArch كانت ممكن تفتح بدون إعدادات البرنامج لها، مثل أكواد الغش من القائمة. الحين تفتح بها دايم
 - PS2: «كمّل من وين وقفت» كانت تقفل اللعبة على طول إذا PCSX2 تحدّث وتغيّرت طريقة حفظه للمكان. الحين اللعبة تبدأ من أولها ويقول لك البرنامج ليش، والمكان القديم ما ينحذف. والتحديث اللي يوقف أماكنك الجديدة ينتظر لين أسبوعين، وينبهك قبلها عشان تحفظ داخل اللعبة
-- اللعبة المترجمة يطلع على غلافها «مترجمة» أول ما ينزل الغلاف أو تختاره، ومع كل أنواع الصور. قبل كان أول غلاف لها ينتظر المرة الجاية اللي تفتح فيها البرنامج، وبعض الصور ما يطلع عليها أبداً
+- الغلاف اللي ينزل للعبة مترجمة أو تختاره لها تطلع عليه العلامة على طول. قبل كان أول غلاف لها ينتظر المرة الجاية اللي تفتح فيها البرنامج، وبعض الصور ما تطلع عليها أبداً
 - لو نسخة اللعبة عند صاحبك غير نسختك، ينقال لكم الاثنين بدل ما تنتظره
 - لو صاحبك دعاك وقفل برنامجه قبل ما توافق، البرنامج يقول لك خلال ثواني. قبل كنت تنتظر دقايق
 - ويندوز بس: إذا قفلت اللعبة والمحاكي للحين يحفظ، البرنامج ينتظره يخلص. قبل كان يوقفه بعد أربع ثواني
@@ -79,8 +80,9 @@ For **Windows** and **Linux**.
 - Dreamcast games can be played with a friend, each on their own PC, by invite. For .chd files and one friend; a small program for it downloads the first time. The save is that of the one who invites
 - Original Xbox games with System Link can be played each on their own PC, up to four PCs, by invite
 - PSP online is back for 36 games, such as Syphon Filter: Dark Mirror, FIFA and Need for Speed, with people anywhere. Pick your name in Settings, on the Online page; then opening one of these games asks: normally or online?
-- Make your games smaller, in Settings, "Games and library": the same game in less space, compared with the original from start to end before the old file goes
+- Make your games smaller, in Settings, "Games and library": the same game in less space. The new file is compared with the old one from start to end, then the old one is deleted for good
 - Translated games, on every system: put (T-En) in the file's name for a game translated to English, or (T-Ar) for Arabic, and the program knows it: it says the game is translated, and gets the original game's cover and information. It is explained in Settings, on the "Games and library" page
+- New words on the covers in place of the green band, and they name the language: "Arabic" or "English", with a disc's number too. Four looks to pick from in Settings, "Look and layout", "How games show": a small badge, a tag on top, words on a shade, or under the game's name
 
 **🔧 Improvements**
 - A new Arabic font in the whole program, the menu inside a game too: Vazirmatn. English looks the same as before
@@ -116,7 +118,7 @@ For **Windows** and **Linux**.
 - The setup counts every Genesis game. Before, it missed those whose file ends in md
 - A game's story in Arabic in the "Row" view shows its words in order. Before, some were missing or mixed up at times
 - In the light look, the start screen and the buttons' pictures in the controller check are clear now
-- A translated game gets "Translated" on its cover as soon as the cover downloads or you pick it, with every kind of picture. Before, its first cover waited for the next time you opened the program, and some pictures never got it
+- A cover that downloads for a translated game, or that you pick for it, says so at once. Before, its first cover waited for the next time you opened the program, and some pictures never got it
 
 ## 0.33.0
 

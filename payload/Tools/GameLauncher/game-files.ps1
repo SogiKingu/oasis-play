@@ -321,7 +321,7 @@ foreach ($g in $games) {
   $g | Add-Member cover $(if ($cov) { [string]@($cov)[0] } else { $null })
 }
 # ---------- translated / modded copies ("<game> - AR", "<game> - Mod" next to the game): the original's name and cover, and a tag
-# (the game lists show the original's cover with a "مترجمة" label made by arabic-copies.ps1; its clean cover is kept in Backup\arabic-covers)
+# (the game lists may show the Arabic copy's own cover, put there by arabic-copies.ps1; the original's is kept in Backup\arabic-covers)
 $byBase = @{}; foreach ($g in $games) { $byBase["$($g.system)|$([IO.Path]::GetFileNameWithoutExtension($g.file).ToLowerInvariant())"] = $g }
 function Clean-Cover($sys, $base) {
   foreach ($ext in 'png', 'jpg', 'webp') { foreach ($c in "$R\Backup\arabic-covers\$sys\covers\$base.$ext", "$esde\downloaded_media\$sys\covers\$base.$ext") { if ((Test-Path -LiteralPath $c) -and (Is-Picture $c)) { return $c } } }

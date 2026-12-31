@@ -82,7 +82,7 @@ public sealed partial class LibraryView
         // along the bottom, last played first, "All games" after them. Down goes into the row; the big picture follows the cover chosen
         double top = nameY + 36, bottom = ch - Ds.HintBarH - 26, side = Ds.Margin + 20, gapX = 20;
         var games = cur.Tile ? new List<LibGame>() : BoxGames(cur, 14);
-        double rowH = games.Count == 0 ? 0 : Math.Clamp((bottom - top) * 0.34, 150, 300), nameH = 36, headH = 50, rowTop = bottom - nameH - rowH;
+        double rowH = games.Count == 0 ? 0 : Math.Clamp((bottom - top) * 0.34, 150, 300), nameH = CoverMarks.UnderName ? 54 : 36, headH = 50, rowTop = bottom - nameH - rowH;
         double bandBottom = games.Count == 0 ? bottom : rowTop - headH - 22, bandH = bandBottom - top;
         // how many covers the row has room for (each at its own shape), with "All games" after them
         double moreW = Math.Max(130, rowH * 0.62), room2 = cw - 2 * side - moreW; int fit = 0;
@@ -130,7 +130,7 @@ public sealed partial class LibraryView
         // small line, the game's name, its facts and its story (as many lines as the room has). No games: the tile's own words
         double infoW = shown == null ? Math.Min(860, cw - 2 * side) : Math.Min(760, cw * 0.40);
         var over = shown != null ? T(Join("  ·  ", cur.FullName, LibData.Count(cur.Games.Count), shown.LastPlayed != "" ? Lang.Tr("لعبتها ", "Played ") + LastPlayed(shown.LastPlayed) : ""), Ds.Label * UT, AccText, infoW * U, 1, Bold) : null;
-        var meta = shown != null ? GameFacts(shown) : LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind) : "";
+        var meta = shown != null ? WithWords("", shown, GameFacts(shown)) : LibData.Real(cur) ? Join("  ·  ", cur.Year, cur.Maker, cur.Kind) : "";
         var story = shown != null ? shown.Desc : cur.Desc != "" ? cur.Desc : cur.Name switch
         {
             LibData.All => Lang.Tr("كل ألعابك من كل الأجهزة في قائمة وحدة، مرتبة بالاسم.", "All your games from every system in one list, by name."),
@@ -191,10 +191,10 @@ public sealed partial class LibraryView
                 dc.DrawRectangle(Br(Color.FromArgb(80, 0, 0, 0)), null, b.Translate(new Vector(0, 8 * U)).Inflate(2 * U), r, r);
                 if ((g.Cover ?? g.Shot ?? g.Title) is { } pic) Picture(dc, pic, b, fill: true, corner: r, at: 260 * U, placeholder: A(Th.Text, 0.07));
                 else { dc.DrawRectangle(Br(A(Th.Text, 0.08)), null, b, r, r); Text(dc, T(Named(g), Ds.Small * UT, Th.Text, b.Width - 20 * U, 3, Medium, TextAlignment.Center), b, 1, true); }
-                Mark(dc, g, b, r);
+                Mark(dc, g, b, r, 0, g.Favorite ? 40 * U : 0);
                 if (g.Favorite) Star(dc, new Point(Rtl ? b.X + 22 * U : b.Right - 22 * U, b.Bottom - 22 * U), 12 * U);
                 var nm = T(Named(g), Ds.Small * UT, on ? AccText : Th.Text2, b.Width, 1, on ? Bold : Medium);
-                Text(dc, nm, new Rect(b.X, b.Bottom + 10 * U, b.Width, 26 * U));
+                Text(dc, nm, new Rect(b.X, b.Bottom + 10 * U, b.Width, 26 * U)); if (Below(g)) MarkBelow(dc, g, b.Center.X, b.Bottom + 35 * U, b.Width, Ds.Caption * UT);
             }
             if (on) Ring(dc, b, r); Soft(dc, b, r, HitKind.SysGame, i);
         }

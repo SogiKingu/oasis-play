@@ -559,6 +559,7 @@ public partial class SettingsView
             "How big the games' covers are in the grid view. Change it any time: Ctrl with the mouse wheel, Ctrl and + / − on the keyboard, or L2 and R2 on the controller."));
         KPills(cbx, Tr("حجم الأغلفة", "Cover size"), Enumerable.Range(0, Library.LibraryView.CoverWidths.Length).Select(i => (i.ToString(), Library.LibraryView.CoverName(i))).ToArray(),
             Library.LibraryWindow.SavedCoverSize().ToString(), k => { Library.LibraryWindow.SaveCoverSize(int.Parse(k)); LookChanged?.Invoke(); });
+        CoverWordsBox(p);   // (the words on the covers: CoverWordsPage.cs)
         return p;
     }
     /// Look > the screen and the size: everything bigger or smaller and the kind of screen in one box, which screen, full screen or a window

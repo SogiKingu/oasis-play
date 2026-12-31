@@ -16,7 +16,7 @@ public sealed class LibGame
     public string File = "", Rel = "", Name = "", Desc = "", Genre = "", Developer = "", Publisher = "", Players = "", Year = "", LastPlayed = "";
     public double Rating = -1; public bool Favorite, Kid; public int PlayCount;
     public string? Cover, Shot, Title;   // pictures found (null: none)
-    public string? Mark; public bool MarkUp;   // the word on its cover ("Leon", "Disc 2": CoverMark.cs), and whether it stands over another one
+    public CoverWord[]? Words; public bool Banded;   // the words on its cover ("Arabic", "Disc 2": CoverMark.cs), and whether an old green band is still in the picture
     public LibSystem? From;              // the system it is in (a game in the favourites list starts, and is saved, there)
     public LibSystem? Group;             // a list with games of every device (favourites, multiplayer): the device it is shown under
 }
@@ -160,11 +160,14 @@ public static class LibData
     {
         if (list.FirstOrDefault(s => s.Name == "multiplayer") is not { } mp) return;
         var byName = list.ToDictionary(s => s.Name);
-        mp.Games.RemoveAll(g => g.Name.StartsWith("━━"));
+        mp.Games.RemoveAll(g => g.Name.StartsWith("━━")); var own = new Dictionary<LibSystem, Dictionary<string, LibGame>>();
         foreach (var g in mp.Games)
         {
             var f = Path.GetFileName(g.Rel); int dash = f.IndexOf(" - ", StringComparison.Ordinal);
             g.Group = dash > 0 && byName.TryGetValue(f[..dash], out var s) ? s : null;
+            // (the game itself: its words and pictures as in its own list, the copies this list keeps may be older)
+            if (g.Group is not { } dev) continue; if (!own.TryGetValue(dev, out var l)) own[dev] = l = dev.Games.GroupBy(x => Path.ChangeExtension(x.Rel.StartsWith("./") ? x.Rel[2..] : x.Rel, null)!, StringComparer.OrdinalIgnoreCase).ToDictionary(x => x.Key, x => x.First(), StringComparer.OrdinalIgnoreCase);
+            if (l.TryGetValue(Path.ChangeExtension(f[(dash + 3)..], null)!.Replace(" ~ ", "/"), out var me)) { g.Words = me.Words; g.Banded = me.Banded; g.Cover = me.Cover ?? g.Cover; g.Shot = me.Shot ?? g.Shot; g.Title = me.Title ?? g.Title; }
         }
         Divide(list, mp.Games);
     }
@@ -198,6 +201,7 @@ public static class LibData
             foreach (var e in Pics.Types) if (any.TryGetValue(at + e, out var p)) return p;
             return null;
         }
+        var copies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // (the hidden "<game> - AR" / "- Mod" beside a game)
         using var r = XmlReader.Create(gl, new XmlReaderSettings { IgnoreComments = true, IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Ignore });
         while (r.ReadToFollowing("game"))
         {
@@ -225,6 +229,7 @@ public static class LibData
                     case "playcount": int.TryParse(v, out g.PlayCount); break;
                 }
             }
+            if (hidden && Path.ChangeExtension(g.Rel, null) is { } hid && (hid.EndsWith(" - AR") || hid.EndsWith(" - Mod"))) copies.Add(hid.StartsWith("./") ? hid[2..] : hid);
             if (hidden || g.Rel == "" || (KidsOnly && !g.Kid)) continue;
             var rel = g.Rel.StartsWith("./") ? g.Rel[2..] : g.Rel;
             g.File = Path.IsPathRooted(rel) ? rel : Path.Combine(sys.Dir, rel.Replace('/', Path.DirectorySeparatorChar));
@@ -237,7 +242,7 @@ public static class LibData
             g.From = sys; sys.Games.Add(g);
         }
         sys.Games.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
-        try { CoverMarks.Set(sys); } catch (Exception x) { Ui.Log($"library: marks {sys.Name}: {x.Message}"); }
+        try { CoverMarks.Set(sys, copies); } catch (Exception x) { Ui.Log($"library: marks {sys.Name}: {x.Message}"); }
     }
 
     // ---------------- a game's story in the language shown. The lists (gamelist.xml) are written in one language when they are made

@@ -177,13 +177,13 @@ public sealed partial class LibraryView
         double back = (BackPill(dc, top) + Ds.S5) * U;   // (the title keeps clear of it)
         if (compact)
         {
-            var sy = T((game.From ?? s).FullName, Ds.Small * UT, AccText, 0, 1, Medium); double nw = col.Width - back - sy.Width - Ds.S4 * U; var nm = T(Named(game), Ds.BoxTitle * 1.2 * UT, Th.Text, nw, 1, Bold);
+            var sy = T(CoverMarks.UnderName ? WithWords((game.From ?? s).FullName, game) : (game.From ?? s).FullName, Ds.Small * UT, AccText, 0, 1, Medium); double nw = col.Width - back - sy.Width - Ds.S4 * U; var nm = T(Named(game), Ds.BoxTitle * 1.2 * UT, Th.Text, nw, 1, Bold);
             dc.DrawText(nm, new Point(Rtl ? col.Right - nm.Width : col.X, y + (Ds.PillH * U - nm.Height) / 2)); double sx = Math.Min(nm.Width, nw) + Ds.S4 * U;
             dc.DrawText(sy, new Point(Rtl ? col.Right - sx - sy.Width : col.X + sx, y + (Ds.PillH * U - sy.Height) / 2)); y += (Ds.PillH + Ds.S3) * U;
         }
         else
         {
-        y += Line(dc, Join("  ·  ", (game.From ?? s).FullName, Setup.Regions.Short(game.File)), Ds.Label * UT, AccText, new Rect(col.X, y, col.Width, 32 * U), Medium) + 2 * U;
+        y += Line(dc, WithWords((game.From ?? s).FullName, game), Ds.Label * UT, AccText, new Rect(col.X, y, col.Width, 32 * U), Medium) + 2 * U;
         y += Para(dc, Named(game), Ds.Hero * UT, Th.Text, new Rect(Rtl ? col.X + back : col.X, y, col.Width - back, 0), 2, Bold, Ds.Hero * UT * 1.15) + 10 * U;
         if (game.Rating >= 0 && tight < 2) { StarsFrom(dc, new Rect(col.X, y, col.Width, 20 * U), 9 * U, game.Rating); y += 32 * U; }
         // the facts: a small label over each value, side by side, only the ones the game has

@@ -51,7 +51,7 @@ public sealed partial class LibraryView
         double ts = Ds.BoxTitle * 1.25 * UT;
         y += Para(dc, Named(g), ts, Th.Text, new Rect(colX, y, colW, 0), 2, Bold, ts * 1.22) + 6 * U;
         var dev = g.Group ?? g.From ?? (Found == null ? Cur : null);
-        y += Line(dc, Join("  ·  ", dev != null && LibData.Real(dev) ? dev.FullName : "", g.Year, GenreText(g.Genre), PlayersText(g.Players)), Ds.Small * UT, Th.Text2, new Rect(colX, y, colW, 26 * U), Medium) + 14 * U;
+        y += Line(dc, WithWords(dev != null && LibData.Real(dev) ? dev.FullName : "", g, g.Year, GenreText(g.Genre), PlayersText(g.Players)), Ds.Small * UT, Th.Text2, new Rect(colX, y, colW, 26 * U), Medium) + 14 * U;
         double btnTop = slot.Bottom - Ds.PillH * U;
         var played = T(g.LastPlayed != "" ? Lang.Tr("آخر مرة لعبتها: ", "Last played: ") + LastPlayed(g.LastPlayed) : Lang.Tr("ما لعبتها للحين", "You haven't played it yet"), Ds.Small * UT, Th.Text2, colW, 1, Medium);
         double py = btnTop - 16 * U - played.Height; Text(dc, played, new Rect(colX, py, colW, played.Height));

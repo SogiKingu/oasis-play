@@ -4,7 +4,7 @@
 //                  in Arabic our own game descriptions (data/descriptions)
 //   Info():        get-metadata.ps1 + get-screenshots.ps1: LaunchBox's free game database (description, date, genre, players...) and
 //                  the screenshots / title screens libretro-thumbnails did not have
-//   Labels():      arabic-copies.ps1: the visible game's cover says "مترجمة" / "معدّلة" (and the Arabic cover when the copy has its own)
+//   Labels():      arabic-copies.ps1: the Arabic copy's own cover on the visible game (the word itself is drawn: Library/CoverMark.cs)
 using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
@@ -758,8 +758,10 @@ public static class GameList
     }
     public static bool EsDeOpen() => OperatingSystem.IsWindows() ? System.Diagnostics.Process.GetProcessesByName("ES-DE").Length > 0 : Directory.GetDirectories("/proc").Any(d => { try { return File.ReadAllText(Path.Combine(d, "comm")).Trim().ToLowerInvariant().StartsWith("es-de"); } catch { return false; } });
 
-    // ================= "مترجمة" / "معدّلة" on the cover of a game with a translated / modded copy (the originals kept in Backup/arabic-covers)
-    /// Windows and Linux (the setup on Windows: arabic-copies.ps1, the same pictures and notes); the covers it made. one: only this
+    // ================= the cover of a game with an Arabic copy beside it: the copy's own when it has one (the game's kept in Backup/arabic-covers).
+    // The words («عربي», «معدّلة») are drawn over the covers when they are shown (Library/CoverMark.cs). Before 0.34.0 a green band with the word was
+    // painted into the picture itself: the clean picture comes back in its place here, once
+    /// Windows and Linux (the setup on Windows: arabic-copies.ps1, the same pictures and notes); the covers it changed. one: only this
     /// system's game of this name (a cover that just came in: CoverFix.Swap)
     public static List<string> Labels(Action<string>? log = null, (string sys, string b)? one = null)
     {
@@ -772,77 +774,56 @@ public static class GameList
         {
             if (one is { } o1 && o1.sys != s.Name || !Directory.Exists(s.Dir)) continue;
             var all = Directory.EnumerateFiles(s.Dir, one is { } o2 ? o2.b + "*" : "*").Where(f => s.Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Select(f => Path.GetFileNameWithoutExtension(f)).ToHashSet();
-            var copies = all.Where(b => CopyRx.IsMatch(b) && all.Contains(CopyRx.Replace(b, ""))).ToList();
-            // (and a game that is a translated copy by its own name, "Game (Japan) (T-En by ...)": Regions.cs)
-            foreach (var grp in copies.Concat(all.Where(b => !CopyRx.IsMatch(b) && Regions.Translated(b) != null)).GroupBy(b => CopyRx.Replace(b, "")))
+            var bk = Path.Combine(bkRoot, s.Name); var states = Path.Combine(bk, "state"); var media = Path.Combine(EsData, "downloaded_media", s.Name);
+            // the games with an Arabic copy, and the ones whose picture was changed here before
+            var names = all.Where(b => b.EndsWith(" - AR") && all.Contains(b[..^5])).Select(b => b[..^5]).ToHashSet();
+            if (Directory.Exists(states)) names.UnionWith(Directory.EnumerateFiles(states, "*.txt").Select(f => Path.GetFileNameWithoutExtension(f)!));
+            foreach (var b in names)
             {
-                var b = grp.Key; if (one is { } o3 && o3.b != b) continue;
-                bool hasAR = grp.Any(x => x.EndsWith(" - AR")) || Regions.Translated(b) != null, hasMod = grp.Any(x => x.EndsWith(" - Mod"));
-                var media = Path.Combine(EsData, "downloaded_media", s.Name); var cover = Path.Combine(media, "covers", b + ".png");
-                var bk = Path.Combine(bkRoot, s.Name); var orig = Path.Combine(bk, "covers", b + ".png");
-                if (!File.Exists(orig))   // first time: keep the original pictures
+                if (one is { } o3 && o3.b != b) continue;
+                try
                 {
-                    // (the cover may be a .jpg: kept as it is under the one name all look for, .png; every reader goes by what is in the file)
-                    if (Pics.Find(Path.Combine(media, "covers"), b) is not { } first) continue;
-                    foreach (var k in new[] { "covers", "screenshots", "titlescreens" }) { var f = k == "covers" ? first : Path.Combine(media, k, b + ".png"); if (File.Exists(f)) { Directory.CreateDirectory(Path.Combine(bk, k)); File.Copy(f, Path.Combine(bk, k, b + ".png"), true); } }
+                    var cover = Path.Combine(media, "covers", b + ".png"); var orig = Path.Combine(bk, "covers", b + ".png"); var arCover = all.Contains(b + " - AR") && all.Contains(b) ? Pics.Find(Path.Combine(media, "covers"), b + " - AR") : null;
+                    var stampFile = Path.Combine(states, b + ".txt"); var was = File.Exists(stampFile) ? File.ReadAllText(stampFile) : "";
+                    if (!File.Exists(orig))   // first time: keep the game's own pictures
+                    {
+                        // (the cover may be a .jpg: kept as it is under the one name all look for, .png; every reader goes by what is in the file)
+                        if (arCover == null || Pics.Find(Path.Combine(media, "covers"), b) is not { } first) continue;
+                        foreach (var k in new[] { "covers", "screenshots", "titlescreens" }) { var f = k == "covers" ? first : Path.Combine(media, k, b + ".png"); if (File.Exists(f)) { Directory.CreateDirectory(Path.Combine(bk, k)); File.Copy(f, Path.Combine(bk, k, b + ".png"), true); } }
+                    }
+                    bool own = arCover != null && !Same(arCover, orig), band = was != "" && !was.StartsWith("v3"); var stamp = $"v3|{(own ? "True" : "False")}";
+                    if (was == stamp || was == "" && !own) continue;   // (as it should be)
+                    bool ownWas = was.Contains("|True"), theirs = false; var from = ownWas && arCover != null ? arCover : orig;
+                    if (band && File.Exists(cover) && !Under(cover, from))
+                    {
+                        // another picture than the one the band was painted on: the player's own choice since then. It stays, and is the game's clean one from now on
+                        var old = Path.Combine(Paths.Root, "Backup", "replaced-pictures", DateTime.Now.ToString("yyyyMMdd-HHmmss"), "arabic-covers", s.Name, "covers"); Directory.CreateDirectory(old);
+                        File.Move(orig, Path.Combine(old, b + ".png"), true); File.Copy(cover, orig); stamp = $"v3|{(arCover != null && !Same(arCover, orig) ? "True" : "False")}"; theirs = true; log?.Invoke($"cover: {b}: the player's own stays");
+                    }
+                    else foreach (var k in band && own == ownWas ? new[] { "covers" } : new[] { "covers", "screenshots", "titlescreens" })
+                    {
+                        var f = Path.Combine(media, k, b + ".png"); var o = Path.Combine(bk, k, b + ".png"); if (!File.Exists(o)) continue;
+                        var a = k == "covers" && arCover != null ? arCover : Path.Combine(media, k, b + " - AR.png");
+                        Directory.CreateDirectory(Path.GetDirectoryName(f)!); Again(() => File.Copy(own && File.Exists(a) ? a : o, f, true));
+                    }
+                    // the same cover beside it as another type: the .png is the one shown
+                    foreach (var f in Pics.Files(Path.Combine(media, "covers"), b).Where(f => !Path.GetExtension(f).Equals(".png", StringComparison.OrdinalIgnoreCase) && Same(f, orig))) try { File.Delete(f); } catch { }
+                    Directory.CreateDirectory(states); File.WriteAllText(stampFile, stamp); made.Add(cover);
+                    if (!theirs) log?.Invoke($"cover: {b} ({(own ? "own Arabic cover" : "original")}{(band ? ", the band is off" : "")})");
                 }
-                var arCover = Pics.Find(Path.Combine(media, "covers"), b + " - AR");
-                bool own = hasAR && arCover != null && !Same(arCover, orig);
-                // one word, never both: "- AR" -> "مترجمة", "- Mod" -> "معدّلة" (AR first when a game has both)
-                var label = hasAR ? Tr("مترجمة", "Translated") : hasMod ? Tr("معدّلة", "Modded") : "";   // (a new language makes the covers again: the label is in the stamp)
-                var stamp = $"v2|{(own ? "True" : "False")}|{label}"; var stampFile = Path.Combine(bk, "state", b + ".txt");
-                if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp) continue;   // made already
-                foreach (var k in new[] { "covers", "screenshots", "titlescreens" })
-                {
-                    var f = Path.Combine(media, k, b + ".png"); var o = Path.Combine(bk, k, b + ".png"); if (!File.Exists(o)) continue;
-                    var a = k == "covers" && arCover != null ? arCover : Path.Combine(media, k, b + " - AR.png");
-                    Again(() => File.Copy(own && File.Exists(a) ? a : o, f, true));
-                }
-                if (label != "") try { AddLabel(cover, label); } catch (Exception x) { log?.Invoke($"label {b}: {x.Message}"); continue; }   // (not noted as made: again next time)
-                // the same cover beside it as another type: it is the clean original now, and the one with the word is the .png
-                foreach (var f in Pics.Files(Path.Combine(media, "covers"), b).Where(f => !Path.GetExtension(f).Equals(".png", StringComparison.OrdinalIgnoreCase) && Same(f, orig))) try { File.Delete(f); } catch { }
-                Directory.CreateDirectory(Path.Combine(bk, "state")); File.WriteAllText(stampFile, stamp); made.Add(cover);
-                log?.Invoke($"cover: {b} ({(own ? "own Arabic cover" : "original")} + label)");
+                catch (Exception x) { log?.Invoke($"cover {b}: {x.Message}"); }   // (not noted as done: again next time)
             }
         }
+    }
+    /// is this cover that picture with the old band over its bottom tenth? The rest is compared, at 40 x 40 points (one painted by Windows' own
+    /// drawing differs a little from ours); another size or another picture: no. A cover that can't be read: yes (the clean one comes back)
+    static bool Under(string cover, string clean)
+    {
+        using var a = SkiaSharp.SKBitmap.Decode(cover); if (a == null) return true; using var b = SkiaSharp.SKBitmap.Decode(clean); if (b == null || a.Width != b.Width || a.Height != b.Height) return false;
+        long off = 0; int n = 0; for (int i = 0; i < 40; i++) for (int j = 0; j < 40; j++) { int x = (int)((i + 0.5) * a.Width / 40), y = (int)((j + 0.5) * a.Height * 0.88 / 40); var p = a.GetPixel(x, y); var q = b.GetPixel(x, y); off += Math.Abs(p.Red - q.Red) + Math.Abs(p.Green - q.Green) + Math.Abs(p.Blue - q.Blue); n += 3; }
+        return off / (double)n < 6;
     }
     /// a picture written while the games window may be reading it just then (Windows refuses that): tried again for 3 seconds
     static void Again(Action write) { for (int i = 0; ; i++) try { write(); return; } catch (IOException) when (i < 30) { Thread.Sleep(100); } }
     static bool Same(string a, string b) { try { var x = new FileInfo(a); var y = new FileInfo(b); return x.Length == y.Length && File.ReadAllBytes(a).AsSpan().SequenceEqual(File.ReadAllBytes(b)); } catch { return false; } }
-
-    static byte[]? fontBytes;
-    /// a green band at the bottom of the picture with the word in our font (Arabic letters joined by HarfBuzz, like Avalonia draws them)
-    static void AddLabel(string file, string text)
-    {
-        if (fontBytes == null) { using var ms = new MemoryStream(); Res("OasisSans-SemiBold.ttf").CopyTo(ms); fontBytes = ms.ToArray(); }
-        using var bmp = SkiaSharp.SKBitmap.Decode(file) ?? throw new Exception("not a picture");
-        using var canvas = new SkiaSharp.SKCanvas(bmp);
-        int h = (int)(bmp.Height * 0.10);
-        var box = new SkiaSharp.SKRect(0, bmp.Height - h, bmp.Width, bmp.Height);
-        using (var fill = new SkiaSharp.SKPaint { Color = new SkiaSharp.SKColor(0, 98, 60, 235) }) canvas.DrawRect(box, fill);
-        // the word's letters in order, joined (right to left)
-        var pin = System.Runtime.InteropServices.GCHandle.Alloc(fontBytes, System.Runtime.InteropServices.GCHandleType.Pinned);
-        try
-        {
-            using var hbBlob = new HarfBuzzSharp.Blob(pin.AddrOfPinnedObject(), fontBytes.Length, HarfBuzzSharp.MemoryMode.ReadOnly);
-            using var face = new HarfBuzzSharp.Face(hbBlob, 0); using var hb = new HarfBuzzSharp.Font(face);
-            using var buf = new HarfBuzzSharp.Buffer(); buf.AddUtf16(text); buf.GuessSegmentProperties(); hb.Shape(buf);
-            var infos = buf.GlyphInfos; var pos = buf.GlyphPositions;
-            using var tf = SkiaSharp.SKTypeface.FromData(SkiaSharp.SKData.CreateCopy(fontBytes));
-            float size = h * 0.55f, k = size / face.UnitsPerEm;
-            using var font = new SkiaSharp.SKFont(tf, size) { Subpixel = true, Edging = SkiaSharp.SKFontEdging.Antialias };
-            using var tb = new SkiaSharp.SKTextBlobBuilder();
-            var run = tb.AllocatePositionedRun(font, infos.Length); var glyphs = run.GetGlyphSpan(); var points = run.GetPositionSpan();
-            float x = 0;
-            for (int i = 0; i < infos.Length; i++) { glyphs[i] = (ushort)infos[i].Codepoint; points[i] = new SkiaSharp.SKPoint(x + pos[i].XOffset * k, -pos[i].YOffset * k); x += pos[i].XAdvance * k; }
-            using var blobText = tb.Build();
-            var m = font.Metrics; float baseY = box.MidY - (m.Ascent + m.Descent) / 2;
-            using var white = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.White, IsAntialias = true };
-            canvas.DrawText(blobText, (bmp.Width - x) / 2, baseY, white);
-        }
-        finally { pin.Free(); }
-        canvas.Flush();
-        using var img = SkiaSharp.SKImage.FromBitmap(bmp); using var data = img.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-        Again(() => { using var fs = File.Create(file); data.SaveTo(fs); });
-    }
 }

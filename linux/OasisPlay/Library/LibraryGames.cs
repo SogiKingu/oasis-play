@@ -27,7 +27,7 @@ public sealed partial class LibraryView
             dc.DrawRectangle(Br(Th.Panel), null, box, r, r);
             Text(dc, T(Named(g), Math.Min(Ds.Label, box.Height / U * 0.09) * UT, Th.Text, box.Width * 0.85, 4, Medium, TextAlignment.Center), box, 1, true);
         }
-        Mark(dc, g, box, r);
+        Mark(dc, g, box, r, Badged(s) ? 24 * U : 0);
         if (over) Soft(dc, box, r); if (sel) Ring(dc, box, r, RingOn);
         double st = Math.Clamp(box.Height / U * 0.045, 9, 16) * U; if (g.Favorite) Star(dc, new Point(Rtl ? box.X + st * 1.7 : box.Right - st * 1.7, box.Y + st * 1.7), st);
         if (sel && Badged(s) && (g.Group ?? g.From) is { } dev) Badge(dc, dev, box, true);
@@ -93,7 +93,7 @@ public sealed partial class LibraryView
 
         // ---- the words at the start side, in the middle of the room over the covers
         double infoW = Math.Min(760, cw * 0.38) * U, bandTop = top + 20, bandH = stripTop - 24 - bandTop; var col = new Rect(Rtl ? W - side * U - infoW : side * U, 0, infoW, 0);
-        var over = T(Join("  ·  ", (game.Group ?? game.From ?? s).FullName, Setup.Regions.Short(game.File), Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}")), Ds.Label * UT, AccText, infoW, 1, Bold);
+        var over = T(WithWords((game.Group ?? game.From ?? s).FullName, game, Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}")), Ds.Label * UT, AccText, infoW, 1, Bold);
         var nt = T(Named(game), Ds.Hero * 1.15 * UT, Th.Text, infoW, 1, Bold); double nameH = nt.Height; bool two = false;
         double lineH = Ds.Body * UT * 1.7, btnH = Ds.PlayH + 36, wide = T(Named(game), Ds.Hero * 1.15 * UT, Th.Text, 0, 1, Bold).Width;
         if (wide > infoW)
@@ -120,7 +120,7 @@ public sealed partial class LibraryView
         for (int i = Math.Max(0, first); i < games.Count && x < cw; i++)
         {
             double h = stripH + grow * Grow(i), w = h * Shape(games[i]); var b = S(x, stripBase - h, w, h); Hit(b, HitKind.Game, i);
-            CoverAt(dc, s, games[i], b, i == Game, 0.72 + 0.28 * Grow(i), Over(b, HitKind.Game, i)); x += w + gap;
+            CoverAt(dc, s, games[i], b, i == Game, 0.72 + 0.28 * Grow(i), Over(b, HitKind.Game, i)); if (i != Game && Below(games[i])) MarkBelow(dc, games[i], b.Center.X, b.Bottom + 5 * U, b.Width, Ds.Caption * UT); x += w + gap;   // (the chosen one's words are with its name)
         }
         FocusRing(dc);
     }
@@ -188,7 +188,7 @@ public sealed partial class LibraryView
                     double w = Wd(k); var b = S(x, plank - h, w, h); bool sel = on && k == at; Hit(b, HitKind.Game, l[k]); if (sel) coverNow = b; ShelfHits.Add((b, i, k));
                     double dark = sel ? 1 : on ? 0.9 : 0.8; if (x < m - 2) dark *= 0.55; CoverAt(dc, s, games[l[k]], b, sel, dark, Over(b, HitKind.Game, l[k]));
                     // (its name under the glass; the chosen one's is in its panel)
-                    if (!sel && x >= m - 2) { var cn = T(Named(games[l[k]]), Ds.Caption * UT, on ? A(Th.Text, 0.86) : Th.Text2, w * U, 1, Medium); dc.DrawText(cn, new Point(b.Center.X - cn.Width / 2, (plank + 15) * U)); }
+                    if (!sel && x >= m - 2) { var cn = T(Named(games[l[k]]), Ds.Caption * UT, on ? A(Th.Text, 0.86) : Th.Text2, w * U, 1, Medium); dc.DrawText(cn, new Point(b.Center.X - cn.Width / 2, (plank + 15) * U)); if (Below(games[l[k]])) MarkBelow(dc, games[l[k]], b.Center.X, (plank + 15) * U + cn.Height, w * U, Ds.Caption * UT); }
                     x += w + gap;
                     if (sel && panW > 40) { ShelfPanel(dc, s, game, x + 6, plank - h, panW, h, f); x += panW + gap + 6; }
                 }
@@ -206,7 +206,7 @@ public sealed partial class LibraryView
         if (f < 0.9) return;
         double pad = 24, tw = (w - picW - 2 * pad) * U; if (tw < 120 * U) return; var col = new Rect(Rtl ? box.Right - pad * U - tw : box.X + pad * U, 0, tw, 0); double ty = (y + pad - 4) * U, end = (y + h - pad) * U;
         double size = Ds.BoxTitle * 1.1 * UT; bool two = T(Named(g), size, Th.Text, 0, 1, Bold).Width > tw; ty += Para(dc, Named(g), size, Th.Text, col.WithY(ty), two ? 2 : 1, Bold, size * 1.25) + 6 * U;
-        foreach (var fact in new[] { Join("  ·  ", g.Year, GenreText(g.Genre)), PlayersText(g.Players), g.LastPlayed != "" ? Lang.Tr("لعبتها ", "Played ") + LastPlayed(g.LastPlayed) : "" })
+        foreach (var fact in new[] { Join("  ·  ", CoverMarks.Lines(g)), Join("  ·  ", g.Year, GenreText(g.Genre)), PlayersText(g.Players), g.LastPlayed != "" ? Lang.Tr("لعبتها ", "Played ") + LastPlayed(g.LastPlayed) : "" })
             if (fact != "" && ty + 26 * U < end - Ds.PlayH * U) ty += Line(dc, fact, Ds.Small * UT, Th.Text2, col.WithY(ty), Medium) + 4 * U;
         double lineH = Ds.Small * UT * 1.65, by = end - Ds.PlayH * 0.86 * U; int lines = (int)((by - 14 * U - ty - 8 * U) / lineH);
         if (g.Desc != "" && lines > 0) Para(dc, Fit(g.Desc, Ds.Small * UT, tw, Math.Min(lines, 7), lineH), Ds.Small * UT, A(Th.Text, 0.8), col.WithY(ty + 8 * U), 0, Regular, lineH);
@@ -239,7 +239,7 @@ public sealed partial class LibraryView
         var ct = T(Lang.Tr($"{Game + 1} من {games.Count}", $"{Game + 1} of {games.Count}"), Ds.Small * UT, Th.Text2, 0, 1, Medium); dc.DrawText(ct, new Point(Rtl ? col.X : col.Right - ct.Width, y + 14 * U));
         double nameW = col.Width - ct.Width - 20 * U, nk = Math.Clamp(nameW / Math.Max(1, T(Named(game), Ds.Hero * UT, Th.Text, 0, 1, Bold).Width) * 0.99, 0.55, 1);   // (a long name: smaller letters, not cut)
         Line(dc, Named(game), Ds.Hero * nk * UT, Th.Text, new Rect(Rtl ? col.X + ct.Width + 20 * U : col.X, y + Ds.Hero * UT * (1 - nk) * 0.7, nameW, 0), Bold); y += Ds.Hero * UT * 1.35;
-        Line(dc, Join("  ·  ", Mixed(s) || Badged(s) ? (game.Group ?? game.From)?.FullName ?? "" : "", Setup.Regions.Short(game.File), GameFacts(game)), Ds.Tab * UT, Th.Text2, col.WithY(y), Medium); y += 34 * U;
+        Line(dc, WithWords(Mixed(s) || Badged(s) ? (game.Group ?? game.From)?.FullName ?? "" : "", game, GameFacts(game)), Ds.Tab * UT, Th.Text2, col.WithY(y), Medium); y += 34 * U;
         if (story != "") { Para(dc, story, Ds.Body * UT, A(Th.Text, 0.82), col.WithY(y + 10 * U), 0, Regular, lineH); y += storyH; }
         y += 20 * U; GameButtons(dc, s, game, x, y / U + Ds.PlayH / 2, true);
         TopBar(dc); Chips(dc); FocusRing(dc);
