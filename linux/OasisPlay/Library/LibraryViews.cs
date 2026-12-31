@@ -250,8 +250,9 @@ public sealed partial class LibraryView
     /// the middle when it can be) and the first / last game on the screen. A cover never taller than the room (a small window, the biggest
     /// step: one row still shows whole)
     /// rowPos: the row in sight (GamePos, gliding); -1: the chosen game's own row in this layout (the size before, while it zooms)
-    /// the room of the names under the covers (very small ones have one line: two where the words stand under the name)
-    static double NameH(double tw) => tw < 135 && CoverMarks.UnderName ? 52 : tw < 170 ? 40 : 50;
+    /// the room of the names under the covers (very small ones have one line: two where the words stand under the name. There the console's
+    /// badge, which moves the name down, needs its own room too: the next row's cover stood on the words)
+    double NameH(double tw) => tw < 135 && CoverMarks.UnderName ? 52 : tw < 170 ? 40 : CoverMarks.UnderName && Badged(Cur) ? 66 : 50;
     GridLayout GridGeo(int step, double areaW, double gapX, double gapY, double room, int count, double rowPos)
     {
         double want = CoverWidths[Math.Clamp(step, 0, CoverWidths.Length - 1)];
