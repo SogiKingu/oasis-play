@@ -6,6 +6,7 @@
 # Linux: what is built into the program is read from the program itself (its resource names; the file is not compressed).
 param([string]$Windows, [string]$Linux)
 $ErrorActionPreference = 'Stop'
+if ($Windows) { $Windows = (Resolve-Path $Windows).Path }; if ($Linux) { $Linux = (Resolve-Path $Linux).Path }   # ([IO.File] reads a relative path from the process's folder, not PowerShell's)
 $repo = Split-Path $PSScriptRoot -Parent; $bad = [System.Collections.Generic.List[string]]::new()
 function Rel($dir, $sub) { $b = (Resolve-Path (Join-Path $repo $dir)).Path; Get-ChildItem (Join-Path $b $sub) -Recurse -File | ForEach-Object { $_.FullName.Substring($b.Length + 1).Replace('\', '/') } }
 function Need($root, $files, $what) {
