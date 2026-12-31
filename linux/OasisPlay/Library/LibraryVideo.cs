@@ -1,7 +1,7 @@
 // The games' own videos: a short clip that starts a second after the choice stays on a game, over its picture (the Stage's and the Wheel's
 // big picture, the Grid's panel), and the video card on a game's page. The files are the player's own, never downloaded:
 //   <root>/ES-DE/ES-DE/downloaded_media/<system>/videos/<sub folder>/<game's file name>.mp4 (ES-DE's own place for them)
-// put there from the program used before (Setup/VideoImport.cs), with the card's «اختار فيديو» or by hand. On by default, off on a handheld
+// put there from the program used before (Setup/VideoImport.cs), with the card's «اختر فيديو» or by hand. On by default, off on a handheld
 // (battery): Settings > Look, <user state>/videos.txt. Heard too, unless turned off there or in the menu (videos-sound.txt). Drawn by VideoPlayer.cs.
 using System.Collections.Concurrent;
 using Avalonia;
@@ -182,14 +182,14 @@ public sealed partial class LibraryWindow
         }
         else
         {
-            sp.Children.Add(L.Tx(Lang.Tr("ما لها فيديو. اختار مقطع من جهازك، ويطلع مكان صورتها إذا وقفت عليها ثانية.", "It has none. Choose a clip from your PC: it plays in place of its picture when you stay on the game for a second."), Ds.Label, L.Text, default, true));
+            sp.Children.Add(L.Tx(Lang.Tr("ما لها فيديو. اختر مقطع من جهازك، ويطلع مكان صورتها إذا وقفت عليها ثانية.", "It has none. Choose a clip from your PC: it plays in place of its picture when you stay on the game for a second."), Ds.Label, L.Text, default, true));
             sp.Children.Add(L.Tx(Lang.Tr("أو حطه بنفسك في هالمجلد، بنفس اسم ملف اللعبة:", "Or put it in this folder yourself, with the game file's name:"), Ds.Small, L.Text2, default, true));
             var at = L.Tx("\u200E" + Path.Combine(Videos.Dir(key.sys), key.key.Replace('/', Path.DirectorySeparatorChar) + ".mp4") + "\u200E", Ds.Small, L.Text2, default, true); at.FlowDirection = FlowDirection.LeftToRight; sp.Children.Add(at);
         }
         if (videoSaid != "") sp.Children.Add(L.Tx(videoSaid, Ds.Small, L.Warn, Ds.Medium, true));
         if (!videoBusy)
         {
-            var row = new List<Border> { Pill(file != null ? Lang.Tr("غيّر الفيديو", "Change it") : Lang.Tr("اختار فيديو", "Choose a video"), file == null, PickVideo) };
+            var row = new List<Border> { Pill(file != null ? Lang.Tr("غيّر الفيديو", "Change it") : Lang.Tr("اختر فيديو", "Choose a video"), file == null, PickVideo) };
             if (file != null) row.Add(Pill(Lang.Tr("شيل الفيديو", "Take it away"), false, TakeVideo));
             row.Add(Pill(Lang.Tr("رجوع", "Back"), false, HideCover)); sp.Children.Add(L.Pills(row.ToArray()));
         }
@@ -207,7 +207,7 @@ public sealed partial class LibraryWindow
             string? file = Offscreen ? Environment.GetEnvironmentVariable("OASIS_TEST_VIDEO") : null;   // (a test: no picker on the screen)
             if (file == null)
             {
-                if (await FilePick.File(this, Lang.Tr("اختار فيديو للعبة", "Choose a video for the game"), Lang.Tr("فيديو", "Video"), Videos.Types, null, ByPad) is not { } f) return;
+                if (await FilePick.File(this, Lang.Tr("اختر فيديو للعبة", "Choose a video for the game"), Lang.Tr("فيديو", "Video"), Videos.Types, null, ByPad) is not { } f) return;
                 file = f;
             }
             videoBusy = true; Say(Lang.Tr("جاري إضافة الفيديو …", "Adding the video …"));

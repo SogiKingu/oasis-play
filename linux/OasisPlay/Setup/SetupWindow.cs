@@ -96,7 +96,7 @@ public partial class SettingsView : UserControl
         var k = saveRadios.FirstOrDefault(x => x.Value.IsChecked == true).Key ?? "None";
         string where = k switch { "OneDrive" => "OneDrive", "GoogleDrive" => "Google Drive", "Dropbox" => "Dropbox", "Folder" => Tr("سيرفر أو مجلد شبكة: ", "A server or network folder: ") + L + (saveBox.Text?.Trim() ?? "") + L, _ => Tr("على هالجهاز بس", "On this PC only") };
         var s = Tr("\nملفات الحفظ: ", "\nSaves: ") + where;
-        var imp = importChecks.Where(c => c.box.IsChecked == true).Select(c => c.src.name).ToList();
+        var imp = importChecks.Where(c => c.box.IsChecked == true).Select(c => c.src.name).Distinct().ToList();   // (one emulator found in several places: its name once)
         if (!settings && imp.Count > 0) s += Tr("\nملفات حفظ من قبل تنتسخ: " + string.Join("، ", imp), "\nSaves from before, copied in: " + string.Join(", ", imp));
         return s;
     }
@@ -146,7 +146,7 @@ public partial class SettingsView : UserControl
                 else { msg.Text = Tr("ما لقينا ملفات حفظ من محاكيات ثانية في جهازك. لو محاكيك القديم في مجلد ثاني، اضغط «دوّر في مجلد ثاني» واختاره.", "No saves from other emulators found on this PC. If your old emulator is in another folder, press \"Look in another folder\" and choose it."); msg.Foreground = ShText2; }
                 note.IsVisible = false; if (go != null) go.IsVisible = false; if (show != null) show.IsVisible = false; return;
             }
-            msg.Text = settings ? Tr("لقينا ملفات حفظ في جهازك من محاكيات ثانية. اختار اللي تبي تنسخه لـ Oasis Play:", "We found saves from other emulators on this PC. Choose what to copy into Oasis Play:")
+            msg.Text = settings ? Tr("لقينا ملفات حفظ في جهازك من محاكيات ثانية. اختر اللي تبي تنسخه لـ Oasis Play:", "We found saves from other emulators on this PC. Choose what to copy into Oasis Play:")
                                 : Tr("لقينا ملفات حفظ في جهازك من محاكيات ثانية. اللي تختاره ينتسخ لـ Oasis Play في آخر التثبيت:", "We found saves from other emulators on this PC. What you choose is copied into Oasis Play at the end of the install:");
             msg.Text += L;   // (a right-to-left mark: the colon after "Oasis Play" stays at the end)
             msg.Foreground = ShText;
@@ -345,6 +345,17 @@ public partial class SettingsView : UserControl
         if (!InGames && !Rebuilding) TestHooks();   // (the games window's own arguments are not Settings' tests)
     }
 
+    /// the scroll bar's look, for the small windows too (What's new, Uninstall: SelfUpdate.cs, Uninstall.cs)
+    public static void SoftBar(StyledElement w)
+    {
+        if (Ui.Day && w is TopLevel tl) tl.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+        // the scroll bar: a thin soft thumb, no track and no arrows (the theme's own is a white bar with arrows)
+        foreach (var k in new[] { "ScrollBarTrackFill", "ScrollBarTrackFillPointerOver", "ScrollBarTrackStroke", "ScrollBarTrackStrokePointerOver", "ScrollBarBackground", "ScrollBarBackgroundPointerOver", "ScrollBarButtonBackground", "ScrollBarButtonBackgroundPointerOver", "ScrollBarButtonBackgroundPressed",
+            "ScrollBarButtonArrowForeground", "ScrollBarButtonArrowForegroundPointerOver", "ScrollBarButtonArrowForegroundPressed", "ScrollBarButtonArrowForegroundDisabled", "ScrollBarButtonBackgroundDisabled", "ScrollViewerScrollBarsSeparatorBackground" }) w.Resources[k] = Brushes.Transparent;
+        foreach (var (k, night, day) in new[] { ("ScrollBarPanningThumbBackground", "#55FFFFFF", "#55000000"), ("ScrollBarThumbFillPointerOver", "#80FFFFFF", "#80000000"), ("ScrollBarThumbFillPressed", "#A0FFFFFF", "#A0000000") }) w.Resources[k] = NB(night, day);
+        w.Styles.Add(new Style(x => x.OfType<Avalonia.Controls.Primitives.ScrollBar>().Template().OfType<Avalonia.Controls.Primitives.Thumb>()) { Setters = { new Setter(TemplatedControl.CornerRadiusProperty, new CornerRadius(6)) } });
+        w.Styles.Add(new Style(x => x.OfType<Avalonia.Controls.Primitives.ScrollBar>().Template().OfType<RepeatButton>()) { Setters = { new Setter(OpacityProperty, 0.0) } });   // (the arrows at its ends)
+    }
     // ================= look: buttons, boxes and choices in the Oasis colors (the Fluent theme underneath)
     public static void OasisTheme(StyledElement w)
     {
@@ -360,12 +371,7 @@ public partial class SettingsView : UserControl
         }
         foreach (var s in new[] { "", "PointerOver", "Focused" }) { w.Resources["TextControlBackground" + s] = Box; w.Resources["TextControlForeground" + s] = White; w.Resources["TextControlBorderBrush" + s] = s == "Focused" ? Accent : BtnLine; }
         w.Resources["TextControlBackgroundDisabled"] = Box; w.Resources["TextControlForegroundDisabled"] = Gray;
-        // the scroll bar: a thin soft thumb, no track and no arrows (the theme's own is a white bar with arrows)
-        foreach (var k in new[] { "ScrollBarTrackFill", "ScrollBarTrackFillPointerOver", "ScrollBarTrackStroke", "ScrollBarTrackStrokePointerOver", "ScrollBarBackground", "ScrollBarBackgroundPointerOver", "ScrollBarButtonBackground", "ScrollBarButtonBackgroundPointerOver", "ScrollBarButtonBackgroundPressed",
-            "ScrollBarButtonArrowForeground", "ScrollBarButtonArrowForegroundPointerOver", "ScrollBarButtonArrowForegroundPressed", "ScrollBarButtonArrowForegroundDisabled", "ScrollBarButtonBackgroundDisabled", "ScrollViewerScrollBarsSeparatorBackground" }) w.Resources[k] = Brushes.Transparent;
-        foreach (var (k, night, day) in new[] { ("ScrollBarPanningThumbBackground", "#55FFFFFF", "#55000000"), ("ScrollBarThumbFillPointerOver", "#80FFFFFF", "#80000000"), ("ScrollBarThumbFillPressed", "#A0FFFFFF", "#A0000000") }) w.Resources[k] = NB(night, day);
-        w.Styles.Add(new Style(x => x.OfType<Avalonia.Controls.Primitives.ScrollBar>().Template().OfType<Avalonia.Controls.Primitives.Thumb>()) { Setters = { new Setter(TemplatedControl.CornerRadiusProperty, new CornerRadius(6)) } });
-        w.Styles.Add(new Style(x => x.OfType<Avalonia.Controls.Primitives.ScrollBar>().Template().OfType<RepeatButton>()) { Setters = { new Setter(OpacityProperty, 0.0) } });   // (the arrows at its ends)
+        SoftBar(w);
         w.Resources["ToolTipBackground"] = Box; w.Resources["ToolTipForeground"] = White;
         foreach (var state in new[] { "", ":pointerover", ":pressed", ":disabled" })
             foreach (var main in new[] { false, true })
@@ -555,7 +561,7 @@ public partial class SettingsView : UserControl
     async Task<string?> PickFolder(string? start = null)
     {
         if (Walking) return null;   // (the settings test: a picker is "cancelled")
-        return await FilePick.Folder(Win, Tr("اختار المجلد", "Choose the folder"), start, PadNav.ByPad());
+        return await FilePick.Folder(Win, Tr("اختر المجلد", "Choose the folder"), start, PadNav.ByPad());
     }
     // a choice group with a preview picture beside it (Assets/setup-pics, inside the program): the picture follows the choice
     (StackPanel opts, Image img) PicRow(Panel panel)
@@ -873,7 +879,7 @@ public partial class SettingsView : UserControl
         biosTitle = Text(pw, settings ? Tr("مجلد ملفات النظام (BIOS) ونظام الجهاز والمفاتيح (اختياري)", "BIOS, firmware and keys folder (optional)") : Tr("ملفات النظام (BIOS) (اختياري)", "BIOS (optional)"), 18, White, true, "0,16,0,4");
         fromChecks = new StackPanel { IsVisible = false, Margin = T("0,0,0,4") }; pw.Children.Add(fromChecks);
         biosBox = PathRow(pw, "");
-        biosHelp = Text(pw, Tr("اختار المجلد اللي فيه ملفاتك، ويدوّر فيه كله (حتى المجلدات اللي داخله) على اللي تحتاجه المحاكيات. تقدر تخليه فاضي وتحط الملفات بعدين من الإعدادات.", "Choose the folder with your files, and it looks through all of it (folders inside too) for what the emulators need. You can leave it empty and add the files later in Settings."), 14, Gray);
+        biosHelp = Text(pw, Tr("اختر المجلد اللي فيه ملفاتك، ويدوّر فيه كله (حتى المجلدات اللي داخله) على اللي تحتاجه المحاكيات. تقدر تخليه فاضي وتحط الملفات بعدين من الإعدادات.", "Choose the folder with your files, and it looks through all of it (folders inside too) for what the emulators need. You can leave it empty and add the files later in Settings."), 14, Gray);
         biosText = Text(pw, "", 14, Green);
         fromNote = Text(pw, Tr("تقدر ترجع عن هذا الاختيار بعدين من الإعدادات، قسم المجلدات.", "You can undo this choice later in Settings, Folders."), 13, Gray, false, "0,12,0,0"); fromNote.IsVisible = false;
         if (!settings)
@@ -954,7 +960,7 @@ public partial class SettingsView : UserControl
         BuildLook();
 
         // ----- saves (Linux: on this PC, or a copy to a server / network folder; OneDrive and Google Drive have no Linux app of their own)
-        var ps = Step(Tr("ملفات الحفظ", "Saves"), settings ? null : Tr("اختار مكان ملفات حفظك. وتحت: ملفات الحفظ اللي عندك من محاكيات قبل.", "Choose where your saves are kept. Below: the saves you have from emulators before.")); pSaves = ps;
+        var ps = Step(Tr("ملفات الحفظ", "Saves"), settings ? null : Tr("اختر مكان ملفات حفظك. وتحت: ملفات الحفظ اللي عندك من محاكيات قبل.", "Choose where your saves are kept. Below: the saves you have from emulators before.")); pSaves = ps;
         var (curSaves, curSaveFolder) = settings ? SaveBackup.Config() : ("None", "");
         if (curSaves is not ("Folder" or "None" or "OneDrive" or "GoogleDrive" or "Dropbox")) curSaves = "None";
         // the state box (Settings: at the top, under the title; the setup: under the choice): a headline that says it all, the steps under it
@@ -1116,7 +1122,7 @@ public partial class SettingsView : UserControl
         // (restore an older save, <root>/Backups/Saves: its button is in the status box at the top, s-3-saves)
 
         // ----- extras
-        var pe = Step(Tr("إضافات", "Extras"), settings ? Tr("كلها اختيارية.", "All optional.") : Tr("كلها اختيارية، وتقدر تغيّرها بعدين من أيقونة Oasis Play - Settings", "All optional, and you can change them later from the Oasis Play - Settings icon")); pExtras = pe;
+        var pe = Step(Tr("إضافات", "Extras"), settings ? Tr("كلها اختيارية.", "All optional.") : Tr("كلها اختيارية، وتقدر تغيّرها بعدين من الإعدادات داخل Oasis Play", "All optional, and you can change them later from Settings inside Oasis Play")); pExtras = pe;
         fpsBox = new CheckBox { Content = Tr("عدّاد الفريمات فوق اللعبة (تقدر تطفيه وتشغّله من القائمة داخل اللعبة)", "Frame counter over the game (you can turn it off and on from the in-game menu)"), IsChecked = curFps, Margin = T("0,0,0,6") }; pe.Children.Add(fpsBox);
         mediaBox = new CheckBox { Content = Tr("تنزيل الأغلفة والصور ومعلومات الألعاب من الإنترنت (موصى به)", "Download covers, pictures and game info from the internet (recommended)"), IsChecked = !settings }; pe.Children.Add(mediaBox);
         Text(pe, Tr("الإنجازات: RetroAchievements", "Achievements: RetroAchievements"), 18, White, true, "0,18,0,4");
@@ -1189,7 +1195,7 @@ public partial class SettingsView : UserControl
     {
         try
         {
-            var q = rootBox.Text?.Trim() ?? ""; if (!Path.IsPathRooted(q)) { spaceText.Text = Tr("المساحة: اختار مجلد في جهازك", "Space: choose a folder in your PC"); spaceText.Foreground = Amber; return; }
+            var q = rootBox.Text?.Trim() ?? ""; if (!Path.IsPathRooted(q)) { spaceText.Text = Tr("المساحة: اختر مجلد في جهازك", "Space: choose a folder in your PC"); spaceText.Foreground = Amber; return; }
             var d = Paths.Disk(q);   // (the folder may not be made yet: the one above it)
             if (d == null) { spaceText.Text = ""; return; }
             spaceText.Text = Tr($"المساحة الفاضية: {Math.Round(d.AvailableFreeSpace / 1e9 / 1.073741824)} جيجا من أصل {Math.Round(d.TotalSize / 1e9 / 1.073741824)}", $"Free space: {Math.Round(d.AvailableFreeSpace / 1e9 / 1.073741824)} GB of {Math.Round(d.TotalSize / 1e9 / 1.073741824)}") + (settings ? "" : Tr(" · يحتاج من 1 إلى 15 جيجا", " · needs 1 to 15 GB")) + R;
@@ -1222,7 +1228,7 @@ public partial class SettingsView : UserControl
     {
         var p = Page(); titles[p] = Tr("الأجهزة", "Systems"); pSys = p;
         Text(p, Tr("أجهزتك", "Your systems"), 26, White, true, "0,0,0,4");
-        Text(p, settings ? Tr("اضغط على جهاز تضيفه أو تشيله. محاكي الجهاز الجديد ينزل لما تحفظ.", "Press a system to add or remove it. A new system's emulator is downloaded when you save.") : Tr("اختار الأجهزة اللي عندك ألعابها، واللي في مجلد ألعابك مختارة من نفسها. محاكي الجهاز ينزل بس لو اخترته.", "Choose the systems you have games for; the ones in your games folder are chosen already. A system's emulator is only downloaded if you choose it."), 14, Gray, false, "0,0,0,6");
+        Text(p, settings ? Tr("اضغط على جهاز تضيفه أو تشيله. محاكي الجهاز الجديد ينزل لما تحفظ.", "Press a system to add or remove it. A new system's emulator is downloaded when you save.") : Tr("اختر الأجهزة اللي عندك ألعابها، واللي في مجلد ألعابك مختارة من نفسها. محاكي الجهاز ينزل بس لو اخترته.", "Choose the systems you have games for; the ones in your games folder are chosen already. A system's emulator is only downloaded if you choose it."), 14, Gray, false, "0,0,0,6");
         if (settings) { sysFoundText = Text(p, "", 16, Green, false, "0,4,0,8"); sysFoundText.IsVisible = false; }
         biosMissText = Text(p, "", 14, Amber, false, "0,0,0,6");   // what is missing for the systems ticked (ShowBiosMissing)
         biosPicks.Add(BiosPick(p));
@@ -1378,7 +1384,7 @@ public partial class SettingsView : UserControl
         foundCard.IsVisible = foundList.Count > 0;
         if (foundList.Count > 0)
         {
-            Text(foundPanel, (foundList.Count == 1 ? Tr("دوّرنا في جهازك ولقينا برنامج ألعاب:", "We searched your PC and found a games program:") : Tr($"دوّرنا في جهازك ولقينا {foundList.Count} برامج ألعاب. اختار اللي تبي ألعابها، واحد أو أكثر:", $"We searched your PC and found {foundList.Count} games programs. Pick the ones whose games you want, one or more:")) + L, Ds.BoxTitle, ShText, false, "0,0,0,10").FontWeight = Ds.Strong;
+            Text(foundPanel, (foundList.Count == 1 ? Tr("دوّرنا في جهازك ولقينا برنامج ألعاب:", "We searched your PC and found a games program:") : Tr($"دوّرنا في جهازك ولقينا {foundList.Count} برامج ألعاب. اختر اللي تبي ألعابها، واحد أو أكثر:", $"We searched your PC and found {foundList.Count} games programs. Pick the ones whose games you want, one or more:")) + L, Ds.BoxTitle, ShText, false, "0,0,0,10").FontWeight = Ds.Strong;
             string Sys(int n) => n == 1 ? "لجهاز واحد" : n == 2 ? "لجهازين" : n <= 10 ? $"لـ {n} أجهزة" : $"لـ {n} جهاز";
             // every program a card with a tick (as Install.ps1): more than one can be ticked, and the choice under them is for all of them
             void Line(Found? x)
@@ -1398,7 +1404,7 @@ public partial class SettingsView : UserControl
             var nm = string.Join(Tr("، ", ", "), new[] { f!.Name }.Concat(fromMore.Select(m => m.Name)));   // (all the programs ticked, as Install.ps1)
             // (the same choice for the games and what goes with them: Wii U updates and DLC, Switch mods; Migrate.cs)
             foreach (var (k, head, sub) in new[] {
-                ("keep", Tr("خلها في مكانها", "Keep them where they are"), fromMore.Count > 0 ? Tr("لما تختار أكثر من برنامج، ألعابهم تجي لمجلد واحد عندنا: اختار النسخ أو القص.", "With more than one program, their games come to one folder of ours: choose copy or move.") : Tr($"نستخدمها من مجلدات {nm}{L} نفسها: الألعاب وتحديثاتها وإضافاتها والمودات. ما تاخذ مساحة زيادة، و{nm}{L} يبقى يلقاها.", $"We use them from {nm}'s own folders: the games, their updates, DLC and mods. No extra space, and {nm} still finds them.")),
+                ("keep", Tr("خلها في مكانها", "Keep them where they are"), fromMore.Count > 0 ? Tr("لما تختار أكثر من برنامج، ألعابهم تجي لمجلد واحد عندنا: اختر النسخ أو القص.", "With more than one program, their games come to one folder of ours: choose copy or move.") : Tr($"نستخدمها من مجلدات {nm}{L} نفسها: الألعاب وتحديثاتها وإضافاتها والمودات. ما تاخذ مساحة زيادة، و{nm}{L} يبقى يلقاها.", $"We use them from {nm}'s own folders: the games, their updates, DLC and mods. No extra space, and {nm} still finds them.")),
                 ("copy", Tr("انسخها لمجلداتنا", "Copy them to our folders"), Tr($"ننسخها لمجلدات Oasis Play بترتيبنا، مجلد لكل جهاز.{fromSize} والأصل يبقى عند {nm}{L}.", $"We copy them to Oasis Play's folders, a folder per system.{fromSize} The originals stay with {nm}.")),
                 ("move", Tr("انقلها لمجلداتنا (قص)", "Move them to our folders (cut)"), Tr($"ننقلها لمجلدات Oasis Play بترتيبنا، بدون مساحة زيادة لو نفس القرص. {nm}{L} ما يلقاها بعدها.", $"We move them to Oasis Play's folders, no extra space on the same drive. {nm} won't find them after that.")) })
             {
@@ -1434,11 +1440,11 @@ public partial class SettingsView : UserControl
         // the links under part 2
         // ("don't use any" is the last line of the list above; here only a program the search can't see: another drive, a memory card)
         fromLinks.Children.Add(new TextBlock { Text = (foundList.Count == 0 ? Tr("عندك ألعاب في EmuDeck أو RetroDECK أو ES-DE على قرص ثاني أو بطاقة ذاكرة؟", "Have games in EmuDeck, RetroDECK or ES-DE on another drive or a memory card?") : Tr("فيه برنامج ثاني على قرص ثاني أو بطاقة ذاكرة؟", "Another one on another drive or a memory card?")) + L, FontSize = Ds.Small, Foreground = ShText2, VerticalAlignment = VerticalAlignment.Center, Margin = T("0,0,10,0") });
-        var pick = KChip(0xf07c, Tr("اختار مجلده", "Choose its folder"), async () =>
+        var pick = KChip(0xf07c, Tr("اختر مجلده", "Choose its folder"), async () =>
         {
             var d = await PickFolder(); if (d == null) return;
             var x = Existing.FromFolder(d);
-            if (x == null) { await Msg(Tr("ما لقيت ألعاب في هالمجلد. اختار المجلد اللي داخله مجلد roms، أو مجلد الألعاب نفسه.", "No games found in that folder. Choose the folder that has the roms folder in it, or the games folder itself.")); return; }
+            if (x == null) { await Msg(Tr("ما لقيت ألعاب في هالمجلد. اختر المجلد اللي داخله مجلد roms، أو مجلد الألعاب نفسه.", "No games found in that folder. Choose the folder that has the roms folder in it, or the games folder itself.")); return; }
             Existing.Picked.RemoveAll(q => q.Roms == x.Roms); Existing.Picked.Insert(0, x);
             foundList = foundList.Where(q => q.Roms != x.Roms).Prepend(x).ToList(); UseFound(x);
         });
@@ -1558,7 +1564,7 @@ public partial class SettingsView : UserControl
         var dir = biosBox.Text?.Trim() ?? ""; int me = ++biosRound;
         foreach (var k in biosAuto) found.Remove(k); biosAuto.Clear();
         if (dir == "") { biosText.Text = ""; ShowBiosMissing(); return; }
-        if (!Directory.Exists(dir) || dir.TrimEnd('/') == "" || dir.TrimEnd('/') == Paths.Home.TrimEnd('/')) { biosText.Text = Tr("اختار مجلد موجود (مو القرص كامل ولا مجلدك الرئيسي).", "Choose a folder that exists (not a whole drive or your home folder).") + L; biosText.Foreground = Amber; ShowBiosMissing(); return; }
+        if (!Directory.Exists(dir) || dir.TrimEnd('/') == "" || dir.TrimEnd('/') == Paths.Home.TrimEnd('/')) { biosText.Text = Tr("اختر مجلد موجود (مو القرص كامل ولا مجلدك الرئيسي).", "Choose a folder that exists (not a whole drive or your home folder).") + L; biosText.Foreground = Amber; ShowBiosMissing(); return; }
         biosText.Text = Tr("جاري البحث في المجلد…", "Looking through the folder…") + L; biosText.Foreground = Gray; biosBusy = true; var root = rootBox.Text?.Trim() ?? "";
         var items = catalog.SelectMany(e => e!["files"]!.AsArray()).Select(x => x!).ToList();
         var from = BiosFrom(); var dirs = new[] { dir }.Concat(from).Distinct().ToList();   // (every program ticked, not only the first)
@@ -1598,7 +1604,7 @@ public partial class SettingsView : UserControl
     readonly List<Button> biosPicks = new();
     Button BiosPick(Panel p)
     {
-        var b = Btn(Tr("عندك ملفات النظام (BIOS)؟ اختار مجلدها…", "Have the BIOS files? Choose their folder…"), pad: "12,4,12,4");
+        var b = Btn(Tr("عندك ملفات النظام (BIOS)؟ اختر مجلدها…", "Have the BIOS files? Choose their folder…"), pad: "12,4,12,4");
         b.Margin = T("0,4,0,8"); b.HorizontalAlignment = Lang.En ? HorizontalAlignment.Left : HorizontalAlignment.Right; b.IsVisible = false; p.Children.Add(b);
         b.Click += async (_, _) =>
         {
@@ -1644,7 +1650,7 @@ public partial class SettingsView : UserControl
             .SelectMany(FileLack).Distinct().ToList();
         foreach (var b in biosPicks) b.IsVisible = ids.Count > 0 && miss.Count > 0;
         if (ids.Count == 0) biosMissText.Text = "";
-        else if (miss.Count > 0) { biosMissText.Text = Tr("ناقص بعض ملفات النظام (BIOS) للأجهزة اللي اخترتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.", "Some BIOS files are missing for the systems you picked. You can go on and put them in the BIOS folder later.") + L; ToolTip.SetTip(biosMissText, string.Join("\n", miss)); biosMissText.Foreground = Amber; }   // (one line: the list, long, in its tip)
+        else if (miss.Count > 0) { biosMissText.Text = Tr("ناقص بعض ملفات النظام (BIOS) للأجهزة اللي اخترتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.", "Some BIOS files are missing for the systems you picked. You can go on and put them in the BIOS folder later.") + (Lang.En ? "" : R); ToolTip.SetTip(biosMissText, string.Join("\n", miss)); biosMissText.Foreground = Amber; }   // (one line: the list, long, in its tip)
         else { biosMissText.Text = Tr("✓ كل ملفات النظام (BIOS) ونظام الجهاز المطلوبة للأجهزة اللي اخترتها موجودة.", "✓ All the BIOS and firmware files the systems you picked need are here.") + L; biosMissText.Foreground = Green; }
     }
 
@@ -1833,7 +1839,7 @@ public partial class SettingsView : UserControl
             if (!settings) Text(p, Tr("شكل الملفات (مثال):", "What the files look like (example):"), 14, Gray, false, "0,4,0,2");
             if (!settings) p.Children.Add(new TextBox { Text = ((string)it["example"]!).Replace("\\n", "\n"), IsReadOnly = true, FlowDirection = FlowDirection.LeftToRight, Padding = T("8,6,8,6"), BorderThickness = new Thickness(0), AcceptsReturn = true });
             var row = new DockPanel { Margin = T("0,8,0,0") }; p.Children.Add(row);
-            var b = Btn(Tr("وين ملفاتك؟ اختار المجلد…", "Where are your files? Choose the folder…"), pad: "10,4,10,4"); DockPanel.SetDock(b, Dock.Left);
+            var b = Btn(Tr("وين ملفاتك؟ اختر المجلد…", "Where are your files? Choose the folder…"), pad: "10,4,10,4"); DockPanel.SetDock(b, Dock.Left);
             var st = new TextBlock { Margin = T("12,4,0,0"), TextWrapping = TextWrapping.Wrap };
             Border? mk = null; Control? no = null;   // (no: the ✕ before "Not chosen yet", the program's own icon: the letter was tiny on Linux)
             if (settings)
@@ -1841,7 +1847,7 @@ public partial class SettingsView : UserControl
                 // Settings, as the mockup n1-emu: a round mark (teal tick: here; amber "!": needed and missing), the name, what was found, the folder button at the end
                 var head = p.Children.OfType<TextBlock>().ToList(); p.Children.Clear(); row.Margin = T("0,12,0,12"); p.Children.Add(row);
                 mk = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Margin = T("0,0,16,0"), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(mk, Dock.Left); row.Children.Add(mk);
-                var ch = AsChip(b, 0xf07b, Tr("اختار المجلد", "Choose the folder")); ch.Margin = T("20,0,0,0"); DockPanel.SetDock(ch, Dock.Right); row.Children.Add(ch);
+                var ch = AsChip(b, 0xf07b, Tr("اختر المجلد", "Choose the folder")); ch.Margin = T("20,0,0,0"); DockPanel.SetDock(ch, Dock.Right); row.Children.Add(ch);
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; row.Children.Add(tx);
                 tx.Children.Add(new TextBlock { Text = (string)it["label"]! + (req ? "" : Tr(" (اختياري)", " (optional)")), FontSize = 20, FontWeight = FontWeight.Medium, Foreground = ShText, TextWrapping = TextWrapping.Wrap });
                 if (it["note"] != null) tx.Children.Add(KSmall((string)it["note"]!));
@@ -1852,7 +1858,7 @@ public partial class SettingsView : UserControl
             {
                 if (found.TryGetValue(iid, out var f) && f.Count > 0) { st.Text = Tr("✓ لقيت: ", "✓ Found: ") + string.Join(Tr("، ", ", "), f.Take(6).Select(Path.GetFileName)) + (f.Count > 6 ? Tr($" … ({f.Count} ملف)", $" … ({f.Count} files)") : ""); st.Foreground = Green; }
                 else if (Have().TryGetValue(iid, out var hv)) { st.Text = Tr("✓ موجودة عندك: ", "✓ Already here: ") + string.Join(Tr("، ", ", "), hv.Take(6)) + (hv.Count > 6 ? Tr($" … ({hv.Count} ملف)", $" … ({hv.Count} files)") : ""); st.Foreground = Green; }
-                else { st.Text = req ? Tr("لسا ما حددتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.", "Not chosen yet. You can go on and put them in the BIOS folder later.") : Tr("ما حددتها (اختياري).", "Not chosen (optional)."); st.Foreground = Amber; }
+                else { st.Text = req ? Tr("لسا ما حددتها. تقدر تكمّل وتحطها بعدين في مجلد BIOS.", "Not chosen yet. You can go on and put them in the BIOS folder later.") + (Lang.En ? "" : R) : Tr("ما حددتها (اختياري).", "Not chosen (optional)."); st.Foreground = Amber; }
                 if (no != null) no.IsVisible = req && !(found.TryGetValue(iid, out var f3) && f3.Count > 0) && !Have().ContainsKey(iid);
             }
             void Mark()
@@ -1919,9 +1925,9 @@ public partial class SettingsView : UserControl
             }
             else
             {
-            Text(p, Tr($"اختياري: اختار مجلد فيه {u.Item3}، وبرنامج التثبيت {(u.Item4 ? "يثبّتها" : "ينسخها لمجلد التحديثات")} بعد ما يثبّت المحاكي. بعدين تحط الجديد في <مكان التثبيت>/Games/{u.Item2} وتثبّته من برنامج الإعدادات.", $"Optional: choose a folder with {u.Item3}, and the setup {(u.Item4 ? "installs them" : "copies them to the updates folder")} after it installs the emulator. Later, put new ones in <install location>/Games/{u.Item2} and install them from the Settings program."), 14, Gray);
+            Text(p, Tr($"اختياري: اختر مجلد فيه {u.Item3}، وبرنامج التثبيت {(u.Item4 ? "يثبّتها" : "ينسخها لمجلد التحديثات")} بعد ما يثبّت المحاكي. بعدين تحط الجديد في <مكان التثبيت>/Games/{u.Item2} وتثبّته من برنامج الإعدادات.", $"Optional: choose a folder with {u.Item3}, and the setup {(u.Item4 ? "installs them" : "copies them to the updates folder")} after it installs the emulator. Later, put new ones in <install location>/Games/{u.Item2} and install them from the Settings program."), 14, Gray);
             var ucRow = new WrapPanel { Margin = T("0,6,0,0") }; p.Children.Add(ucRow);
-            var pb = Btn(Tr("وين ملفاتها؟ اختار المجلد…", "Where are they? Choose the folder…"), pad: "10,4,10,4"); pb.Margin = T("0,0,8,4"); ucRow.Children.Add(pb);
+            var pb = Btn(Tr("وين ملفاتها؟ اختر المجلد…", "Where are they? Choose the folder…"), pad: "10,4,10,4"); pb.Margin = T("0,0,8,4"); ucRow.Children.Add(pb);
             var pst = new TextBlock { Margin = T("4,4,0,0"), TextWrapping = TextWrapping.Wrap, Foreground = Gray, Text = contentFrom.TryGetValue(u.Item1, out var cf) ? "✓ " + cf : Tr("ما حددت مجلد (اختياري).", "No folder chosen (optional).") }; ucRow.Children.Add(pst);
             pb.Click += async (_, _) => { var d = await PickFolder(); if (d != null) { contentFrom[u.Item1] = d; pst.Text = "✓ " + d; pst.Foreground = Green; } };
             }
@@ -2030,7 +2036,7 @@ public partial class SettingsView : UserControl
     // a page's choices are fine to go on (or to save, in Settings); if not it says why and gives false
     async Task<bool> PageOk(Control pg)
     {
-        if (pg == pWhere && !Path.IsPathRooted((rootBox.Text ?? "").Trim())) { await Msg(Tr("اختار مكان التثبيت", "Choose the install location")); return false; }
+        if (pg == pWhere && !Path.IsPathRooted((rootBox.Text ?? "").Trim())) { await Msg(Tr("اختر مكان التثبيت", "Choose the install location")); return false; }
         // (Settings: the saves place as it was saved before is not checked again, so another setting is saved at once: 0.24.1 waited for a check)
         var (svNow, svFolderNow) = settings ? SaveBackup.Config() : ("", "");
         var svPicked = saveRadios.FirstOrDefault(x => x.Value.IsChecked == true).Key ?? "None";
@@ -2039,11 +2045,11 @@ public partial class SettingsView : UserControl
         {
             if (saveChecksRunning) { await Msg(Tr("لسا نفحص مكان ملفات الحفظ. انتظر لين يخلص الفحص، وبعدها اضغط \"التالي\".", "Still checking where the saves go. Wait until the check finishes, then press \"Next\".")); return false; }
             var bad = saveChecks.FirstOrDefault(c => c.Ok == false);
-            if (bad != null) { await Msg(Tr($"مكان ملفات الحفظ للحين ما يشتغل:\n\n{bad.Text}{(bad.Path != null ? "\n" + bad.Path : "")}\n\nاضغط الزر اللي جنبه عشان تصلّحه، أو اختار \"على هالجهاز بس\".", $"Where the saves go doesn't work yet:\n\n{bad.Text}{(bad.Path != null ? "\n" + bad.Path : "")}\n\nPress the button next to it to fix it, or choose \"On this PC only\".")); return false; }
+            if (bad != null) { await Msg(Tr($"مكان ملفات الحفظ للحين ما يشتغل:\n\n{bad.Text}{(bad.Path != null ? "\n" + bad.Path : "")}\n\nاضغط الزر اللي جنبه عشان تصلّحه، أو اختر \"على هالجهاز بس\".", $"Where the saves go doesn't work yet:\n\n{bad.Text}{(bad.Path != null ? "\n" + bad.Path : "")}\n\nPress the button next to it to fix it, or choose \"On this PC only\".")); return false; }
         }
         if (settings && pg == pExtras && raToken == "" && !string.IsNullOrEmpty(raPass.Text)) raOn.IsChecked = true;   // (both written and «احفظ» pressed instead of «سجّل دخول»: it signs in too)
         if (pg == pExtras && raOn.IsChecked == true && !await RaLogin()) { if (settings && raToken == "") { raOn.IsChecked = false; raPass.Text = ""; } return false; }   // (Settings: said once; the next save goes without the account)
-        if (pg == pSys) { if (Chosen().Count == 0) { await Msg(Tr("اختار جهاز واحد على الأقل", "Choose at least one system")); return false; } BuildPages(); }
+        if (pg == pSys) { if (Chosen().Count == 0) { await Msg(Tr("اختر جهاز واحد على الأقل", "Choose at least one system")); return false; } BuildPages(); }
         if (pg == pPc && !settings) { BuildPages(); if (!pages.Contains(pPc)) at = pages.IndexOf(pSys); }   // (back on "Recommended" there: the pages of "choose myself" go away; "Next" goes on after the systems)
         return true;
     }
@@ -2120,7 +2126,7 @@ public partial class SettingsView : UserControl
         // from the games screen: back to the games by itself (Players.SettingsFromGames opens them when this window closes)
         if (FromGames && err == null) { next.Content = Tr("ارجع للعب", "Back to games"); DispatcherTimer.RunOnce(Close, TimeSpan.FromSeconds(1.5)); }
         if (err == null && !settings && (gamesBox.Text?.Trim() ?? "") is { Length: > 0 } ag) { agText.Text = Tr($"تبي تضيف ألعاب؟ حطها في {ag} في مجلد جهازها، وتطلع لك لحالها أول ما تفتح البرنامج.", $"Want to add games? Put them in {ag}, in their system's folder, and they show up by themselves when you open the program.") + L; addGames.IsVisible = true; }
-        if (err == null) { endTitle.Text = (settings ? Tr("انحفظت الإعدادات", "Settings saved") : Tr("خلص التثبيت", "Install finished")) + L; status.Text = Tr("افتح \"Oasis Play\" من قائمة البرامج أو سطح المكتب للعب، و \"Oasis Play - Settings\" للإعدادات. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).", "Open \"Oasis Play\" from the apps menu or the desktop to play, and \"Oasis Play - Settings\" for settings. Put missing files in the BIOS folder (each folder has a file that explains).") + L; }
+        if (err == null) { endTitle.Text = (settings ? Tr("انحفظت الإعدادات", "Settings saved") : Tr("خلص التثبيت", "Install finished")) + L; status.Text = Tr("افتح \"Oasis Play\" من قائمة البرامج أو سطح المكتب، والإعدادات داخله. الملفات الناقصة حطها في مجلد BIOS (كل مجلد فيه ملف يشرح).", "Open \"Oasis Play\" from the apps menu or the desktop; Settings are inside it. Put missing files in the BIOS folder (each folder has a file that explains).") + L; }
         else status.Text = (settings ? Tr("صار خطأ: ", "Something went wrong: ") + err + Tr("\nجرّب مرة ثانية. لو تكرر، اقفل الإعدادات وافتحها من جديد، أو اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\nTry again. If it happens again, close Settings and open them again, or tell us on the GitHub Issues page with this message.") : Tr("التثبيت ما كمل: ", "The install didn't finish: ") + err + Tr("\nشغّل برنامج التثبيت مرة ثانية بنفس الاختيارات، وما يضيع شي من اللي انثبت. لو تكرر، اكتب لنا في صفحة المشاكل في GitHub مع هالرسالة.", "\nRun the setup again with the same choices; nothing already installed is lost. If it happens again, tell us on the GitHub Issues page with this message.")) + L;
         if (FromGames && err == null) status.Text = Tr("جاري الرجوع للعب…", "Going back to the games…") + L;
         else if (inst.Notes.Count > 0) { status.Text += "\n\n" + string.Join("\n", inst.Notes) + L; instNotes = string.Join("\n", inst.Notes); }   // what is still needed on this system (e.g. Flatpak)

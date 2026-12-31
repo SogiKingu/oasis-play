@@ -327,7 +327,7 @@ public partial class SettingsView
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             tx.Children.Add(new TextBlock { Text = Tr($"القرص {from} ما فيه مكان كافي", $"Drive {from} doesn't have enough room") + L, FontSize = 21, FontWeight = FontWeight.SemiBold, Foreground = ShText });
             tx.Children.Add(new TextBlock { Text = (still
-                ? Tr($"البرنامج يحتاج تقريباً 6 جيجا، والألعاب أكثر، وفيه {have} بس. اختار قرص ثاني تحت، أو فضّي مكان واضغط «افحص مرة ثانية».", $"The program needs about 6 GB, the games more, and there is only {have}. Pick another drive below, or free up room and press \"Check again\".")
+                ? Tr($"البرنامج يحتاج تقريباً 6 جيجا، والألعاب أكثر، وفيه {have} بس. اختر قرص ثاني تحت، أو فضّي مكان واضغط «افحص مرة ثانية».", $"The program needs about 6 GB, the games more, and there is only {have}. Pick another drive below, or free up room and press \"Check again\".")
                 : Tr($"البرنامج يحتاج تقريباً 6 جيجا، وفيه {have} بس. اخترنا لك القرص ({dn}) بداله، وكل شي يشتغل نفس الشي. لو تبيه على {from}، فضّي فيه مكان واضغط «افحص مرة ثانية».", $"The program needs about 6 GB and there is only {have}. We picked drive ({dn}) instead, and everything works the same. To keep it on {from}, free up room there and press \"Check again\".")) + L,
                 FontSize = 17, Foreground = ShText2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), LineHeight = 27 });
             var warn = FaIcon(0xf071, 26, P("#F0A040", "#C07010")); warn.Margin = new Thickness(0, 0, 18, 0);
@@ -351,7 +351,7 @@ public partial class SettingsView
             suWhere.Children.Add(pc);
         }
         if (dr == null && r != "") suWhere.Children.Add(new TextBlock { Text = "‎" + r, FontSize = 16, Foreground = ShText2, Margin = new Thickness(0, 0, 0, 10) });
-        suWhere.Children.Add(SuLink(Tr("اختار مجلد ثاني للبرنامج", "Choose another folder for the program"), async () => { var f = await PickFolder(rootBox.Text); if (f != null) rootBox.Text = f; }));
+        suWhere.Children.Add(SuLink(Tr("اختر مجلد ثاني للبرنامج", "Choose another folder for the program"), async () => { var f = await PickFolder(rootBox.Text); if (f != null) rootBox.Text = f; }));
         // your games: the folder picked (with the games found in it), another drive with more room, another folder
         suWhere.Children.Add(new TextBlock { Text = Tr("ألعابك", "Your games"), FontSize = 22, FontWeight = FontWeight.Medium, Foreground = ShText, Margin = new Thickness(0, 0, 0, 12) });
         var dg = Of(g);
@@ -364,7 +364,7 @@ public partial class SettingsView
         }
         if (OtherDrive(r) is { } od && (dg == null || !g.StartsWith(od.path)))
             if (drives.FirstOrDefault(d => d.RootDirectory.FullName.TrimEnd('/', '\\') == od.path.TrimEnd('/', '\\')) is { } odd) suWhere.Children.Add(SuDriveCard(odd, Tr("أحسن للألعاب", "Better for games"), false, () => gamesBox.Text = Path.Combine(od.path, "Games")));
-        suWhere.Children.Add(SuLink(Tr("اختار مجلد ثاني للألعاب", "Choose another folder for the games"), async () => { var f = await PickFolder(gamesBox.Text); if (f != null) gamesBox.Text = f; }));
+        suWhere.Children.Add(SuLink(Tr("اختر مجلد ثاني للألعاب", "Choose another folder for the games"), async () => { var f = await PickFolder(gamesBox.Text); if (f != null) gamesBox.Text = f; }));
     }
     /// a drive's card: the folder on it, a small line under its name
     void SuPathLine(Border c, string path)
@@ -380,7 +380,8 @@ public partial class SettingsView
     }
     static int SuCount(string f)
     {
-        try { return Directory.EnumerateFileSystemEntries(f).Count(x => !Path.GetFileName(x).StartsWith('.') && !x.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) && !x.EndsWith(".md", StringComparison.OrdinalIgnoreCase)); } catch { return 0; }
+        bool mega = Path.GetFileName(f).Equals("Genesis", StringComparison.OrdinalIgnoreCase);   // (.md: a Mega Drive game there, a note anywhere else)
+        try { return Directory.EnumerateFileSystemEntries(f).Count(x => !Path.GetFileName(x).StartsWith('.') && !x.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) && (!x.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || mega && !Path.GetFileName(x).StartsWith("readme", StringComparison.OrdinalIgnoreCase))); } catch { return 0; }
     }
 
     // ---------------- systems, as the mockup su-systems: a tile per system with its logo and how many games, the picked ones marked
@@ -610,7 +611,7 @@ public partial class SettingsView
         bool inst = barRow.IsVisible && !finished, done = finished;
         bool off = !done && !settings && !SuOnline(); suOffline.IsVisible = off;
         if (off) suOffText.Text = (inst
-            ? Tr("التنزيل يحتاج الإنترنت. رجّع الاتصال واضغط «جرّب الحين». لو وقف التثبيت بخطأ، شغّل برنامج التثبيت مرة ثانية واختار «تحديث وإصلاح»: ما يضيع شي من اللي نزل.", "The download needs the internet. Connect again and press \"Try now\". If the install stops with an error, run the setup again and choose \"Update and repair\": nothing already downloaded is lost.")
+            ? Tr("التنزيل يحتاج الإنترنت. رجّع الاتصال واضغط «جرّب الحين». لو وقف التثبيت بخطأ، شغّل برنامج التثبيت مرة ثانية واختر «تحديث وإصلاح»: ما يضيع شي من اللي نزل.", "The download needs the internet. Connect again and press \"Try now\". If the install stops with an error, run the setup again and choose \"Update and repair\": nothing already downloaded is lost.")
             : Tr("التثبيت ينزّل المحاكيات من مواقعها. وصّل الإنترنت قبل ما تضغط «ثبّت»، وبعدها اضغط «جرّب الحين».", "The install downloads the emulators from their sites. Connect to the internet before you press \"Install\", then press \"Try now\".")) + L;
         if (inst && suT0 == null) suT0 = DateTime.Now;
         suSumCard.IsVisible = !(inst || done); suEndSub.IsVisible = inst; suProg.IsVisible = inst; barRow.Opacity = 0; barRow.Height = 0;

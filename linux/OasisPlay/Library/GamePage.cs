@@ -216,7 +216,7 @@ public sealed partial class LibraryView
         panelH = Math.Max(Math.Min(200 * U, bottom * U - y - tabsH - tabGap), Math.Min(panelH, bottom * U - y - storyMin - tabsH - tabGap));
         double tabsY = bottom * U - panelH - tabGap - tabsH;
         int lines = tabs.Count == 0 ? 6 : Math.Clamp((int)((tabsY - Ds.S5 * U - y) / lineH), 1, 5);
-        if (story) y += Para(dc, game.Desc, Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), lines, Regular, lineH) + Ds.S5 * U;
+        if (story) y += Para(dc, Fit(game.Desc, Ds.Body * UT, col.Width, lines, lineH), Ds.Body * UT, A(Th.Text, 0.82), new Rect(col.X, y, col.Width, 0), 0, Regular, lineH) + Ds.S5 * U;
         // (the tabs right under the story and the panel down to the bottom: no empty band between the words and the tabs)
 
         if (tabs.Count == 0)

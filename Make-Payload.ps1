@@ -66,8 +66,6 @@ Remove-Item (Join-Path $out 'ES-DE\ES-DE\themes') -Recurse -Force -ErrorAction S
 Take 'Emulators\DuckStation' @('portable.txt'); Take 'Emulators\DuckStation\gamesettings' -Recurse; Take 'Emulators\DuckStation\cheats' -Recurse
 Take 'Emulators\PCSX2' @('portable.ini', 'portable.txt'); Take 'Emulators\PCSX2\gamesettings' -Recurse; Take 'Emulators\PCSX2\cheats' @('*.pnach')
 Take 'Emulators\Dolphin' @('portable.txt'); Take 'Emulators\Dolphin\User\GameSettings' -Recurse
-Take 'Emulators\Dolphin\User\Load\DynamicInputTextures\Sonic Adventure 2 Battle' -Recurse   # only the PlayStation icons we made for Sonic
-Take 'Emulators\RetroArch\config\remaps\dolphin-emu' @('Wii.rmp')   # Wii games in RetroArch's Dolphin: the Classic Controller
 Take 'Emulators\RetroArch\autoconfig\sdl2' @('Nacon*', 'PS5 DualSense Edge*')   # RetroArch cheats: the installer downloads libretro's cheat database
 # per-game files: only our patches (16:9, effects) and "cheats allowed"; this PC's own per-game tweaks stay here
 $keep = @{ DuckStation = '^(Enable = )'; PCSX2 = '^(Enable = |EnableCheats = true)' }

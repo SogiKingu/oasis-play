@@ -66,7 +66,7 @@ public partial class SettingsView
         // 2026-12-19, the sections put in order (the owner's review): what is on the PC (systems, then the games and their pictures), how
         // they play, how Oasis Play looks, the saves, the players, the extras, then the program itself (check and fix, updates, about)
         pLibrary = LibraryPage(); pMedia = MediaPage(); pShrink = ShrinkPage(); pAbout = AboutPage(); EmusUpdateBox();
-        if (pPlayers is Panel ppl) KBox(ppl, Tr("ألعاب مخفية عن الأطفال", "Games hidden from children"), Tr("حساب الطفل يشوف ألعاب الأطفال بس. تبي تخفي لعبة عنه؟ وأنت على اللعبة في قائمة الألعاب، اضغط Start واختار «اخفها عن الأطفال». ونفس المكان يرجّعها.",
+        if (pPlayers is Panel ppl) KBox(ppl, Tr("ألعاب مخفية عن الأطفال", "Games hidden from children"), Tr("حساب الطفل يشوف ألعاب الأطفال بس. تبي تخفي لعبة عنه؟ وأنت على اللعبة في قائمة الألعاب، اضغط Start واختر «اخفها عن الأطفال». ونفس المكان يرجّعها.",
             "A child's account sees the children's games only. To hide one more: on the game in the games list, press Start and pick \"Hide it from children\". The same place brings it back."));
         if (fpsHold.Children.Count > 0 && (pPlay ?? pPc) is Panel pcp) { var fb = fpsHold.Children[0]; fpsHold.Children.Clear(); pcp.Children.Insert(Math.Min(1, pcp.Children.Count), fb); }   // (the frame counter: in Playing > While you play)
         if (pBackup != null) titles[pBackup] = Tr("نسخ واستيراد", "Backup and import");

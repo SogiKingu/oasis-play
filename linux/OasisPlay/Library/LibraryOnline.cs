@@ -356,6 +356,7 @@ public sealed partial class LibraryWindow
         if (live && !out_)
         {
             var row = new List<(Border, Action, string)>(); foreach (var (id, word, act) in new (string, string, Action)[] { ("me", Lang.Tr("حالتي وحسابي", "My status and account"), () => Go("me")), ("add", Lang.Tr("ضيف صاحب", "Add a friend"), AddOne) }) { var b = L.Pill(word, false, act); Hook(b, 0, row.Count, act); row.Add((b, act, id)); tops.Children.Add(b); } frItems.Add(row);
+            tops.Children.Add(L.Pill(Lang.Tr("رجوع", "Back"), false, () => { if (!frBusy) FrBack(); }));   // (for the mouse, as the other pages have it; ○ does the same)
         }
         var people = new StackPanel(); int before = frItems.Count;
         FriendsRow(L, people, false, !low, x => { if (frMany && frGame is { } pg) { if (CanCall(x)) Mark(x, pg); return; } frWho = x.Name; frWant = CanCall(x) ? "go" : "more"; BuildFriends(); }, true); if (people.Children.Count > 0 && people.Children[0] is ScrollViewer { Content: StackPanel fsp }) fsp.HorizontalAlignment = HorizontalAlignment.Left;

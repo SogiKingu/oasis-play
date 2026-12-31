@@ -295,7 +295,7 @@ public partial class MenuWindow : Window
         new() { Id = "Resume", En = "Resume", Ar = "كمّل اللعب" },
         new() { Id = "Save", En = "Save your spot", Ar = "احفظ مكانك", Hint = $"Saves right where you are (slot {slot})|يحفظ مكانك بالضبط (الخانة {slot})" },
         new() { Id = "Load", En = "Load a saved spot", Ar = "رجّع مكان محفوظ", Hint = "Goes back to the last spot you saved|يرجعك لآخر مكان حفظته" },
-        new() { Id = "Slot", En = $"Save Slot: {slot}", Ar = $"خانة الحفظ: {slot}", Hint = "4 separate saves: pick one before Save / Load|4 حفظات منفصلة: اختار الخانة قبل الحفظ أو التحميل" },
+        new() { Id = "Slot", En = $"Save Slot: {slot}", Ar = $"خانة الحفظ: {slot}", Hint = "4 separate saves: pick one before Save / Load|4 حفظات منفصلة: اختر الخانة قبل الحفظ أو التحميل" },
         new() { Id = "Rewind", En = "Rewind: hold ✕", Ar = "ترجيع: اضغط مطوّل ✕", Hint = "Hold ✕ to go back in time, let go to play|اضغط ✕ مطوّل ترجع اللعبة لورا، وفكّه تكمل" },
         new() { Id = "Fast", En = "Frame Unlock on/off", Ar = "فك الفريمات", Hint = "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف" },
         new() { Id = "Shot", En = "Screenshot", Ar = "صورة الشاشة" },
@@ -331,8 +331,8 @@ public partial class MenuWindow : Window
         {
             cr.On = true; cr.En = $"Cheats ({cheats.items.Count})"; cr.Ar = $"أكواد الغش ({cheats.items.Count})";
             cr.Hint = cheats.mode == "live" ? "Turn cheats on/off, works straight away|شغّل وطفّ أكواد الغش، تشتغل على طول"
-                    : cheats.mode == "state" ? "Choose cheats, the game reloads at the same spot|اختار أكواد الغش، واللعبة تعيد التحميل من نفس مكانك"
-                    : "Choose cheats, they work after the game restarts|اختار أكواد الغش، تشتغل بعد ما تعيد تشغيل اللعبة";
+                    : cheats.mode == "state" ? "Choose cheats, the game reloads at the same spot|اختر أكواد الغش، واللعبة تعيد التحميل من نفس مكانك"
+                    : "Choose cheats, they work after the game restarts|اختر أكواد الغش، تشتغل بعد ما تعيد تشغيل اللعبة";
         }
         else if (cheatHint != "") cr.Hint = cheatHint;
         foreach (var r in rows) { var why = notHere(r.Id); if (why != null) { r.On = false; r.Hint = why; } }   // greyed out, the hint says why (like Windows)
@@ -369,6 +369,7 @@ public partial class MenuWindow : Window
 
         // a player with no controller (Ctrl+Shift+M, MenuKeyboard.cs): the menu must have the keyboard, not the paused game behind it;
         // asked once more a moment after it shows (a desktop may keep the focus on the game's window at first)
+        Ds.KeysFollow(this);
         timer.Tick += (_, _) => Tick(); Opened += (_, _) => { Pads.Poll(); timer.Start(); ComeIn(); Shot.After(this); Activate(); Focus(); DispatcherTimer.RunOnce(() => { if (IsVisible && !IsActive) { Ui.Log("menu: not in front yet, asked again"); Activate(); Focus(); } }, TimeSpan.FromMilliseconds(300)); };
         Closed += (_, _) => { timer.Stop(); Ui.Log("closed, chosen=" + (Chosen ?? "none")); };
         // the keys on the way in (Tunnel): a part of the menu (its rows' scroller) never takes the arrows, Enter or Esc first
@@ -425,7 +426,7 @@ public partial class MenuWindow : Window
 
     void Tick()
     {
-        int b = Pads.Poll(); LookStick(); if (b < 0) return; int btn = b % 100; Ui.Log($"pad {b / 100} button {btn}");
+        int b = Pads.Poll(); LookStick(); if (b < 0) return; Ds.SetKeyMode(false); int btn = b % 100; Ui.Log($"pad {b / 100} button {btn}");
         if (manualView != null) { ManualPress(btn); return; }
         if (LookOn && LookPad(btn)) return;
         if (btn == Pads.Up) Move(-1); else if (btn == Pads.Down) Move(1);
@@ -498,7 +499,7 @@ public partial class MenuWindow : Window
         switch (acts[sel - first])
         {
             case "back": Undo(); ShowMenu(); return;
-            case "setup": foreach (var s in settings) s.Value = 0; Vals(); status = "Now choose Save to keep it|الحين اختار احفظ عشان يثبت"; Draw(); return;
+            case "setup": foreach (var s in settings) s.Value = 0; Vals(); status = "Now choose Save to keep it|الحين اختر احفظ عشان يثبت"; Draw(); return;
         }
         if (!Changed()) { status = "Nothing changed|ما غيّرت شي"; Draw(); return; }
         GameSetting.Save(Game, settings);

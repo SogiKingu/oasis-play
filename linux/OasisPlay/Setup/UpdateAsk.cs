@@ -58,6 +58,7 @@ public class UpdateAsk : Window
             if (ar != !Lang.En || !Regex.IsMatch(l, @"^\s*[-*]\s")) continue;
             var t = Regex.Replace(l.Trim(), @"^[-*]\s+", "").Replace("**", "").Replace("`", "");
             t = Regex.Replace(t, @"^(✨|🔧|🐛|🙏)\s*", "");
+            if (SelfUpdate.ForHere(t) is not { } here) continue; t = here;   // (a point for the other system only)
             if (t != "") o.Add(t);
         }
         return o.Take(4).ToList();
@@ -83,6 +84,7 @@ public class UpdateAsk : Window
         Btn(sp, Lang.Tr("حدّث الحين", "Update now"), Lang.Tr("دقيقة تقريباً: يتحمّل ويتثبّت ويفتح من جديد. ألعابك وملفات الحفظ ما تتأثر.", "About a minute: it downloads, goes in and opens again. Your games and saves are not touched."));
         Btn(sp, Lang.Tr("كمّل بدون تحديث", "Go on without it"), Lang.Tr("نسألك مرة ثانية الجاية اللي تفتح فيها Oasis Play.", "We ask again the next time you open Oasis Play."));
         sp.Children.Add(status);
+        Ds.KeysFollow(this);
         Content = Dlg.Stage(card, Lang.Tr("✕ اختر      ⇧⇩ فوق وتحت      ○ كمّل بدونه", "✕ Choose      ⇧⇩ Up and down      ○ Go on without it"));
         Show(0);
 
@@ -91,7 +93,7 @@ public class UpdateAsk : Window
         timer.Tick += (_, _) =>
         {
             if (busy) return;
-            int b = Pads.Poll(); if (b < 0) return; b %= 100;
+            int b = Pads.Poll(); if (b < 0) return; b %= 100; Ds.SetKeyMode(false);
             if (b == Pads.Up) Show(sel - 1); else if (b == Pads.Down) Show(sel + 1); else if (b == Pads.South) Choose(sel); else if (b == Pads.East) Choose(1);
         };
         Closed += (_, _) => timer.Stop();
@@ -131,7 +133,7 @@ public class UpdateAsk : Window
                 if (ok) { Result = UpdateCode; Close(); return; }
                 // (no internet, or GitHub did not give it: the games open as they are, asked again next time)
                 busy = false; foreach (var b in btns) b.Opacity = 1; status.Foreground = Dlg.Warn;
-                status.Text = Lang.Tr("ما قدرنا نحمّل التحديث الحين (تأكد من الإنترنت). اختار «كمّل بدون تحديث» ونجرّب المرة الجاية.", "The update could not be downloaded now (check the internet). Choose \"Go on without it\" and we try again next time.") + R;
+                status.Text = Lang.Tr("ما قدرنا نحمّل التحديث الحين (تأكد من الإنترنت). اختر «كمّل بدون تحديث» ونجرّب المرة الجاية.", "The update could not be downloaded now (check the internet). Choose \"Go on without it\" and we try again next time.") + R;
                 Show(1);
             });
         });

@@ -160,7 +160,7 @@ public class PadTest : Window
             var bp = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(bp, Dock.Right);
             for (int k = 0; k < pics.Length; k++)
             {
-                if (k > 0) bp.Children.Add(new TextBlock { Text = "+", Foreground = Dlg.Text2, FontSize = 18, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) });
+                if (k > 0) bp.Children.Add(new TextBlock { Text = "+", Foreground = Ui.Day ? Brushes.White : Dlg.Text2, FontSize = 18, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) });
                 bp.Children.Add(new Image { Width = 34, Height = 34, Source = Asset($"prompts/{set}/{pics[k]}.png") });
             }
             if (Ui.Day) { row.Children.Remove(bp); var dark = new Border { Background = Raw("#2A2E37"), CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 4), VerticalAlignment = VerticalAlignment.Center, Child = bp }; DockPanel.SetDock(dark, Dock.Right); row.Children.Add(dark); }
@@ -206,7 +206,7 @@ public class PadTest : Window
             repBox.Children.Clear(); repBox.IsVisible = true;
             string? f = null; try { f = PadReport.Write(seen); } catch (Exception x) { Ui.Log("controller report: " + x.Message); }
             var sum = BugReport.Summary(seen.Count > 0 ? "Controller test: buttons reached" : "Controller test: no button reached");
-            repBox.Children.Add(new TextBlock { Text = (f != null ? Tr($"جهّزنا تقرير يد التحكم ({Path.GetFileName(f)}). اختار وين ترسله، وحط الملف مع رسالتك:", $"The controller report is ready ({Path.GetFileName(f)}). Choose where to send it, and add the file to your message:") : Tr("اختار وين ترسل المشكلة:", "Choose where to send the problem:")) + R, FontSize = 13, Foreground = Dlg.Text, TextWrapping = TextWrapping.Wrap });
+            repBox.Children.Add(new TextBlock { Text = (f != null ? Tr($"جهّزنا تقرير يد التحكم ({Path.GetFileName(f)}). اختر وين ترسله، وحط الملف مع رسالتك:", $"The controller report is ready ({Path.GetFileName(f)}). Choose where to send it, and add the file to your message:") : Tr("اختر وين ترسل المشكلة:", "Choose where to send the problem:")) + R, FontSize = 13, Foreground = Dlg.Text, TextWrapping = TextWrapping.Wrap });
             var row = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; repBox.Children.Add(row);
             var em = SettingsView.Btn(Tr("ارسلها بالإيميل", "Send it by email"), pad: "12,4,12,4"); em.Margin = new Thickness(0, 0, 8, 6); row.Children.Add(em); navBtns.Remove(em); navBtns.Add(em);
             em.Click += (_, _) => BugReport.ByEmail(Tr("مشكلة في يد التحكم", "Controller problem"), sum, f);

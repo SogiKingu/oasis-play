@@ -15,9 +15,11 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace OasisPlay.Setup;
 
@@ -394,6 +396,14 @@ public static class SelfUpdate
     static string NewsFile => OperatingSystem.IsWindows() ? Path.Combine(Tools, "GameLauncher", "whats-new.md") : Path.Combine(Tools, "whats-new.md");
     /// Windows: the points marked for Linux only are the ones left out (on Linux, the Windows ones)
     static bool OtherOs => OperatingSystem.IsWindows();
+    /// a point's words as they are read on this system: null when it is marked for the other one only ("Linux only: ...", "Linux: ...", also
+    /// after its group's mark); this system's own tag is dropped (nothing to say here)
+    public static string? ForHere(string t)
+    {
+        const string start = @"^(\s*(?:(?:✨|🔧|🐛|🙏)\s*)?(?:\*\*)?)", end = @"(?: only| بس)?\s*:(?:\*\*)?\s*";
+        if (Regex.IsMatch(t, start + (OtherOs ? "(?:Linux|لينكس)" : "(?:Windows|ويندوز)") + end)) return null;
+        return Regex.Replace(t, start + (OtherOs ? "(?:Windows|ويندوز)" : "(?:Linux|لينكس)") + end, "$1");
+    }
     public static List<(string ver, List<string> lines)> News(string from, string to)
     {
         var md = NewsFile; var o = new List<(string, List<string>)>(); if (!File.Exists(md)) return o;
@@ -415,6 +425,7 @@ public static class SelfUpdate
             {
                 var t = Regex.Replace(l.Trim(), @"^[-*]\s+", "").Replace("`", "");
                 t = Regex.Replace(t, OtherOs ? @"\s*\((Windows only|ويندوز بس)\)$" : @"\s*\((Linux only|لينكس بس)\)$", "");   // (this PC's own system: nothing to say)
+                if (ForHere(t) is not { } here) continue; t = here;
                 if (mark != "" && !Regex.IsMatch(t, @"^(✨|🔧|🐛)")) t = mark + " " + t;
                 cur.Value.lines.Add((Regex.IsMatch(l, @"^\s{2,}[-*]") ? "  " : "") + t);
             }
@@ -442,21 +453,17 @@ public class WhatsNewWindow : Window
         var groups = new List<(string mark, string head, List<string> lines)> { ("✨", Tr("الجديد", "New"), new()), ("🔧", Tr("تحسينات", "Improvements"), new()), ("🐛", Tr("إصلاحات", "Fixes"), new()) };
         // (several versions missed: the new things first, then the improvements, then the fixes, each newest first; a PC on 0.26 gets
         // 0.27's new look on the card, not only the fixes of the versions after it)
-        int all = 0; var cand = new List<(int g, string text)>();
+        var cand = new List<(int g, string text)>();
         foreach (var (_, lines) in news)
             foreach (var l in lines)
             {
                 if (l.StartsWith("  ")) continue;   // (a line under another: the card keeps to the main ones)
-                if (Regex.IsMatch(l, @"^\s*(✨|🔧|🐛)?\s*(Windows|ويندوز)\s*:")) continue;   // ("Windows: ...": not for this PC)
                 var raw = l.Trim(); var g = groups.FirstOrDefault(x => raw.StartsWith(x.mark)); if (g.lines == null) g = groups[0];
                 raw = Regex.Replace(raw, @"^(✨|🔧|🐛)\s*", "").Trim();
                 raw = Regex.Replace(raw, @"\*\*(.+?)\*\*", "$1").Replace("**", "");
-                all++; cand.Add((groups.IndexOf(g), raw));
+                cand.Add((groups.IndexOf(g), raw));
             }
-        for (int gi = 0; gi < groups.Count; gi++)
-            foreach (var c in cand)
-                if (c.g == gi && groups.Sum(x => x.lines.Count) < 8) groups[gi].lines.Add(c.text);   // (8 at most: a PC that missed updates still gets a readable card)
-        int more = all - groups.Sum(x => x.lines.Count);
+        foreach (var c in cand) groups[c.g].lines.Add(c.text);
 
         var sp = new StackPanel();
         var newest = news.Count > 0 ? news[0].ver : "";
@@ -468,18 +475,19 @@ public class WhatsNewWindow : Window
         ws.Children.Add(new TextBlock { Text = Tr($"تحدّث Oasis Play للنسخة {newest}‏", $"Oasis Play is now {newest}"), FontSize = 26, FontWeight = FontWeight.SemiBold, Foreground = Dlg.Text, TextWrapping = TextWrapping.Wrap });
         ws.Children.Add(new TextBlock { Text = news.Count > 1 ? Tr($"{news.Count} نسخ جديدة من آخر مرة فتحته", $"{news.Count} new versions since you last opened it") : Tr("تحدّث البرنامج من نفسه", "It updated itself"), FontSize = 18, Foreground = Dlg.Text2, Margin = new Thickness(0, 4, 0, 0) });
         sp.Children.Add(who);
+        // all of them, in a part of the card that scrolls (before: eight, and "33 more" with no way to read them on a TV)
+        var list = new StackPanel { Margin = new Thickness(0, 0, 22, 0) };
         foreach (var (mark, head, lines) in groups)
         {
             if (lines.Count == 0) continue;
-            sp.Children.Add(new TextBlock { Text = mark + " " + head, FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = Dlg.Text, Margin = new Thickness(0, 10, 0, 6) });
+            var hr = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 10, 0, 6) };
+            hr.Children.Add(new TextBlock { Text = mark, FontSize = 22, Foreground = Dlg.Acc }); hr.Children.Add(new TextBlock { Text = head, FontSize = 22, FontWeight = FontWeight.SemiBold, Foreground = Dlg.Text }); list.Children.Add(hr);
             foreach (var l in lines)
-                sp.Children.Add(new TextBlock { Text = "• " + l, FontSize = 19, Foreground = Dlg.Text2, TextWrapping = TextWrapping.Wrap, LineHeight = 30, Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(6, 0) });
+                list.Children.Add(new TextBlock { Text = "• " + l, FontSize = 19, Foreground = Dlg.Text2, TextWrapping = TextWrapping.Wrap, LineHeight = 30, Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(6, 0) });
         }
-        if (more > 0)
-        {
-            string ar = more == 1 ? "تغيير ثاني" : more == 2 ? "تغييرين ثانيين" : more <= 10 ? $"{more} تغييرات ثانية" : $"{more} تغيير ثاني";
-            sp.Children.Add(new TextBlock { Text = Tr($"وفيه {ar}.", $"And {more} more {(more == 1 ? "change" : "changes")}."), FontSize = 18, Foreground = Dlg.Text2, Margin = new Thickness(0, 10, 0, 0) });
-        }
+        var scroll = new ScrollViewer { MaxHeight = window ? 470 : 580, AllowAutoHide = false, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = list };
+        sp.Children.Add(scroll);
+        void Go(double by) => scroll.Offset = scroll.Offset.WithY(Math.Clamp(scroll.Offset.Y + by, 0, Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height)));
 
         // the strip at the bottom: OK at the end, All the changes at the start (on the desktop only: a web page on a TV in Game Mode is no use)
         var foot = new DockPanel();
@@ -501,12 +509,34 @@ public class WhatsNewWindow : Window
         else
         {
             var card = new Border { Width = 980, CornerRadius = new CornerRadius(30), Background = Dlg.CardBg, BorderBrush = Dlg.Line, BorderThickness = new Thickness(1.5), Padding = new Thickness(50, 40, 50, 44),
-                BoxShadow = BoxShadows.Parse("0 30 80 0 #99000000"), ClipToBounds = true, Child = sp };
-            Content = Dlg.Stage(card, Tr("✕ تمام", "✕ OK"), small: false);   // (on a TV at its drawn size, not 0.78: read from the couch, it was too small)
+                BoxShadow = Dlg.Shade, ClipToBounds = true, Child = sp };
+            Content = Dlg.Stage(card, Tr("⇧⇩ فوق وتحت      ✕ تمام", "⇧⇩ Up and down      ✕ OK"), small: false);   // (on a TV at its drawn size, not 0.78: read from the couch, it was too small)
         }
-        KeyDown += (_, _) => Close(); if (!window) PointerPressed += (_, _) => Close();
+        SettingsView.SoftBar(this); Ds.KeysFollow(this);
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            double page = Math.Max(100, scroll.Viewport.Height - 60); e.Handled = true;
+            switch (e.Key)
+            {
+                case Key.Down: Go(90); break; case Key.Up: Go(-90); break; case Key.PageDown: Go(page); break; case Key.PageUp: Go(-page); break;
+                case Key.Home: Go(-1e6); break; case Key.End: Go(1e6); break;
+                case Key.Enter or Key.Space or Key.Escape or Key.Back: Close(); break;
+                default: e.Handled = false; break;
+            }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        // (full screen: a click beside the card closes it; one in the list, or on its bar, reads on)
+        if (!window) PointerPressed += (_, e) => { if (e.Source is Visual v && !v.GetSelfAndVisualAncestors().Contains(sp)) Close(); };
+        int held = 0;
         Opened += (_, _) => { Pads.Init(); Pads.Poll(); timer.Start(); Shot.After(this); };
-        timer.Tick += (_, _) => { if (Pads.Poll() >= 0) Close(); };
+        timer.Tick += (_, _) =>
+        {
+            int b = Pads.Poll(); if (b >= 0) { b %= 100; Ds.SetKeyMode(false); }
+            if (b == Pads.Down) Go(90); else if (b == Pads.Up) Go(-90); else if (b == Pads.R1) Go(scroll.Viewport.Height - 60); else if (b == Pads.L1) Go(60 - scroll.Viewport.Height);
+            else if (b is Pads.South or Pads.East or Pads.Start) { Close(); return; }
+            // the arrows held, or a stick: it goes on
+            bool dn = Pads.AnyHeld(Pads.Down), up = Pads.AnyHeld(Pads.Up); held = dn || up ? held + 1 : 0; if (held > 7) Go(dn ? 26 : -26);
+            int y = Math.Max(Pads.AxisMax(1), Pads.AxisMax(3)), y2 = Math.Min(Pads.AxisMin(1), Pads.AxisMin(3)); if (y > 16000) Go(26); else if (y2 < -16000) Go(-26);
+        };
         Closed += (_, _) => { timer.Stop(); Pads.Shutdown(); };
         Shot.Away(this); // (offscreen hook)
     }

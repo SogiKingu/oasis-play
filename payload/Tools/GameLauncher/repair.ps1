@@ -26,7 +26,7 @@ function global:Get-RepairChecks($root) {
     $e = $null; [void][Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$e); if ($e.Count) { $bad += $f.FullName.Substring($tools.Length + 1) }
   }
   $canGet = Test-Path -LiteralPath (Join-Path $tools 'oasis-version.txt')
-  $r += & $chk 'program' (-not $bad.Count) 'ملفات Oasis Play' "Oasis Play's files" $(if (-not $bad.Count) { 'كلها موجودة وسليمة.' } else { "ناقص أو خربان: $($bad -join '، ')" }) $(if (-not $bad.Count) { 'All there and readable.' } else { "Missing or broken: $($bad -join ', ')" }) $(if ($bad.Count -and $canGet) { 'program' })
+  $r += & $chk 'program' (-not $bad.Count) 'ملفات Oasis Play' "Oasis Play's files" $(if (-not $bad.Count) { 'كلها موجودة وسليمة.' } else { "ناقص أو خربان: $($bad -join '، ')" }) $(if (-not $bad.Count) { 'All there.' } else { "Missing or broken: $($bad -join ', ')" }) $(if ($bad.Count -and $canGet) { 'program' })
   # 2. the emulators and RetroArch's cores this PC chose
   $inst = $null; try { $inst = Get-Content (Join-Path $tools 'installed.json') -Raw -Encoding UTF8 | ConvertFrom-Json } catch {}
   $exes = [ordered]@{ DuckStation = 'Emulators\DuckStation\duckstation-qt-x64-ReleaseLTCG.exe'; PCSX2 = 'Emulators\PCSX2\pcsx2-qt.exe'; RPCS3 = 'Emulators\RPCS3\rpcs3.exe'
@@ -59,7 +59,7 @@ function global:Get-RepairChecks($root) {
   $r += & $chk 'bios' (-not $nb.Count) 'ملفات النظام (BIOS) ونظام الجهاز' 'BIOS and firmware' $(if (-not $nb.Count) { 'كل اللي تحتاجه الأجهزة اللي اخترتها موجود.' } else { "ناقص (حطه في مجلد BIOS، وكل مجلد فيه ملف يقول وش يحتاج): $($nb -join '، ')" }) $(if (-not $nb.Count) { 'Everything the systems you chose need is here.' } else { "Missing (put it in the BIOS folder; each folder has a file that says what it needs): $($nb -join ', ')" }) $null
   # 5. the desktop icon (only "Oasis Play": Settings open inside it, and make-shortcuts.ps1 removes the old "Oasis Play - Settings")
   $desk = [Environment]::GetFolderPath('Desktop'); $ic = @(@('Oasis Play') | Where-Object { -not (Test-Path -LiteralPath (Join-Path $desk "$_.lnk")) })
-  $r += & $chk 'shortcuts' (-not $ic.Count) 'أيقونات سطح المكتب' 'The desktop icons' $(if (-not $ic.Count) { 'موجودة.' } else { "ناقص: $($ic -join '، ')" }) $(if (-not $ic.Count) { 'There.' } else { "Missing: $($ic -join ', ')" }) $(if ($ic.Count) { 'shortcuts' })
+  $r += & $chk 'shortcuts' (-not $ic.Count) 'أيقونات القائمة وسطح المكتب' 'The menu and desktop icons' $(if (-not $ic.Count) { 'موجودة.' } else { "ناقص: $($ic -join '، ')" }) $(if (-not $ic.Count) { 'There.' } else { "Missing: $($ic -join ', ')" }) $(if ($ic.Count) { 'shortcuts' })
   # 6. free space on the games' drive (only shown)
   $free = 0; try { $free = [math]::Round((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($root))).AvailableFreeSpace / 1GB) } catch {}
   $r += & $chk 'space' ($free -ge 10) 'المساحة الفاضية' 'Free space' "$free جيجا فاضية في القرص$(if ($free -lt 10) { ': قليلة، التحديثات وملفات الحفظ تحتاج مساحة.' } else { '.' })" "$free GB free on the drive$(if ($free -lt 10) { ': low, updates and saves need room.' } else { '.' })" $null
@@ -87,17 +87,20 @@ foreach ($f in @($Fix -split ',')) {
       'media' {
         Say '(1 of 5) Looking for new games' '(1 من 5) جاري البحث عن ألعاب جديدة'
         [void](& $ps (Join-Path $here 'build-esde.ps1') @())
-        Say '(2 of 5) Downloading the game info (the first time a big file, a few minutes)' '(2 من 5) جاري تنزيل معلومات الألعاب (أول مرة ملف كبير، كم دقيقة)'
+        # (the same steps in the same order as Linux: Repair.cs)
+        Say '(2 of 5) Downloading the missing covers' '(2 من 5) جاري تنزيل الأغلفة الناقصة'
+        # (a line per system as it starts: "at gc 2 5"; their names as the games screen shows them)
+        $full = @{}; try { foreach ($s in ([xml][IO.File]::ReadAllText((Join-Path $root 'ES-DE\ES-DE\custom_systems\es_systems.xml'), [Text.Encoding]::UTF8)).systemList.system) { $full[[string]$s.name] = [string]$s.fullname } } catch {}
+        $env:OASIS_STEPS = '1'
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'get-covers.ps1') 2>&1 | ForEach-Object { if ("$_" -eq 'github-busy') { Say 'GitHub busy' 'GitHub busy' } elseif ("$_" -match '^at (\S+) (\d+) (\d+)$') { $i = $Matches[2]; $n = $Matches[3]; $nm = $(if ($full[$Matches[1]]) { $full[$Matches[1]] } else { $Matches[1] }); Say "(2 of 5) Downloading the missing covers: $nm ($i of $n)" "(2 من 5) جاري تنزيل الأغلفة الناقصة: $nm ($i من $n)" } }
+        $env:OASIS_STEPS = $null
+        Say '(3 of 5) Downloading the game info (the first time a big file, a few minutes)' '(3 من 5) جاري تنزيل معلومات الألعاب (أول مرة ملف كبير، كم دقيقة)'
         [void](& $ps (Join-Path $here 'get-metadata.ps1') @())
-        Say '(3 of 5) Downloading the missing covers' '(3 من 5) جاري تنزيل الأغلفة الناقصة'
-        # (a line per system as it finishes: "gc  games 8  matched 8  images 0")
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'get-covers.ps1') 2>&1 | ForEach-Object { if ("$_" -eq 'github-busy') { Say 'GitHub busy' 'GitHub busy' } elseif ("$_" -match '^(\S+)\s+games\s+\d+') { Say "(3 of 5) Downloading the missing covers: $($Matches[1]) done" "(3 من 5) جاري تنزيل الأغلفة الناقصة: خلص $($Matches[1])" } }
-        Say '(3 of 5) Downloading the pictures still missing' '(3 من 5) جاري تنزيل الصور اللي باقي ناقصة'
         [void](& $ps (Join-Path $here 'get-screenshots.ps1') @())
         Say '(4 of 5) Updating the game lists' '(4 من 5) جاري تحديث قوائم الألعاب'
         [void](& $ps (Join-Path $here 'build-esde.ps1') @())
       }
-      'shortcuts' { Say 'Making the desktop icons' 'جاري تجهيز أيقونات سطح المكتب'; [void](& $ps (Join-Path $root 'Tools\make-shortcuts.ps1') @()) }
+      'shortcuts' { Say 'Making the icons' 'جاري تجهيز الأيقونات'; [void](& $ps (Join-Path $root 'Tools\make-shortcuts.ps1') @()) }
     }
   } catch { Say "$f failed: $_" "ما ضبط ($f): $_" }
 }

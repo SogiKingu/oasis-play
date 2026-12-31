@@ -121,7 +121,7 @@ foreach ($dir in @(if (-not $Modify) { 'Emulators', 'ES-DE\ES-DE' })) {
 Step 3 'Linking the games folder' 'ربط مجلد الألعاب'
 $gDir = Join-Path $Root 'Games'
 # a games folder not made yet (the setup puts the games on another drive by itself: D:\Games): made first, so the checks below can read it
-if ($Games -and -not (Test-Path -LiteralPath $Games)) { try { New-Item -ItemType Directory -Force $Games -ErrorAction Stop | Out-Null } catch { Fail "could not make the games folder $Games" "ما قدرت أسوي مجلد الألعاب $Games. تأكد إن القرص موجود، أو اختار مجلد ثاني للألعاب." } }
+if ($Games -and -not (Test-Path -LiteralPath $Games)) { try { New-Item -ItemType Directory -Force $Games -ErrorAction Stop | Out-Null } catch { Fail "could not make the games folder $Games" "ما قدرت أسوي مجلد الألعاب $Games. تأكد إن القرص موجود، أو اختر مجلد ثاني للألعاب." } }
 # the person's own folder for a system (the setup read their games folder, GameDetect.ps1): name -> folder
 $gmap = @{}; if ($sel -and $sel.gameFolders) { foreach ($pp in $sel.gameFolders.PSObject.Properties) { if (Test-Path -LiteralPath $pp.Value) { $gmap[$pp.Name] = $pp.Value } } }
 # the games of a program used before (GamesFrom.ps1): copied or moved into the games folder with our names, read where they are
@@ -148,7 +148,7 @@ function Clear-GamesLinks {
   if (-not (Get-ChildItem -LiteralPath $gDir -Force)) { Remove-Item -LiteralPath $gDir; return $true }
   $false
 }
-$both = { Fail "$gDir already has files, and so does $Games" "مجلد الألعاب اللي داخل مكان التثبيت فيه ألعاب من قبل، والمجلد اللي اخترته للألعاب فيه ألعاب بعد. ارجع واختار واحد منهم بس كمجلد الألعاب:`n$gDir`n$Games" }
+$both = { Fail "$gDir already has files, and so does $Games" "مجلد الألعاب اللي داخل مكان التثبيت فيه ألعاب من قبل، والمجلد اللي اخترته للألعاب فيه ألعاب بعد. ارجع واختر واحد منهم بس كمجلد الألعاب:`n$gDir`n$Games" }
 $noLink = { Fail "could not link $gDir (the drive does not take links: an SD card or USB drive?)" "ما قدرت أربط مجلد الألعاب على هالقرص (بطاقة الذاكرة والفلاش ما تقبل الربط). ارجع وخلّ مجلد الألعاب داخل مكان التثبيت:`n$gDir" }
 # Games here already holds real games (an install folder filled before, e.g. an SD card copied from another PC) while the games folder
 # picked is empty (the setup suggested one, or made it): the games here are used as they are, nothing is moved and nothing stops

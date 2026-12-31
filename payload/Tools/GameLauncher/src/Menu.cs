@@ -763,7 +763,7 @@ namespace GameLauncher
             add("Resume", "Resume", "كمّل اللعب", true, left);
             add("Save", "Save your spot", "احفظ مكانك", m.Save != "", "Saves right where you are (slot " + Slot + ")|يحفظ مكانك بالضبط (الخانة " + Slot + ")");
             add("Load", "Load a saved spot", "رجّع مكان محفوظ", m.Load != "", "Goes back to the last spot you saved|يرجعك لآخر مكان حفظته");
-            add("Slot", "Save Slot: " + Slot, "خانة الحفظ: " + Slot, m.SlotNext != "", "4 separate saves: pick one before Save / Load|4 حفظات منفصلة: اختار الخانة قبل الحفظ أو التحميل");
+            add("Slot", "Save Slot: " + Slot, "خانة الحفظ: " + Slot, m.SlotNext != "", "4 separate saves: pick one before Save / Load|4 حفظات منفصلة: اختر الخانة قبل الحفظ أو التحميل");
             add("Rewind", "Rewind: hold ✕", "ترجيع: اضغط مطوّل ✕", m.Rewind != "", "Hold ✕ to go back in time, let go to play|اضغط ✕ مطوّل ترجع اللعبة لورا، وفكّه تكمل");
             add("Fast", "Frame Unlock on/off", "فك الفريمات", m.FastForward != "", "Speeds the game up; choose again to stop|يسرّع اللعبة، واختاره مرة ثانية يوقف");
             if (m.MultiDisc) add("Disc", "Swap Disc", "تبديل القرص", m.Disc != "" || m.DiscSequence != null,
@@ -772,8 +772,8 @@ namespace GameLauncher
                 : "Goes to the next disc: use it when the game asks for it|ينقلك للقرص اللي بعده: استخدمه لما اللعبة تطلبه");
             add("Shot", "Screenshot", "صورة الشاشة", m.Screenshot != "", "");
             string cheatHint = m.CheatMode == "live" ? "Turn cheats on/off, works straight away|شغّل وطفّ أكواد الغش، تشتغل على طول"
-                             : m.CheatMode == "state" ? "Choose cheats, the game reloads at the same spot|اختار أكواد الغش، واللعبة تعيد التحميل من نفس مكانك"
-                             : "Choose cheats, they work after the game restarts|اختار أكواد الغش، تشتغل بعد ما تعيد تشغيل اللعبة";
+                             : m.CheatMode == "state" ? "Choose cheats, the game reloads at the same spot|اختر أكواد الغش، واللعبة تعيد التحميل من نفس مكانك"
+                             : "Choose cheats, they work after the game restarts|اختر أكواد الغش، تشتغل بعد ما تعيد تشغيل اللعبة";
             add("Cheats", "Cheats (" + m.Cheats.Count + ")", "أكواد الغش (" + m.Cheats.Count + ")", m.Cheats.Count > 0, cheatHint);
             if (m.Settings.Count == 0 && m.SettingsHint != "") m.Hints["Settings"] = m.SettingsHint;
             add("Settings", "Game Settings", "إعدادات اللعبة", m.Settings.Count > 0, "Settings for this game only (picture, rewind, frame counter...)|إعدادات لهاللعبة بس (الصورة، الترجيع، عدّاد الفريمات...)");
@@ -1503,7 +1503,7 @@ namespace GameLauncher
                 if (left || right) continue;
                 int a = acts[form.Sel - first];
                 if (a == -1) { undo(); return -1; }
-                if (a == -2) { foreach (var c in m.Settings) c.Value = 0; refreshVals(); form.Status = "Now choose Save to keep it|الحين اختار احفظ عشان يثبت"; form.Refresh(); continue; }
+                if (a == -2) { foreach (var c in m.Settings) c.Value = 0; refreshVals(); form.Status = "Now choose Save to keep it|الحين اختر احفظ عشان يثبت"; form.Refresh(); continue; }
                 if (!changed()) { form.Status = "Nothing changed|ما غيّرت شي"; form.Refresh(); continue; }
                 m.SettingsChanged = true;
                 if (a == Stay) { form.Status = "Saved: works next time you start the game|انحفظت: تشتغل المرة الجاية"; form.Refresh(); Thread.Sleep(1200); return -1; }

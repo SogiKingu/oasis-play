@@ -54,9 +54,9 @@ public class SteamHelp : Window
         c1.Children.Add(Para(Tr("Oasis Play يطفي هذا لنفسه بروحه، وألعاب Steam الثانية ما تتأثر.",
             "Oasis Play turns this off for itself, and your other Steam games stay as they are."), Dlg.Teal));
         c1.Children.Add(Para(Tr("ولو تبي تطفيه بنفسك:", "Or turn it off yourself:"), Dlg.Text, 17, "0,8,0,2", true));
-        Steps(c1, Tr("في مكتبة Steam اضغط على Oasis Play بالزر اليمين، واختار Properties", "In your Steam library right-click Oasis Play and pick Properties"),
-                  Tr("اختار Controller من اليسار", "Pick Controller on the left"),
-                  Tr("تحت Override، اختار Disable Steam Input", "Under Override, pick Disable Steam Input"),
+        Steps(c1, Tr("في مكتبة Steam اضغط على Oasis Play بالزر اليمين، واختر Properties", "In your Steam library right-click Oasis Play and pick Properties"),
+                  Tr("اختر Controller من اليسار", "Pick Controller on the left"),
+                  Tr("تحت Override، اختر Disable Steam Input", "Under Override, pick Disable Steam Input"),
                   Tr("اقفل Oasis Play وافتحه من جديد", "Close Oasis Play and open it again"));
         Picture(c1, "input-off");
 

@@ -97,7 +97,7 @@ public partial class SettingsView
         Dispatcher.UIThread.UnhandledException += onError;
         pHome = Page(); titles[pHome] = Tr("الإعدادات", "Settings");
         Text(pHome, Tr("الإعدادات", "Settings"), 28, White, true, "0,0,0,2");
-        Text(pHome, Limited ? Tr("هذي إعدادات الألعاب. الباهت تغيّره من الإعدادات في سطح المكتب. لما تخلص اضغط \"احفظ وارجع للعب\" تحت.", "These are the game settings. What is greyed out is changed in Settings on the desktop. When you are done, press \"Save and back to games\" below.") : Tr("اختار وش تبي تغيّر. التغييرات تنحفظ لما تضغط \"احفظ التغييرات\" تحت.", "Pick what you want to change. The changes are kept when you press \"Save the changes\" below."), 15, Gray, false, "0,0,0,14");
+        Text(pHome, Limited ? Tr("هذي إعدادات الألعاب. الباهت تغيّره من الإعدادات في سطح المكتب. لما تخلص اضغط \"احفظ وارجع للعب\" تحت.", "These are the game settings. What is greyed out is changed in Settings on the desktop. When you are done, press \"Save and back to games\" below.") : Tr("اختر وش تبي تغيّر. التغييرات تنحفظ لما تضغط \"احفظ التغييرات\" تحت.", "Pick what you want to change. The changes are kept when you press \"Save the changes\" below."), 15, Gray, false, "0,0,0,14");
         var grid = new UniformGrid { Columns = 2 }; pHome.Children.Add(grid);
         BuildHandheld();
         sections = new()
@@ -195,7 +195,7 @@ public partial class SettingsView
             // the changes of this version in a box (the full "What's new" window from its button)
             var nw = KBox(all, Tr("وش الجديد في نسختك", "What's new in your version"));
             foreach (var (_, ls) in SelfUpdate.News(prev, have).Take(1))
-                foreach (var ln in ls.Where(x => !x.StartsWith("  ") && !System.Text.RegularExpressions.Regex.IsMatch(x, OperatingSystem.IsWindows() ? @"^(\*\*)?(Linux|لينكس)\s*:" : @"^(\*\*)?(Windows|ويندوز)\s*:")).Take(8))   // (a point for the other system only: not on this PC)
+                foreach (var ln in ls.Where(x => !x.StartsWith("  ")).Take(8))   // (News leaves out what is for the other system only)
                 {
                     var s = System.Text.RegularExpressions.Regex.Replace(ln.Replace("**", ""), @"^(✨|🔧|🐛|🙏)\s*", "");
                     var tl = KSmall("•  " + s, 17); tl.Foreground = ShText; tl.Margin = T("0,6,0,0"); nw.Children.Add(tl);

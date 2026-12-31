@@ -228,7 +228,7 @@ public static class Backup
         rs.Click += async (_, _) =>
         {
             if (SettingsView.Walking) return;
-            var path = await FilePick.File(owner, Tr("اختار ملف النسخة الاحتياطية", "Pick the backup file"), "Oasis Play backup (*.zip)", new[] { ".zip" }, Docs, PadNav.ByPad()); if (path == null) return;
+            var path = await FilePick.File(owner, Tr("اختر ملف النسخة الاحتياطية", "Pick the backup file"), "Oasis Play backup (*.zip)", new[] { ".zip" }, Docs, PadNav.ByPad()); if (path == null) return;
             var info = Read(path);
             if (info == null) { msg.Text = Tr("هذا الملف مو نسخة احتياطية من Oasis Play.", "This file is not an Oasis Play backup."); msg.Foreground = SettingsView.Amber; return; }
             var when = DateTime.TryParse((string?)info["made"], out var dt) ? dt.ToString("yyyy/MM/dd HH:mm") : (string?)info["made"] ?? "";

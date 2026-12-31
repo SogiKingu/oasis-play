@@ -131,7 +131,7 @@ public class Installer
                 if (fi.Exists && fi.LinkTarget != null) { fi.Delete(); return; }
                 if (!Directory.Exists(gDir)) return;
                 foreach (var c in Directory.GetFileSystemEntries(gDir)) { var ci = new FileInfo(c); if (ci.LinkTarget != null) ci.Delete(); }
-                if (Directory.EnumerateFileSystemEntries(gDir).Any()) throw new Exception(Tr($"مجلد الألعاب اللي داخل مكان التثبيت فيه ألعاب من قبل، والمجلد اللي اخترته للألعاب فيه ألعاب بعد. ارجع واختار واحد منهم بس كمجلد الألعاب:\n{gDir}\n{games}", $"{gDir} already has files, and so does {games}. Go back and choose only one of them as the games folder."));
+                if (Directory.EnumerateFileSystemEntries(gDir).Any()) throw new Exception(Tr($"مجلد الألعاب اللي داخل مكان التثبيت فيه ألعاب من قبل، والمجلد اللي اخترته للألعاب فيه ألعاب بعد. ارجع واختر واحد منهم بس كمجلد الألعاب:\n{gDir}\n{games}", $"{gDir} already has files, and so does {games}. Go back and choose only one of them as the games folder."));
                 Directory.Delete(gDir);
             }
             // a link the drive does not take (an SD card or USB drive in exFAT): said plainly
@@ -209,7 +209,7 @@ public class Installer
                 catch (Exception x) { Log($"   {e}: {x.InnerException?.Message ?? x.Message}"); }
             Write(Path.Combine(tools, "emulator-versions.json"), versions.ToJsonString(Pretty));
             var systemsXml = LinuxSystems(payload, mine);
-            var cores = s.Cores.Concat(System.Text.RegularExpressions.Regex.Matches(systemsXml.ToString(), @"--core (\S+)").Select(m => m.Groups[1].Value)).Distinct().ToList();
+            var cores = s.Cores;   // (only what the chosen systems need, as Windows; a system added later brings its own, and none is ever removed)
             if (s.Emulators.Contains("RetroArch"))
             {
                 Do(5, "Downloading the RetroArch cores", "تنزيل أنوية RetroArch");
@@ -247,7 +247,7 @@ public class Installer
                 Content.Install(found, (en, ar) => Log("   " + en));
             }
 
-            // 6. this PC: icons in the app menu and on the desktop (Oasis Play, Oasis Play - Settings)
+            // 6. this PC: icons in the app menu and on the desktop (Oasis Play; Settings are inside it, as on Windows)
             Do(6, "Setting up this PC", "تجهيز الجهاز");
             // the rest of a program used before (Migrate.cs): favorites, Wii U updates and DLC, Switch mods, kept / copied / moved like its games
             if (s.FromKind is "keep" or "copy" or "move" && s.FromPath != "") try { Migrate.Run(s.FromPath, s.FromKind, m => Log(m)); } catch (Exception x) { Log("   moving over: " + x.Message); }
@@ -256,7 +256,7 @@ public class Installer
             if (s.Import.Count > 0)
                 try { var (done, kept, _, _) = ImportSaves.Import(s.Import); Log($"   saves from before: {done} copied, {kept} kept aside"); } catch (Exception x) { Log("   saves from before: " + x.Message); }
             var icons =Path.Combine(tools, "icons"); Directory.CreateDirectory(icons);
-            foreach (var (file, name, arg, icon) in new[] { ("oasis-play.desktop", "Oasis Play", "play", "oasis-play.png"), ("oasis-play-settings.desktop", "Oasis Play - Settings", "settings", "oasis-play-admin.png") })
+            foreach (var (file, name, arg, icon) in new[] { ("oasis-play.desktop", "Oasis Play", "play", "oasis-play.png") })
             {
                 var text = $"[Desktop Entry]\nType=Application\nName={name}\nExec=\"{mine}\" {arg}\nIcon={Path.Combine(icons, icon)}\nTerminal=false\nCategories=Game;\n";
                 var apps = Path.Combine(Paths.DataHome, "applications"); Write(Path.Combine(apps, file), text);
@@ -341,7 +341,7 @@ public class Installer
         if (!Paths.HasFlatpak)
         {
             var cmd = File.Exists("/usr/bin/pacman") ? "sudo pacman -S flatpak" : File.Exists("/usr/bin/apt") ? "sudo apt install flatpak" : File.Exists("/usr/bin/dnf") ? "sudo dnf install flatpak" : "flatpak";
-            var n = Tr($"Dolphin وRetroArch ينزلون من Flathub، وهالجهاز ما فيه Flatpak. ثبّته بالأمر: {cmd}، وبعدها افتح Oasis Play - Settings واضغط حفظ.", $"Dolphin and RetroArch come from Flathub, and this PC has no Flatpak. Install it with: {cmd}, then open Oasis Play - Settings and press Save.");
+            var n = Tr($"Dolphin وRetroArch ينزلون من Flathub، وهالجهاز ما فيه Flatpak. ثبّته بالأمر: {cmd}، وبعدها افتح الإعدادات في Oasis Play واضغط حفظ.", $"Dolphin and RetroArch come from Flathub, and this PC has no Flatpak. Install it with: {cmd}, then open Settings in Oasis Play and press Save.");
             if (!Notes.Contains(n)) Notes.Add(n);
             throw new Exception("no flatpak on this system");
         }

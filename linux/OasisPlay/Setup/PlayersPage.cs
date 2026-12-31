@@ -465,7 +465,7 @@ public static class PlayersPage
             listP.Children.Clear(); boxes.Clear(); err.Text = "";
             if (cFrom.SelectedIndex < 0 || cTo.SelectedIndex < 0) return;
             var fid = here[cFrom.SelectedIndex].id; var tid = here[cTo.SelectedIndex].id; var (f, t) = Names();
-            if (fid == tid) { note.Text = Tr("اختار لاعبين مختلفين.", "Pick two different players."); Label(); return; }
+            if (fid == tid) { note.Text = Tr("اختر لاعبين مختلفين.", "Pick two different players."); Label(); return; }
             List<SaveTransfer.Item> items; try { items = SaveTransfer.Items(fid, tid); } catch (Exception x) { items = new(); err.Text = x.Message; }
             if (items.Count == 0) SettingsView.Text(listP, Tr($"ما لقيت ملفات حفظ عند {f}.", $"No saves found for {f}."), 14, SettingsView.Gray);
             foreach (var it in items)

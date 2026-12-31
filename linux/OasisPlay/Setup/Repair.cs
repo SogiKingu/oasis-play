@@ -41,7 +41,7 @@ public static class Repair
     static IEnumerable<string> Lists() => new[] { Path.Combine(EsData, "custom_systems", "es_systems.xml") }.Where(File.Exists)
         .Concat(Directory.Exists(Path.Combine(EsData, "gamelists")) ? Directory.GetFiles(Path.Combine(EsData, "gamelists"), "gamelist.xml", SearchOption.AllDirectories) : Array.Empty<string>());
     static bool Readable(string f) { try { System.Xml.Linq.XDocument.Load(f); return true; } catch { return false; } }
-    static (string file, string name, string arg, string icon)[] Icons => new[] { ("oasis-play.desktop", "Oasis Play", "play", "oasis-play.png"), ("oasis-play-settings.desktop", "Oasis Play - Settings", "settings", "oasis-play-admin.png") };
+    static (string file, string name, string arg, string icon)[] Icons => new[] { ("oasis-play.desktop", "Oasis Play", "play", "oasis-play.png") };
     static string Apps => Path.Combine(Paths.DataHome, "applications");
 
     // ---- Windows: the checks and the fixes of Tools\GameLauncher\repair.ps1 (the same as the PowerShell Settings' Repair.ps1 and the
@@ -405,7 +405,7 @@ public static class Repair
                 {
                     var two = new StackPanel { Spacing = 10, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(two, Dock.Right); dp.Children.Add(two); vrow = two;
                     if (c.fix != null) two.Children.Add(Pill(Tr("جيب الفيديوهات", "Bring them"), () => Bring(null)));
-                    two.Children.Add(SettingsView.KChip(0xf07c, Tr("اختار مجلد", "Choose a folder"), PickVideos));
+                    two.Children.Add(SettingsView.KChip(0xf07c, Tr("اختر مجلد", "Choose a folder"), PickVideos));
                     foreach (var b in two.Children.OfType<Border>()) if (b.Child is TextBlock t1) t1.HorizontalAlignment = HorizontalAlignment.Center; else if (b.Child is StackPanel s1) s1.HorizontalAlignment = HorizontalAlignment.Center;
                 }
                 var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dp.Children.Add(tx);
@@ -432,7 +432,7 @@ public static class Repair
                 if (dir == null)
                 {
                     if (SettingsView.Walking || TopLevel.GetTopLevel(p) is not Window w) return;
-                    if (await FilePick.Folder(w, Tr("اختار مجلد البرنامج الثاني أو مجلد الفيديوهات", "Choose the other program's folder, or the videos' folder"), null, PadNav.ByPad()) is not { } d) return; dir = d;
+                    if (await FilePick.Folder(w, Tr("اختر مجلد البرنامج الثاني أو مجلد الفيديوهات", "Choose the other program's folder, or the videos' folder"), null, PadNav.ByPad()) is not { } d) return; dir = d;
                 }
                 Bring(dir);
             }
@@ -458,7 +458,7 @@ public static class Repair
             var say = n > 0 ? Tr($"خلص: أضفنا {Clips(n)} لألعابك، وملفاتك القديمة بقت مكانها.", $"Done: added {Clips(n)} for your games. Your old files stay where they were.")
                 : fail ? Tr("ما ضبط. جرّب مرة ثانية.", "That did not work. Try again.")
                 : !done ? "" : dir == null ? Tr("ما لقينا فيديوهات جديدة لألعابك.", "Found no new videos for your games.")
-                : Tr("ما لقينا في هالمجلد فيديوهات لألعابك الناقصة. اختار مجلد البرنامج نفسه، مثل Emulation أو ES-DE أو RetroBat أو LaunchBox.\u200F", "Found no videos in that folder for the games that have none. Choose the program's own folder, such as Emulation, ES-DE, RetroBat or LaunchBox.");
+                : Tr("ما لقينا في هالمجلد فيديوهات لألعابك الناقصة. اختر مجلد البرنامج نفسه، مثل Emulation أو ES-DE أو RetroBat أو LaunchBox.\u200F", "Found no videos in that folder for the games that have none. Choose the program's own folder, such as Emulation, ES-DE, RetroBat or LaunchBox.");
             if (!done && !fail) say = (say + Tr(" المساحة ما كفّت للباقي. فضّي مساحة وجرّب مرة ثانية.", " There was no room for the rest. Free some space and try again.")).Trim();
             if (n > 0 && !Library.Videos.On) say += Tr(" الفيديوهات مطفية على هالجهاز، تشغّلها من تحت في هالصفحة.", " Videos are off on this device: the switch is below on this page.");
             await Show(say); msg.Foreground = n > 0 && done ? SettingsView.ShTeal : SettingsView.ShAccW;

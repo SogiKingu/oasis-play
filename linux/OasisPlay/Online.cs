@@ -626,8 +626,8 @@ public static class FriendTest
                 using var c = new TcpClient("127.0.0.1", host.Port); var s = c.GetStream(); s.ReadTimeout = 20000;
                 s.Write("RATS"u8.ToArray().Concat(new byte[12]).ToArray()); var ses = Read(s, 16);
                 Ok("RetroArch is given the session", Encoding.ASCII.GetString(ses, 0, 4) == "RATS" && FriendCode.Make(0, ses[4..])[1..18] == host.Code[1..18]);
-                int served = 0;
-                while (served < 2)
+                int served = 0;   // (one friend joins in this check: the host waits for one)
+                while (served < 1)
                 {
                     var m = Read(s, 4); var kind = Encoding.ASCII.GetString(m);
                     if (kind == "RATP") { s.Write(m); continue; }

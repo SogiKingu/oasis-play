@@ -298,6 +298,12 @@ public static class Ds
     /// sets it (KeysUsed), so do the questions before a game (Pickers.cs); a line on the screen follows at once (KeyModeChanged)
     public static bool KeyMode { get; private set; }
     public static event Action? KeyModeChanged;
+    /// a window of its own (not the games window): the keyboard used in it, or no controller there at all: the keys' names from then on
+    public static void KeysFollow(Avalonia.Controls.Window w)
+    {
+        if (!Pads.Ok || Pads.List.Count == 0) SetKeyMode(true);
+        w.AddHandler(Avalonia.Input.InputElement.KeyDownEvent, (_, _) => SetKeyMode(true), Avalonia.Interactivity.RoutingStrategies.Tunnel);
+    }
     public static void SetKeyMode(bool keys) { if (KeyMode == keys) return; KeyMode = keys; KeyModeChanged?.Invoke(); }
     /// a line of controller marks as the keyboard's keys, as the games' bar has them: ✕ Enter, ○ Esc, □ Space, △ F and the arrows
     /// (a mark with no key of its own, L1 R1 ☰ ▣, stays the controller's picture; a line with its own keys passes them to Keys)

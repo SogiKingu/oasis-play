@@ -124,6 +124,9 @@ function Repo-Names([string]$repo) {
   }
 }
 $report = @(); $got = @(); $busy = $false
+# (Check and fix shows the system it is on: "at gc 2 5", only when it asks, repair.ps1)
+$steps = [bool]$env:OASIS_STEPS; $of = 0; $at = 0
+if ($steps) { $of = @($repos.Keys | Where-Object { $q = Join-Path $esde "gamelists\$_\gamelist.xml"; (Test-Path $q) -and (Select-String -LiteralPath $q -Pattern '<game>' -SimpleMatch -Quiet) }).Count }
 foreach ($sys in $repos.Keys) {
   if ($System -and $sys -ne $System) { continue }
   $gl = Join-Path $esde "gamelists\$sys\gamelist.xml"
@@ -132,6 +135,7 @@ foreach ($sys in $repos.Keys) {
   $games = @($x.gameList.game | Where-Object { $_ -and $_.hidden -ne 'true' })   # ($_: an empty list gives one $null)
   if ($File) { $games = @($x.gameList.game | Where-Object { $_ -and (($_.path -replace '^\./', '') -replace '/', '\') -eq $File }); if (-not $games) { "no such game in the list: $File"; continue } }
   if (-not $games) { continue }   # no games for this system: nothing to look up (and no GitHub requests spent on it)
+  if ($steps) { $at++; "at $sys $at $([Math]::Max($at, $of))" }
 
   # فهرس الصور المتوفرة لهذا الجهاز
   $index = @{}   # norm -> list of [repo, name]

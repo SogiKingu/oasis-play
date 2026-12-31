@@ -57,8 +57,8 @@ function Remove-Tree([string]$p) {
   try {
     $i = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; if (-not $i) { return }
     if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { if ($i.PSIsContainer) { [IO.Directory]::Delete($p, $false) } else { [IO.File]::Delete($p) }; return }
-    if (-not $i.PSIsContainer) { $i.Attributes = 'Normal'; [IO.File]::Delete($p); return }
     if ($script:keep -contains $p.TrimEnd('\')) { return }
+    if (-not $i.PSIsContainer) { $i.Attributes = 'Normal'; [IO.File]::Delete($p); return }
     $holds = @($script:keep | Where-Object { $_.StartsWith($p.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) }).Count
     foreach ($c in @([IO.Directory]::EnumerateFileSystemEntries($p))) { Remove-Tree $c }
     if ($holds) { return }   # (a kept folder is inside: this one stays too)
@@ -126,6 +126,7 @@ function Start-Removal([string]$how, [scriptblock]$say) {
     $root = $Root.TrimEnd('\'); $map = $null; $ErrorActionPreference = 'Continue'; try { . $sf } catch {}; $ErrorActionPreference = 'Stop'
     if ($map) { foreach ($k in $map.Keys) { if ($k -like 'Emulators\*') { $own.Add((Join-Path $Root $k)) } } }
   }
+  foreach ($f in Get-ChildItem -LiteralPath (Join-Path $Root 'Emulators\RetroArch\saves') -File -Force -ErrorAction SilentlyContinue) { $own.Add($f.FullName) }   # (saves beside the cores' folders, put there by hand or by a RetroArch of before)
   $own = @($own | ForEach-Object { $_.TrimEnd('\') } | Where-Object { Test-Path -LiteralPath $_ } | Sort-Object -Unique)
   if ($how -eq 'keep') { $script:keep = $own; foreach ($o in $own) { Note "kept $o" } }
   else { foreach ($o in $own) { if (Test-Path -LiteralPath $o) { & $say (L 'أودّي ملفات الحفظ والألعاب المثبتة لسلة المحذوفات…' 'Moving the saves and installed games to the Recycle Bin…'); Recycle $o; Note "recycled $o" } } }
@@ -185,7 +186,7 @@ $w = New-Object Windows.Window; $w.Title = (L 'احذف Oasis Play' 'Remove Oasi
 $w.Background = (P '1A1D25' 'FFFFFF'); $w.FlowDirection = $(if ($global:OasisLang -eq 'en') { 'LeftToRight' } else { 'RightToLeft' })
 $fd = Join-Path $PSScriptRoot 'fonts\'; if (-not (Test-Path $fd)) { $fd = Join-Path $Root 'Tools\GameLauncher\fonts\' }; if (-not (Test-Path $fd)) { $fd = Join-Path $PSScriptRoot 'GameLauncher\fonts\' }
 if (Test-Path $fd) { $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri]('file:///' + $fd.Replace('\', '/'))), './#Oasis Sans' }
-$ico = Join-Path $Root 'Tools\GameLauncher\icons\oasis-play.ico'; if (Test-Path $ico) { try { $w.Icon = New-Object Windows.Media.Imaging.BitmapImage ([Uri]$ico) } catch {} }
+$ico = Join-Path $Root 'Tools\GameLauncher\icons\oasis-play.ico'; if (Test-Path $ico) { try { $w.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object IO.MemoryStream (,[IO.File]::ReadAllBytes($ico)))) } catch {} }   # (read into memory: opened from its file, this window itself kept it from being removed)
 $outer = New-Object Windows.Controls.DockPanel; $outer.LayoutTransform = (New-Object Windows.Media.ScaleTransform $script:uiK, $script:uiK); $w.Content = $outer   # (shown at 0.78: medium leaning small, the games screen's size; as Linux Dlg.K)
 $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '40,34,40,24'
 function T($s, $size = 15, $brush = $cText, $weight = 'Normal', $m = '0,0,0,8', $to = $sp) { $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $m; $t.FontWeight = $weight; if ($to) { [void]$to.Children.Add($t) }; $t }
@@ -226,7 +227,11 @@ function New-Pill($text, $icon, $bg, $fg) {
 $go = New-Pill (L 'احذف' 'Remove') $icTrash $cRed ([Windows.Media.Brushes]::White)
 $no = New-Pill (L 'إلغاء' 'Cancel') '' $cGrad (B '1B1208')
 $strip = New-Object Windows.Controls.DockPanel; $strip.Margin = '40,18,40,18'; [Windows.Controls.DockPanel]::SetDock($go, 'Left'); [void]$strip.Children.Add($go); $no.HorizontalAlignment = 'Right'; [void]$strip.Children.Add($no)
-$foot = New-Object Windows.Controls.Border; $foot.Background = (P '141820' 'F4F1EC'); $foot.Child = $strip; [Windows.Controls.DockPanel]::SetDock($foot, 'Bottom'); [void]$outer.Children.Add($foot); [void]$outer.Children.Add($sp)
+$foot = New-Object Windows.Controls.Border; $foot.Background = (P '141820' 'F4F1EC'); $foot.Child = $strip; [Windows.Controls.DockPanel]::SetDock($foot, 'Bottom'); [void]$outer.Children.Add($foot)
+# never past the screen's end: the message at the end makes the window taller, so it moves up; taller than the screen, it scrolls and the buttons stay
+$scroll = New-Object Windows.Controls.ScrollViewer; $scroll.VerticalScrollBarVisibility = 'Auto'; $scroll.Content = $sp; [void]$outer.Children.Add($scroll)
+$w.MaxHeight = [Windows.SystemParameters]::WorkArea.Height
+$w.Add_SizeChanged({ $wa = [Windows.SystemParameters]::WorkArea; if ($w.Top + $w.ActualHeight -gt $wa.Bottom) { $w.Top = [Math]::Max($wa.Top, $wa.Bottom - $w.ActualHeight) }; if ($msg.Visibility -eq 'Visible') { $scroll.ScrollToEnd() } })
 $script:all = $false; $script:sure = $false; $script:busy = $false
 function Pick($a) { if ($script:busy -or $script:done) { return }; $script:all = $a; Set-How $rKeep (-not $a); Set-How $rAll $a; $script:sure = $false; $go.Tag.Text = (L 'احذف' 'Remove'); Say '' }
 $rKeep.Add_MouseLeftButtonUp({ Pick $false }); $rAll.Add_MouseLeftButtonUp({ Pick $true }); Pick $false

@@ -41,7 +41,7 @@ public partial class SettingsView
         System.Version? V(string s) { s = s.Trim().TrimStart('v'); if (!s.Contains('.')) s += ".0"; return System.Version.TryParse(s, out var v) ? v : null; }
         fOlder = V(fCur.ver) is { } hv && V(fNew) is { } mv && mv < hv; fSame = fNew != "" && fNew == fCur.ver;
     }
-    void SuFLead() => fLead.Text = (fAll.Count > 1 && !fChosen ? Tr($"لقينا {fAll.Count} نسخ من Oasis Play في جهازك. اختار النسخة اللي تبيها:", $"We found {fAll.Count} copies of Oasis Play on this PC. Pick the one you want:")
+    void SuFLead() => fLead.Text = (fAll.Count > 1 && !fChosen ? Tr($"لقينا {fAll.Count} نسخ من Oasis Play في جهازك. اختر النسخة اللي تبيها:", $"We found {fAll.Count} copies of Oasis Play on this PC. Pick the one you want:")
         : fCur.ver != "" ? Tr($"النسخة {fCur.ver}، في {FPath(fCur.root)}. وش تبي تسوي؟", $"Version {fCur.ver}, in {fCur.root}. What would you like to do?") : Tr($"في {FPath(fCur.root)}. وش تبي تسوي؟", $"In {fCur.root}. What would you like to do?")) + (Lang.En ? "" : R);
 
     void SuFound(List<WinSetup.Copy> list)
@@ -105,7 +105,7 @@ public partial class SettingsView
     void SuFButton()
     {
         if (pFound == null || pages[at] != pFound) return;
-        next.Content = fState == "done" ? Tr("افتح Oasis Play", "Open Oasis Play") : fPick == "fix" && !fChosen ? Tr("اختار النسخة أول", "Pick a copy first") : fPick == "fix" ? (fOlder ? Tr("افحص وصلّح", "Check and fix") : Tr("حدّث وصلّح", "Update and repair")) : Tr("التالي", "Next");
+        next.Content = fState == "done" ? Tr("افتح Oasis Play", "Open Oasis Play") : fPick == "fix" && !fChosen ? Tr("اختر النسخة أول", "Pick a copy first") : fPick == "fix" ? (fOlder ? Tr("افحص وصلّح", "Check and fix") : Tr("حدّث وصلّح", "Update and repair")) : Tr("التالي", "Next");
         next.IsEnabled = fState != "work" && (fChosen || fPick != "fix"); back.IsEnabled = false;
     }
     /// the games open (the setup's end, and after "Update and repair"), on both systems

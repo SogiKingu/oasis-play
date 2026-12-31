@@ -36,6 +36,9 @@
 - لينكس بس: تحديثات المحاكيات تدخل وأنت فاتح البرنامج، كل محاكي أول ما يكون مقفول. قبل كانت تنتظر المرة الجاية اللي تفتحه فيها
 - لينكس بس: تحديث Oasis Play يتركّب لحاله لما تقفل البرنامج، مو بس لما تفتحه
 - لينكس بس: إذا ضغطت أيقونة Oasis Play وهو مفتوح، تجيك نافذته قدام
+- لينكس بس: أيقونة وحدة لـ Oasis Play بدل ثنتين، والإعدادات من داخل البرنامج. والأيقونة القديمة تنشال لحالها مع التحديث
+- لينكس بس: التثبيت ينزّل اللي تحتاجه الأجهزة اللي اخترتها بس من RetroArch، وإذا ضفت جهاز بعدين ينزل اللي يحتاجه
+- «وش الجديد» بعد التحديث يعرض كل التغييرات، وتنزل فيها بيد التحكم أو الكيبورد أو الماوس. قبل كان يعرض ثمانية بس
 
 **🐛 إصلاحات**
 - عجلة الماوس كانت ما تحرّك الأجهزة في شكل «عجلة». الحين تشتغل فيه، وفي قوائم صفحة اللعبة وقائمة اللعبة وشريط الأجهزة
@@ -52,6 +55,10 @@
 - لو صاحبك دعاك وقفل برنامجه قبل ما توافق، البرنامج يقول لك خلال ثواني. قبل كنت تنتظر دقايق
 - ويندوز بس: إذا قفلت اللعبة والمحاكي للحين يحفظ، البرنامج ينتظره يخلص. قبل كان يوقفه بعد أربع ثواني
 - ويندوز بس: حذف Oasis Play يشيل معه قواعد جدار الحماية اللي سواها للعب مع أصحابك
+- ويندوز بس: إذا حذفت Oasis Play وخلّيت ملفات حفظك، تبقى كل ملفات حفظ RetroArch، حتى اللي برّا مجلدات أجهزتها. وملف الأيقونة ما عاد يبقى بعد الحذف
+- برنامج التثبيت يحسب كل ألعاب Genesis. قبل كان يفوّت اللي ملفها ينتهي بـ md
+- قصة اللعبة بالعربي في شكل «صف» تطلع بكلامها مرتب. قبل كانت أحياناً تنقص أو تتلخبط كلماتها
+- في الشكل الفاتح: شاشة البداية وصور الأزرار في فحص يد التحكم صارت واضحة
 
 </div>
 
@@ -87,6 +94,9 @@ For **Windows** and **Linux**.
 - Linux only: emulator updates go in while the program is open, each emulator as soon as it is closed. Before, they waited for the next time you opened it
 - Linux only: an Oasis Play update goes in by itself when you close the program, not only when you open it
 - Linux only: pressing the Oasis Play icon while it is open brings its window to the front
+- Linux only: one Oasis Play icon instead of two, with Settings inside the program. The old icon goes away by itself with the update
+- Linux only: the setup downloads only the parts of RetroArch that the systems you picked need, and a system you add later brings its own
+- "What's new" after an update shows every change, and you scroll through them with the controller, the keyboard or the mouse. Before, it showed only eight
 
 **🐛 Fixes**
 - The mouse wheel did not move the systems in the "Wheel" view. It works there now, and in the lists of a game's page, the in-game menu and the strip of systems
@@ -102,6 +112,10 @@ For **Windows** and **Linux**.
 - If a friend invites you and closes the program before you accept, you are told within seconds. Before, you waited for minutes
 - Windows only: when you close a game and the emulator is still saving, the program waits for it. Before, it was stopped after four seconds
 - Windows only: removing Oasis Play also removes the firewall rules it made for playing with friends
+- Windows only: when you remove Oasis Play and keep your saves, every RetroArch save stays, also those outside the systems' folders. And the icon file is no longer left behind
+- The setup counts every Genesis game. Before, it missed those whose file ends in md
+- A game's story in Arabic in the "Row" view shows its words in order. Before, some were missing or mixed up at times
+- In the light look, the start screen and the buttons' pictures in the controller check are clear now
 - A translated game gets "Translated" on its cover as soon as the cover downloads or you pick it, with every kind of picture. Before, its first cover waited for the next time you opened the program, and some pictures never got it
 
 ## 0.33.0

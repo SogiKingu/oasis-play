@@ -72,10 +72,10 @@ $groups = @([pscustomobject]@{ Mark = '✨'; Head = (L 'الجديد' 'New'); Li
 $all = 0; $kept = 0; $cand = New-Object Collections.Generic.List[object]
 foreach ($s in $show) { foreach ($l in $s.Lines) {
   if ($l -match '^\s{2,}[-*]') { continue }   # (a line under another: the card keeps to the main ones)
-  if ($l -match '^\s*[-*]\s*(✨|🔧|🐛)?\s*(Linux|لينكس)\s*:') { continue }   # ("Linux: ...": not for this PC)
+  if ($l -match '^\s*[-*]\s*(✨|🔧|🐛)?\s*(Linux|لينكس)( only| بس)?\s*:') { continue }   # ("Linux only: ...": not for this PC)
   $raw = ($l -replace '^\s*[-*]\s*', '' -replace '`', '').Trim()
   $g = $groups | Where-Object { $raw.StartsWith($_.Mark) } | Select-Object -First 1; if (-not $g) { $g = $groups[0] }
-  $raw = ($raw -replace '^(✨|🔧|🐛)\s*', '' -replace '\*\*(.+?)\*\*', '$1' -replace '\*\*', '' -replace '\s*\((Windows only|Windows|ويندوز بس|ويندوز)\)', '').Trim()
+  $raw = ($raw -replace '^(✨|🔧|🐛)\s*', '' -replace '\*\*(.+?)\*\*', '$1' -replace '\*\*', '' -replace '\s*\((Windows only|Windows|ويندوز بس|ويندوز)\)', '' -replace '^(Windows|ويندوز)( only| بس)?\s*:\s*', '').Trim()
   $all++; $cand.Add([pscustomobject]@{ G = $g; Text = $raw })
 } }
 foreach ($g in $groups) { foreach ($c in $cand) { if ($c.G -eq $g -and $kept -lt 8) { $g.Lines.Add($c.Text); $kept++ } } }

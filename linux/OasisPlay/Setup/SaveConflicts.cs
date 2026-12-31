@@ -172,7 +172,7 @@ public static class SaveConflicts
                 foreach (var x in l) x!["seen"] = true; File.WriteAllText(ListFile, l.ToJsonString(Pretty));
                 return names.Count == 1
                     ? Lang.Tr($"ملف حفظ {names[0]} تغيّر في هالجهاز وفي جهاز ثاني: استخدمنا الأحدث، والثاني محفوظ في الإعدادات ← ملفات الحفظ ← استرجاع ملف حفظ", $"{names[0]}'s save changed here and on another device: the newer one is used, the other is kept in Settings > Saves > Restore a save")
-                    : Lang.Tr($"{names.Count} ملفات حفظ تغيّرت في هالجهاز وفي جهاز ثاني: استخدمنا الأحدث، والثاني محفوظ في الإعدادات ← ملفات الحفظ ← استرجاع ملف حفظ", $"{names.Count} saves changed here and on another device: the newer ones are used, the others are kept in Settings > Saves > Restore a save");
+                    : Lang.Tr($"{(names.Count == 2 ? "ملفين حفظ تغيّروا" : names.Count > 10 ? $"{names.Count} ملف حفظ تغيّرت" : $"{names.Count} ملفات حفظ تغيّرت")} في هالجهاز وفي جهاز ثاني: استخدمنا الأحدث، والثاني محفوظ في الإعدادات ← ملفات الحفظ ← استرجاع ملف حفظ", $"{names.Count} saves changed here and on another device: the newer ones are used, the others are kept in Settings > Saves > Restore a save");
             }
             catch { return null; }
     }

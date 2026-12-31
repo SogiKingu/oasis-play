@@ -243,7 +243,10 @@ public static class Uninstall
         });
         no = Dlg.Pill(Tr("إلغاء", "Cancel"), "", Dlg.Acc, Ui.B("#1B1208"), () => w.Close());
         var strip = new DockPanel { Margin = new Thickness(40, 18) }; DockPanel.SetDock(go, Dock.Left); strip.Children.Add(go); no.HorizontalAlignment = HorizontalAlignment.Right; strip.Children.Add(no);
-        var foot = new Border { Background = Dlg.FootBg, Child = strip }; DockPanel.SetDock(foot, Dock.Bottom); outer.Children.Add(foot); outer.Children.Add(sp);
+        var foot = new Border { Background = Dlg.FootBg, Child = strip }; DockPanel.SetDock(foot, Dock.Bottom); outer.Children.Add(foot);
+        SettingsView.SoftBar(w);
+        var scroll = new ScrollViewer { Content = sp, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto }; outer.Children.Add(scroll);
+        Dlg.OnScreen(w); w.SizeChanged += (_, _) => { if (msg.IsVisible) scroll.ScrollToEnd(); };   // (the message at the end makes the window taller; as uninstall.ps1)
         rKeep.PointerPressed += (_, _) => Pick(false); rAll.PointerPressed += (_, _) => Pick(true);
         w.KeyDown += (_, e) => { if (e.Key is Avalonia.Input.Key.Up or Avalonia.Input.Key.Down) Pick(!all); else if (e.Key == Avalonia.Input.Key.Escape && !busy) w.Close(); };
         Pick(false);

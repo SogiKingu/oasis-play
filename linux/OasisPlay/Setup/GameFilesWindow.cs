@@ -217,7 +217,7 @@ public class GameFilesWindow : Window
                 {
                     try { if (Clipboard != null) await Clipboard.SetTextAsync(g.name); } catch { }
                     WinJobs.Open("https://gamehacking.org/");
-                    await Msg(Tr($"انفتح موقع GameHacking.org، واسم اللعبة منسوخ: الصقه في البحث فوق.\n\n1. اختار نسخة اللعبة اللي رقمها {g.id}\n2. افتح تبويب Download\n3. الصيغة: PCSX2 (.pnach)، واضغط Download\n\nبعدها ارجع هنا واضغط \"أضف ملف غش\".", $"GameHacking.org opened, and the game's name is copied: paste it in the search at the top.\n\n1. Choose the version of the game with the ID {g.id}\n2. Open the Download tab\n3. Format: PCSX2 (.pnach), and press Download\n\nThen come back here and press \"Add a cheat file\"."), "GameHacking.org");
+                    await Msg(Tr($"انفتح موقع GameHacking.org، واسم اللعبة منسوخ: الصقه في البحث فوق.\n\n1. اختر نسخة اللعبة اللي رقمها {g.id}\n2. افتح تبويب Download\n3. الصيغة: PCSX2 (.pnach)، واضغط Download\n\nبعدها ارجع هنا واضغط \"أضف ملف غش\".", $"GameHacking.org opened, and the game's name is copied: paste it in the search at the top.\n\n1. Choose the version of the game with the ID {g.id}\n2. Open the Download tab\n3. Format: PCSX2 (.pnach), and press Download\n\nThen come back here and press \"Add a cheat file\"."), "GameHacking.org");
                 };
                 var b2 = Btn(Tr("أضف ملف غش (.pnach)…", "Add a cheat file (.pnach)…"), pad: "12,6,12,6"); b2.Margin = new Thickness(0, 0, 8, 8); gh.Children.Add(b2);
                 b2.Click += async (_, _) =>

@@ -123,7 +123,7 @@ public sealed partial class LibraryWindow
             {
                 card.Busy = false;
                 if (ok) { Now(); return; }
-                card.Note(Lang.Tr("ما قدرنا نحمّل التحديث الحين (تأكد من الإنترنت). اختار «كمّل بدون تحديث» ونجرّب المرة الجاية.", "The update could not be downloaded now (check the internet). Pick \"Go on without it\" and it is tried next time."), true);
+                card.Note(Lang.Tr("ما قدرنا نحمّل التحديث الحين (تأكد من الإنترنت). اختر «كمّل بدون تحديث» ونجرّب المرة الجاية.", "The update could not be downloaded now (check the internet). Pick \"Go on without it\" and it is tried next time."), true);
                 card.Sel = 1; card.InvalidateVisual();
             });
         });

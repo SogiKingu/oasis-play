@@ -103,7 +103,9 @@ public class PadCheck : Window
         steamTakes = hasHome && (Environment.GetEnvironmentVariable("OASIS_FAKE_STEAMHOME") == "1" || (fake == null && SteamHome.TakesHome()));
 
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; col.Children.Add(head);
-        var img = new Image { Width = 88, Height = 88, Margin = new Thickness(0, 0, 18, 0), Source = Asset($"pads/{kind}.png") }; DockPanel.SetDock(img, Dock.Left); head.Children.Add(img);
+        var img = new Image { Width = 88, Height = 88, Margin = new Thickness(0, 0, 18, 0), Source = Asset($"pads/{kind}.png") };
+        // (a white picture: on a dark tile by day, as the buttons' are)
+        var pic = Ui.Day && img.Source != null ? new Border { Background = new SolidColorBrush(Color.Parse("#2A2E37")), CornerRadius = new CornerRadius(20), Padding = new Thickness(8, 0), Margin = new Thickness(0, 0, 18, 0), Child = img } : (Control)img; if (pic != img) { img.Margin = default; img.Width = img.Height = 72; } DockPanel.SetDock(pic, Dock.Left); head.Children.Add(pic);
         var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; head.Children.Add(hs);
         hs.Children.Add(new TextBlock { Text = Tr("جرّب يد التحكم قبل ما تلعب", "Try your controller before you play") + R, FontSize = 32, FontWeight = FontWeight.SemiBold, Foreground = SettingsView.White });
         hs.Children.Add(new TextBlock { Text = pad?.Name ?? "Controller", FontSize = 16, Foreground = SettingsView.Gray, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left });   // (Left = the start side, in either direction)
@@ -228,6 +230,11 @@ public class PadCheck : Window
         b.Click += (_, _) => click(); b.GotFocus += (_, _) => { navAt = nav.IndexOf(b); Ring(); };
         nav.Add(b); return b;
     }
+    /// by day: the buttons' pictures (white lines) on a dark tile, as "Try your controller" has them (PadTest.cs)
+    static Border DarkTile(StackPanel bp)
+    {
+        var t = new Border { Background = new SolidColorBrush(Color.Parse("#2A2E37")), CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 4), VerticalAlignment = VerticalAlignment.Center, Child = bp }; DockPanel.SetDock(t, Dock.Left); return t;
+    }
     static TextBlock RowState(Border b) => ((DockPanel)b.Child!).Children.OfType<TextBlock>().First();
     (Border box, TextBlock state, StackPanel text) Row(string[] pics, string pset, string what, Control? extra, string? bar = null)
     {
@@ -236,10 +243,10 @@ public class PadCheck : Window
         var bp = new StackPanel { Orientation = Orientation.Horizontal, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(bp, Dock.Left);
         for (int k = 0; k < pics.Length; k++)
         {
-            if (k > 0) bp.Children.Add(new TextBlock { Text = "+", Foreground = SettingsView.Gray, FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) });
+            if (k > 0) bp.Children.Add(new TextBlock { Text = "+", Foreground = Ui.Day ? Brushes.White : SettingsView.Gray, FontSize = 22, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) });
             bp.Children.Add(new Image { Width = 42, Height = 42, Source = Asset($"prompts/{pset}/{pics[k]}.png") });
         }
-        row.Children.Add(bp);
+        if (Ui.Day) row.Children.Add(DarkTile(bp)); else row.Children.Add(bp);
         var state = new TextBlock { FontSize = 16, FontWeight = FontWeight.Medium, Foreground = SettingsView.Accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(state, Dock.Right); row.Children.Add(state);
         if (extra != null) { extra.VerticalAlignment = VerticalAlignment.Center; extra.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(extra, Dock.Right); row.Children.Add(extra); }
@@ -314,8 +321,8 @@ public class PadCheck : Window
     List<string> Left()
     {
         var l = new List<string>();
-        if (picked == null && menuRows.Count > 0) l.Add(Tr("اختار زر القائمة", "pick the menu button"));
-        else if (picked == "home" && steamTakes) l.Add(Tr("زر الهوم يفتح Steam بعد: خلّه لـ Oasis Play بس، أو اختار زر ثاني", "Home still opens Steam: make it Oasis Play's alone, or pick another button"));
+        if (picked == null && menuRows.Count > 0) l.Add(Tr("اختر زر القائمة", "pick the menu button"));
+        else if (picked == "home" && steamTakes) l.Add(Tr("زر الهوم يفتح Steam بعد: خلّه لـ Oasis Play بس، أو اختر زر ثاني", "Home still opens Steam: make it Oasis Play's alone, or pick another button"));
         foreach (var k in keyRows) if (!works.Contains(k.id) && (k.id != "close" || closeOn)) l.Add(Tr("جرّب «", "try \"") + k.what + Tr("»", "\""));
         return l;
     }

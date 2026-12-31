@@ -33,23 +33,24 @@ public static class AppIcons
             var exe = Path.Combine(root, "Tools", "oasis-play"); var icons = Path.Combine(root, "Tools", "icons"); var shown = Path.Combine(icons, "shown");
             if (!File.Exists(exe) || Play() is not { } play) return;
             var art = SteamShortcut.ArtFiles.SelectMany(n => new[] { n, "day/" + n }).Select(n => (n, b: Res("steam/" + n))).Where(x => x.b != null).ToList();
-            var want = string.Join(" ", new[] { play }.Concat(art.Select(a => a.b!)).Select(Hash)); var stamp = Path.Combine(shown, "stamp.txt");
+            var want = string.Join(" ", new[] { play }.Concat(art.Select(a => a.b!)).Select(Hash)) + " one"; var stamp = Path.Combine(shown, "stamp.txt");
             if (!force && File.Exists(stamp) && File.ReadAllText(stamp) == want) return;
             Directory.CreateDirectory(shown); Directory.CreateDirectory(Path.Combine(icons, "steam", "day"));
             string Put(string name, byte[] b) { File.WriteAllBytes(Path.Combine(icons, name + ".png"), b); var f = Path.Combine(shown, $"{name}-{Hash(b)}.png"); File.WriteAllBytes(f, b); return f; }
-            var p = Put("oasis-play", play); var a = Put("oasis-play-admin", play);
+            var p = Put("oasis-play", play); File.Delete(Path.Combine(icons, "oasis-play-admin.png"));
             foreach (var (n, b) in art) File.WriteAllBytes(Path.Combine(icons, "steam", n), b!);
             // (0.30: jpg; the png copies older versions put there go)
             foreach (var n in new[] { "capsule", "wide", "hero" }) foreach (var d in new[] { "", "day" }) File.Delete(Path.Combine(icons, "steam", d, n + ".png"));
             // the icons that start this folder's program
             var desk = Hardware.Run("xdg-user-dir", "DESKTOP").Trim(); if (desk == "" || desk == Paths.Home) desk = Path.Combine(Paths.Home, "Desktop");
             foreach (var dir in new[] { Path.Combine(Paths.DataHome, "applications"), desk })
-                foreach (var (file, icon) in new[] { ("oasis-play.desktop", p), ("oasis-play-settings.desktop", a) })
-                {
-                    var f = Path.Combine(dir, file); if (!File.Exists(f)) continue; var t = File.ReadAllText(f);
-                    if (t.Contains(exe)) File.WriteAllText(f, Regex.Replace(t, @"(?m)^Icon=.*$", _ => "Icon=" + icon));   // (the same file: it stays marked as trusted)
-                }
-            foreach (var f in Directory.GetFiles(shown, "*.png")) if (f != p && f != a) try { File.Delete(f); } catch { }
+            {
+                var f = Path.Combine(dir, "oasis-play.desktop");
+                if (File.Exists(f) && File.ReadAllText(f) is var t && t.Contains(exe)) File.WriteAllText(f, Regex.Replace(t, @"(?m)^Icon=.*$", _ => "Icon=" + p));   // (the same file: it stays marked as trusted)
+                // no "Oasis Play - Settings" any more: Settings are in Oasis Play itself, as on Windows (make-shortcuts.ps1); this folder's old one goes
+                var old = Path.Combine(dir, "oasis-play-settings.desktop"); if (File.Exists(old) && File.ReadAllText(old).Contains(exe)) { File.Delete(old); Ui.Log("icons: the old Settings icon is gone: " + old); }
+            }
+            foreach (var f in Directory.GetFiles(shown, "*.png")) if (f != p) try { File.Delete(f); } catch { }
             int n2 = SteamShortcut.Pictures(exe, Path.Combine(icons, "steam"));
             File.WriteAllText(stamp, want); Ui.Log($"icons: this version's pictures are in place (Steam: {n2})");
         }

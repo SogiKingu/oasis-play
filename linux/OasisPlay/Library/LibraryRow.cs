@@ -139,7 +139,7 @@ public sealed partial class LibraryView
         if (story && game.Desc != "")
         {
             double dw = Math.Min(W * 0.66, 1240 * U);
-            var d = T(game.Desc, RowStory * UT, A(Th.Text, 0.8), dw, 2, Regular, TextAlignment.Center, RowStory * UT * 1.5);
+            var d = T(Fit(game.Desc, RowStory * UT, dw, 2, RowStory * UT * 1.5), RowStory * UT, A(Th.Text, 0.8), dw, 0, Regular, TextAlignment.Center, RowStory * UT * 1.5);   // (Fit: the text's own cut mixed up an Arabic story's words, and a short first paragraph was all there was)
             dc.DrawText(d, new Point((W - dw) / 2, (baseY + 198) * U));
         }
         FocusRing(dc);

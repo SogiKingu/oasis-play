@@ -33,6 +33,20 @@ public static class Dlg
     public static Control Small(Control c, bool centre = false) => new LayoutTransformControl { LayoutTransform = new ScaleTransform(K, K), Child = c,
         HorizontalAlignment = centre ? HorizontalAlignment.Center : HorizontalAlignment.Stretch, VerticalAlignment = centre ? VerticalAlignment.Center : VerticalAlignment.Stretch };
 
+    /// a window that grows with its words never goes past the screen's end: it moves up, and is never taller than the screen (what is inside scrolls then)
+    public static void OnScreen(Window w)
+    {
+        PixelRect Area() => (w.Screens.ScreenFromWindow(w) ?? w.Screens.Primary)?.WorkingArea ?? default;
+        double Edge() => w.FrameSize is { } f && f.Height > w.ClientSize.Height ? f.Height - w.ClientSize.Height : 36;   // (the title bar; not known yet when the window opens: as App.FitScreen)
+        w.Opened += (_, _) => { var a = Area(); if (a.Height > 0) w.MaxHeight = Math.Max(240, a.Height / w.RenderScaling - Edge()); };
+        w.SizeChanged += (_, e) =>
+        {
+            var a = Area(); if (a.Height <= 0 || !w.IsVisible) return;
+            int h = (int)Math.Ceiling((e.NewSize.Height + Edge()) * w.RenderScaling);
+            if (w.Position.Y + h > a.Bottom) w.Position = new PixelPoint(w.Position.X, Math.Max(a.Y, a.Bottom - h));
+        };
+    }
+
     /// a few line icons (24 x 24, drawn with a 2 px line)
     static readonly Dictionary<string, string> Icons = new()
     {
@@ -70,8 +84,11 @@ public static class Dlg
         if (sub != "") sp.Children.Add(new TextBlock { Text = sub, FontSize = 23, Foreground = Text2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), LineHeight = 36 });
         body = new StackPanel { Margin = new Thickness(0, 24, 0, 0) }; sp.Children.Add(body);
         return new Border { Width = width, CornerRadius = new CornerRadius(30), Background = CardBg, BorderBrush = Line, BorderThickness = new Thickness(1.5), Padding = new Thickness(50, 44),
-            BoxShadow = BoxShadows.Parse("0 30 80 0 #99000000"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = sp };
+            BoxShadow = Shade, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Child = sp };
     }
+
+    /// the card's shadow (not by day: cut off at the card's own corners, it showed there as grey squares)
+    public static BoxShadows Shade => Ui.Day ? default : BoxShadows.Parse("0 30 80 0 #99000000");
 
     /// a box with a heading and lines (what is new, what goes, ...)
     public static Border Box(string head, IEnumerable<string> lines, string mark = "✨")
@@ -81,7 +98,7 @@ public static class Dlg
         foreach (var l in lines)
         {
             var row = new DockPanel();
-            if (mark != "") { var m = new TextBlock { Text = mark, FontSize = 19, Margin = new Thickness(0, 2, 0, 0), Width = 32 }; DockPanel.SetDock(m, Dock.Left); row.Children.Add(m); }
+            if (mark != "") { var m = new TextBlock { Text = mark, FontSize = 19, Foreground = Acc, Margin = new Thickness(0, 2, 0, 0), Width = 32 }; DockPanel.SetDock(m, Dock.Left); row.Children.Add(m); }
             row.Children.Add(new TextBlock { Text = l, FontSize = 21, Foreground = Text2, TextWrapping = TextWrapping.Wrap });
             sp.Children.Add(row);
         }
