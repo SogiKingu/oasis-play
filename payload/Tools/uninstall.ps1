@@ -189,7 +189,8 @@ if (Test-Path $fd) { $w.FontFamily = New-Object Windows.Media.FontFamily ([Uri](
 $ico = Join-Path $Root 'Tools\GameLauncher\icons\oasis-play.ico'; if (Test-Path $ico) { try { $w.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object IO.MemoryStream (,[IO.File]::ReadAllBytes($ico)))) } catch {} }   # (read into memory: opened from its file, this window itself kept it from being removed)
 $outer = New-Object Windows.Controls.DockPanel; $outer.LayoutTransform = (New-Object Windows.Media.ScaleTransform $script:uiK, $script:uiK); $w.Content = $outer   # (shown at 0.78: medium leaning small, the games screen's size; as Linux Dlg.K)
 $sp = New-Object Windows.Controls.StackPanel; $sp.Margin = '40,34,40,24'
-function T($s, $size = 15, $brush = $cText, $weight = 'Normal', $m = '0,0,0,8', $to = $sp) { $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$([char]0x200E)"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $m; $t.FontWeight = $weight; if ($to) { [void]$to.Children.Add($t) }; $t }
+$mark = [string][char]$(if ($global:OasisLang -eq 'en') { 0x200E } else { 0x200F })   # (the full stop after an English word stays at an Arabic line's end)
+function T($s, $size = 15, $brush = $cText, $weight = 'Normal', $m = '0,0,0,8', $to = $sp) { $t = New-Object Windows.Controls.TextBlock; $t.Text = "$s$mark"; $t.FontSize = $size; $t.Foreground = $brush; $t.TextWrapping = 'Wrap'; $t.Margin = $m; $t.FontWeight = $weight; if ($to) { [void]$to.Children.Add($t) }; $t }
 # a 24 x 24 line icon (Linux Dlg.cs Icons)
 function Ico($d, $size, $brush) { $p = New-Object Windows.Shapes.Path; $p.Data = [Windows.Media.Geometry]::Parse($d); $p.Stroke = $brush; $p.StrokeThickness = 2; $p.StrokeStartLineCap = 'Round'; $p.StrokeEndLineCap = 'Round'; $p.StrokeLineJoin = 'Round'
   $c = New-Object Windows.Controls.Canvas; $c.Width = 24; $c.Height = 24; [void]$c.Children.Add($p); $v = New-Object Windows.Controls.Viewbox; $v.Width = $size; $v.Height = $size; $v.Child = $c; $v }
@@ -215,7 +216,7 @@ $nb = New-Object Windows.Controls.Border; $nb.CornerRadius = 14; $nb.Background 
 $nr = New-Object Windows.Controls.DockPanel; $nb.Child = $nr; $ni = Ico $icShield 20 $cText2; $ni.Margin = '0,2,12,0'; $ni.VerticalAlignment = 'Top'; [Windows.Controls.DockPanel]::SetDock($ni, 'Left'); [void]$nr.Children.Add($ni)
 T (L 'في الحالتين تنشال أيقونات سطح المكتب وإعدادات البرنامج، ويطلع Oasis Play من مكتبة Steam. ملفات الحفظ اللي في السحابة تبقى هناك.' 'Either way the desktop icons and the program''s settings go, and Oasis Play leaves your Steam library. Saves in your cloud stay there.') 18 $cText2 'Normal' '0' $nr | Out-Null
 $msg = T '' 18 $cWarn 'Medium' '0,14,0,0'; $msg.Visibility = 'Collapsed'
-function Say($s, $c = $cWarn) { $msg.Text = "$s$([char]0x200E)"; $msg.Foreground = $c; $msg.Visibility = $(if ($s) { 'Visible' } else { 'Collapsed' }) }
+function Say($s, $c = $cWarn) { $msg.Text = "$s$mark"; $msg.Foreground = $c; $msg.Visibility = $(if ($s) { 'Visible' } else { 'Collapsed' }) }
 # a round button (the redesign's pills)
 function New-Pill($text, $icon, $bg, $fg) {
   $p = New-Object Windows.Controls.StackPanel; $p.Orientation = 'Horizontal'; $p.HorizontalAlignment = 'Center'; $p.VerticalAlignment = 'Center'

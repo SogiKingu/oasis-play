@@ -527,7 +527,7 @@ public class WhatsNewWindow : Window
         // (full screen: a click beside the card closes it; one in the list, or on its bar, reads on)
         if (!window) PointerPressed += (_, e) => { if (e.Source is Visual v && !v.GetSelfAndVisualAncestors().Contains(sp)) Close(); };
         int held = 0;
-        Opened += (_, _) => { Pads.Init(); Pads.Poll(); timer.Start(); Shot.After(this); };
+        Opened += (_, _) => { if (!window) Shot.Activate(this); Pads.Init(); Pads.Poll(); timer.Start(); Shot.After(this); };
         timer.Tick += (_, _) =>
         {
             int b = Pads.Poll(); if (b >= 0) { b %= 100; Ds.SetKeyMode(false); }

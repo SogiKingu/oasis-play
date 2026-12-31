@@ -320,9 +320,10 @@ public static class Ds
     {
         var row = new Avalonia.Controls.StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 34 * k, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             FlowDirection = rtl ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight };
+        bool filled = false;
         void Fill()
         {
-            row.Children.Clear();
+            row.Children.Clear(); filled = KeyMode;
             var line = KeyMode ? keys ?? KeysOf(text) : text;
             foreach (var item in System.Text.RegularExpressions.Regex.Split(line.Trim(), @"\s{3,}"))
             {
@@ -351,7 +352,7 @@ public static class Ds
         }
         Fill();
         void Changed() => Avalonia.Threading.Dispatcher.UIThread.Post(Fill);
-        row.AttachedToVisualTree += (_, _) => KeyModeChanged += Changed;
+        row.AttachedToVisualTree += (_, _) => { KeyModeChanged += Changed; if (filled != KeyMode) Fill(); };   // (it changed between the line's making and the window's opening)
         row.DetachedFromVisualTree += (_, _) => KeyModeChanged -= Changed;
         return row;
     }

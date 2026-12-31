@@ -201,7 +201,7 @@ public static class Uninstall
     // ---------- the window (the redesign's n4 picture: the icon and the title, the two ways as cards, what else goes in a box, the pills in a strip)
     public static Window Window()
     {
-        var folder = Root; bool rtl = !Lang.En; const string L = "‎";
+        var folder = Root; bool rtl = !Lang.En; string L = rtl ? "‏" : "‎";   // (the full stop after an English word stays at an Arabic line's end)
         var w = new Window { Title = Tr("احذف Oasis Play", "Remove Oasis Play"), Width = 860 * Dlg.K, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
             Background = Dlg.WinBg, FontFamily = Ui.Font, FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight };
         var outer = new DockPanel(); w.Content = Dlg.Small(outer);
